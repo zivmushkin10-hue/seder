@@ -173,9 +173,9 @@ for (const vp of viewports) {
     const click = (sel, text) => pr.page.evaluate((sel, text) => [...document.querySelectorAll(sel)].find((e) => !text || e.textContent.includes(text))?.click(), sel, text);
     if (kind === 'choice') {
       await click('.choice');
-      await click('.qcard > .btn-primary');
+      await click('.qcard .ask-check');
     } else {
-      await click('.qcard .btn-primary', 'הצגת התשובה');
+      await click('.qcard .ask-check');
       await sleep(200);
       await click('.must-check input');
     }
@@ -194,7 +194,7 @@ for (const vp of viewports) {
     if (po) problems.push(`[${vp.tag}] practice ${i + 1} scrolls sideways (${po}px)`);
     if (kind === 'self') await click('.grade-btn', 'חלקית');
     await sleep(200);
-    await click('.qcard .btn-primary', 'ל');
+    await click('.practice-foot .btn');
     await sleep(350);
   }
   await pr.ctx.close();

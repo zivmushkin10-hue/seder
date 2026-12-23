@@ -1,8 +1,8 @@
 // Checks on the mock build: horizontal overflow at 320px, small tap targets at 390px,
 // and contrast of the colour tokens in both themes.
 import puppeteer from 'puppeteer-core';
-const BASE = 'http://localhost:4173';
-const paths = ['/join', '/', '/courses', '/c/ir', '/c/ir?tab=materials', '/c/ir?tab=practice', '/c/ir/u/ir-04', '/c/math/u/math-03', '/c/ir/u/ir-04/practice', '/progress', '/summaries', '/summaries/new', '/exams', '/me', '/admin/reports', '/admin/materials', '/admin/members', '/admin/summaries', '/admin/news'];
+const BASE = process.env.BASE_URL || 'http://localhost:4173';
+const paths = ['/join', '/', '/courses', '/c/ir', '/c/ir?tab=materials', '/c/ir?tab=practice', '/c/ir/u/ir-04', '/c/math/u/math-03', '/c/ir/u/ir-04/practice', '/progress', '/summaries', '/summaries/new', '/exams', '/me', '/admin/reports', '/admin/materials', '/admin/members', '/admin/summaries', '/admin/news', '/admin/backup', '/search', '/search?q=%D7%90%D7%A0%D7%A8%D7%9B%D7%99%D7%94', '/news', '/help', '/exam/ir-08/1', '/c/ir/exam', '/c/ir/cards', '/c/ir/cards?go=due', '/c/ir/u/ir-08'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const out = [];

@@ -47,7 +47,13 @@ export function Ask({ q, name, onResult, onShown, start, graded, peek, revealLab
   const box = useRef<HTMLDivElement>(null);
   const opened = useRef(!!start);
   useEffect(() => {
-    if (shown && !opened.current) box.current?.focus({ preventScroll: false });
+    const el = box.current;
+    if (!shown || opened.current || !el) return;
+    el.focus({ preventScroll: true });
+    // the verdict and the start of the explanation come into view; a long one is not scrolled to its end
+    const r = el.getBoundingClientRect();
+    const by = Math.min(r.bottom - (innerHeight - 100), r.top - innerHeight * 0.45);
+    if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [shown]);
   const show = (p: number | null) => {
     setPick(p);

@@ -30,7 +30,7 @@ import {
 import { useLoad } from '../lib/hooks';
 import { fetchLesson, fetchLessonSet } from '../lib/lessons';
 import { saveLesson } from '../lib/offline';
-import { mockExams, questionsOfLesson, quickExamPool, type Question } from '../lib/questions';
+import { MIN_QUICK, mockExams, openPool, questionsOfLesson, quickExamPool, type Question } from '../lib/questions';
 import { loc, navigate } from '../lib/router';
 import { courseBySlug, readMine, savePractice, savePracticeAll, toast, unitById, unitsByCourse, watchMine, writeMine } from '../state';
 import type { PracticeResult } from '../types';
@@ -108,7 +108,9 @@ export function QuickExam({ slug }: { slug: string }) {
   const pool = useMemo(() => quickExamPool(lessons), [lessons]);
   const [size, setSize] = useState<string>(String(QUICK_SIZES[0]));
   const [clock, setClock] = useState<'on' | 'off'>('on');
-  const count = Math.min(Number(size), pool.length);
+  const enough = pool.length >= MIN_QUICK || !!attempt;
+  const count = enough ? Math.min(Number(size), pool.length) : 0;
+  const written = useMemo(() => openPool(lessons).length, [lessons]);
   const start = () => {
     const used = readMine(`exam.used.${slug}`);
     const recent = Array.isArray(used) ? used.filter((x): x is string => typeof x === 'string') : [];
@@ -132,11 +134,23 @@ export function QuickExam({ slug }: { slug: string }) {
       attempt={attempt}
       save={save}
       empty={
-        pool.length === 0 && (
-          <Empty icon="practice" title="עוד אין מספיק שאלות למבחן" action={<Link to={`/c/${slug}`} class="btn">לעמוד הקורס</Link>}>
-            המבחן המהיר מורכב משאלות אמריקאיות של השיעורים. הוא ייפתח כשיתפרסמו שאלות כאלה בקורס.
-          </Empty>
-        )
+        <Empty
+          icon="practice"
+          title="עוד אין מספיק שאלות למבחן מהיר"
+          action={
+            written ? (
+              <Link to={`/c/${slug}/practice?set=open`} replace class="btn btn-primary">
+                לתרגל שאלות פתוחות
+              </Link>
+            ) : (
+              <Link to={`/c/${slug}`} class="btn">
+                לעמוד הקורס
+              </Link>
+            )
+          }
+        >
+          {written ? `מבחן מהיר מורכב משאלות אמריקאיות. בקורס הזה יש ${questionsWord(written)} פתוחות, עם תשובות לדוגמה.` : 'מבחן מהיר מורכב משאלות אמריקאיות של השיעורים. הוא ייפתח כשיתפרסמו בקורס עשר שאלות כאלה.'}
+        </Empty>
       }
       onStart={start}
       minutes={clock === 'on' ? quickMinutes(count) : null}

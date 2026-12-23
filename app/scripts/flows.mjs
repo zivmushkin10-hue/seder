@@ -371,7 +371,7 @@ for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, {
   ok('lesson end: a line of the recap leads back to its section', await page.evaluate(() => { const y = document.querySelectorAll('.blk-section:not(.blk-sub)')[1].getBoundingClientRect().top; return y >= 0 && y < innerHeight / 2; }));
   await page.goto(BASE + '/c/ir?tab=practice', { waitUntil: 'networkidle0' });
   await sleep(500);
-  ok('practice: a way to the questions that were not practised', await page.evaluate(() => !!document.querySelector('.cta[href$="practice?set=new"]')));
+  ok('practice: a short mixed round, new questions first', await page.evaluate(() => document.querySelector('.cta[href$="/c/ir/practice"]')?.innerText.includes('סבב של 15 שאלות')));
   await page.goto(BASE + '/progress', { waitUntil: 'networkidle0' });
   await sleep(300);
   await page.evaluate(() => document.querySelector('.prog-btn').focus());

@@ -10,6 +10,7 @@ import { classify, isExpiredAnswer, patience } from '../src/lib/net.ts';
 import { createQueue, OLD_AFTER, parsePending, settle } from '../src/lib/queue.ts';
 import { isNewSince, mergeNews, nextVisit } from '../src/lib/news.ts';
 import { mockExams, outsideMocks, questionsOfLesson, quickExamPool } from '../src/lib/questions.ts';
+import { courseRound, freshIn, newRound, packRound, unpackRound } from '../src/lib/round.ts';
 import { addRecent, cleanSnippet, groupHits, toHits } from '../src/lib/search.ts';
 import { letterCount, markParts, norm, queryWords } from '../src/lib/text.ts';
 import { guessCategory, guessCourse, mimeFor } from '../src/lib/files.ts';
@@ -929,4 +930,28 @@ test('contents: the parts after the last section, and where a question is explai
   assert.deepEqual(t.map((x) => [x.id, x.kind]), [['r', 'remember'], ['c', 'concepts'], ['i', 'questions']]);
   assert.deepEqual(lessonTail([ask('q', null), sec('s1', 1)]), []);
   assert.deepEqual([secTarget('ir-10.s9b', 'ir-01').unitId, secTarget('b-s1', 'ir-04').unitId], ['ir-10', 'ir-04']);
+});
+
+test('a round of a course: new questions, then mistakes, then the rest; each once', () => {
+  const q = (qid, more = {}) => ({ qid, kind: 'choice', options: ['א', 'ב'], ...more });
+  const qs = [q('r1'), q('w1'), q('n1'), q('u1', { ungraded: true }), q('n2'), q('n1'), q('p1')];
+  const res = { r1: 'right', w1: 'wrong', p1: 'partial' };
+  const ids = courseRound(qs, res).map((x) => x.qid);
+  assert.deepEqual([ids.slice(0, 2).sort(), ids.slice(2, 4).sort(), ids.slice(4).sort()], [['n1', 'n2'], ['p1', 'w1'], ['r1', 'u1']]);
+  assert.equal(courseRound(Array.from({ length: 40 }, (_, i) => q('x' + i)), {}).length, 15);
+  assert.equal(freshIn(qs, res), 2);
+});
+test('the place in a round survives leaving, and questions that are gone', () => {
+  const qs = ['a', 'b', 'c'].map((qid) => ({ qid, options: ['א', 'ב'] }));
+  const r = { ...newRound(qs), at: 1, results: { a: 'right' }, shown: { pick: 1 } };
+  const saved = JSON.parse(JSON.stringify(packRound(r, '')));
+  assert.deepEqual(unpackRound(saved, '', qs), r);
+  assert.equal(unpackRound(saved, 'other', qs), null);
+  const less = unpackRound(saved, '', [qs[1], qs[2]]);
+  assert.deepEqual([less.at, less.qs.length, less.shown], [0, 2, { pick: 1 }]);
+  assert.equal(unpackRound(saved, '', [qs[0], qs[2]]).shown, null);
+  assert.equal(unpackRound(saved, '', [qs[0]]), null);
+  assert.equal(packRound(newRound(qs), ''), null);
+  assert.equal(packRound({ ...r, at: 3 }, ''), null);
+  for (const x of [null, 'x', {}, { v: 1, tag: '', qids: 'a' }]) assert.equal(unpackRound(x, '', qs), null);
 });

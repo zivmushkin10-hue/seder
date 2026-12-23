@@ -356,7 +356,7 @@ export async function signOutEverywhere() {
     // what still waits gets a last chance; without a connection it stays stored under the account until the next sign-in
     if (online.value) await Promise.race([flushAll(), new Promise((r) => setTimeout(r, 3000))]);
     clearSession();
-    if (uid) forgetLocal(uid, ['exam.', 'search.']);
+    if (uid) forgetLocal(uid, ['exam.', 'search.', 'round.', 'bank']);
     await Promise.all([api.signOut(), clearLessons()]);
   } finally {
     signingOut = false;

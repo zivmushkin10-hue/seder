@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { offerOf, useBank } from '../lib/bank';
 import { fmtDate, fmtWeekday, inDays } from '../lib/dates';
 import { EVENT_KIND_LABEL, examRows, otherEvents, type ExamRow } from '../lib/exams';
 import { buildIcs, downloadBlob } from '../lib/ics';
@@ -86,6 +87,7 @@ export function Exams() {
           <ol class="exams">{a.map(row)}</ol>
         </section>
       )}
+      <TryOut />
       {b.length > 0 && (
         <section aria-labelledby="ex-b">
           <h2 class="h-sec" id="ex-b">
@@ -121,17 +123,17 @@ export function Exams() {
           </ul>
         </section>
       )}
-      <TryOut />
       <p class="fine page-foot">התאריכים לפי לוח המבחנים של המחזור. שינויים של המכללה מתעדכנים כאן ידנית, ולכן בדקו תמיד גם מול ההודעות הרשמיות.</p>
     </Page>
   );
 }
 
-/** Practising under exam conditions: the mock exams that were published, and a quick exam for every course with lessons. */
+/** Practising under exam conditions: the mock exams that were published, and for every course what its questions allow. */
 function TryOut() {
   const mockIds = useMemo(() => units.value.filter((u) => u.kind === 'mock' && lessonIndex.value[u.id]?.published).map((u) => u.id), [units.value, lessonIndex.value]);
   const mocks = useLoad(() => fetchLessons(mockIds).catch(() => []), [mockIds.join()]);
   const withLessons = courses.value.filter((c) => units.value.some((u) => u.course_slug === c.slug && u.kind !== 'mock' && lessonIndex.value[u.id]?.published));
+  const bank = useBank(withLessons.map((c) => c.slug));
   if (!withLessons.length && !mockIds.length) return null;
   const slugOf = (unitId: string) => units.value.find((u) => u.id === unitId)?.course_slug || '';
   return (
@@ -139,30 +141,30 @@ function TryOut() {
       <h2 class="h-sec" id="ex-try">
         להתאמן כמו במבחן
       </h2>
-      <p class="muted">בלי משוב עד ההגשה. התוצאה היא רק בשבילכם.</p>
       {(mocks.data || []).map((l) => (
-        <div style={{ '--accent': `var(--c-${slugOf(l.unit_id)})` }} key={l.unit_id}>
+        <div style={{ '--accent': `var(--c-${slugOf(l.unit_id)})`, '--block': `var(--b-${slugOf(l.unit_id)})` }} key={l.unit_id}>
           <h3 class="h-cat">{shortTitle(courses.value.find((c) => c.slug === slugOf(l.unit_id))?.title || '')}</h3>
           <MockLinks lesson={l} />
         </div>
       ))}
       {withLessons.length > 0 && (
-        <>
-          <h3 class="h-cat">מבחן מהיר, 10 או 25 שאלות</h3>
-          <ul class="ruled">
-            {withLessons.map((c) => (
+        <ul class="ruled">
+          {withLessons.map((c) => {
+            const offer = offerOf(bank, c.slug);
+            return (
               <li>
-                <Link to={`/c/${c.slug}/exam`} class="rowlink" style={{ '--accent': `var(--c-${c.slug})` }}>
+                <Link to={offer === 'quick' ? `/c/${c.slug}/exam` : offer === 'open' ? `/c/${c.slug}/practice?set=open` : `/c/${c.slug}?tab=practice`} class="rowlink" style={{ '--accent': `var(--c-${c.slug})` }}>
                   <span class="rowlink-bar" aria-hidden="true" />
                   <span class="rowlink-main">
                     <span class="rowlink-title">{shortTitle(c.title)}</span>
+                    <span class="rowlink-sub">{offer === 'quick' ? 'מבחן מהיר, 10 או 25 שאלות' : offer === 'open' ? 'תרגול שאלות פתוחות' : 'תרגול'}</span>
                   </span>
                   <Icon name="forward" />
                 </Link>
               </li>
-            ))}
-          </ul>
-        </>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

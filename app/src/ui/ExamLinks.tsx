@@ -1,7 +1,7 @@
 // Ways into the exams of a course: its mock exams, the quick exam and the flashcards.
 import { cardsOfLesson } from '../lib/cards';
 import { parseAttempt } from '../lib/examRun';
-import { mockExams, quickExamPool } from '../lib/questions';
+import { MIN_QUICK, mockExams, openPool, quickExamPool } from '../lib/questions';
 import { questionsWord } from '../lib/labels';
 import { readMine, unitById } from '../state';
 import type { Lesson } from '../types';
@@ -38,17 +38,29 @@ export function MockLinks({ lesson, titles }: { lesson: Lesson; titles?: boolean
 export function ExamLinks({ slug, lessons }: { slug: string; lessons: Lesson[] }) {
   const open = lessons.filter((l) => l.published);
   const pool = quickExamPool(open).length;
+  const started = running(`exam.quick.${slug}`);
+  const written = pool < MIN_QUICK ? openPool(open).length : 0;
   return (
     <>
       {open.map((l) => (
         <MockLinks lesson={l} titles={open.filter((x) => mockExams(x).length).length > 1} />
       ))}
-      {pool > 0 && (
+      {(pool >= MIN_QUICK || started) && (
         <Link to={`/c/${slug}/exam`} class="cta cta-quiet">
           <Icon name="target" />
           <span>
             <strong>מבחן מהיר</strong>
-            <small>{running(`exam.quick.${slug}`) || (pool > 10 ? '10 או 25 שאלות אקראיות, עם שעון או בלי' : 'שאלות אקראיות מהקורס, עם שעון או בלי')}</small>
+            <small>{started || (pool > MIN_QUICK ? '10 או 25 שאלות אקראיות, עם שעון או בלי' : '10 שאלות מהקורס, עם שעון או בלי')}</small>
+          </span>
+          <Icon name="forward" />
+        </Link>
+      )}
+      {written > 0 && (
+        <Link to={`/c/${slug}/practice?set=open`} class="cta cta-quiet">
+          <Icon name="edit" />
+          <span>
+            <strong>תרגול שאלות פתוחות</strong>
+            <small>{questionsWord(written)} עם תשובות לדוגמה</small>
           </span>
           <Icon name="forward" />
         </Link>

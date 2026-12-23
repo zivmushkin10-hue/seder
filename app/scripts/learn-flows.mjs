@@ -104,6 +104,79 @@ await section('short checks in a lesson', async () => {
   await ctx.close();
 });
 
+/** Answers the question on the screen: a choice by its place, an open one by a verdict. */
+const answer = async (page, nth = 1) => {
+  if (await has(page, '.qcard .choice')) await click(page, `.qcard .choice:nth-child(${nth})`);
+  await click(page, '.qcard .ask-check');
+  if (await has(page, '.qcard .grade-btn')) await click(page, '.qcard .grade-btn');
+};
+const next = (page) => click(page, '.practice-foot .btn');
+
+await section('rounds of practice', async () => {
+  const { ctx, page, errors } = await fresh();
+  await open(page, '/c/micro/u/micro-02');
+  await click(page, '.lesson-bar a', 'תרגול');
+  await sleep(400);
+  await answer(page, 1);
+  await next(page);
+  await answer(page, 1); // wrong
+  ok('practice: the way on is in sight right after checking', await page.evaluate(() => { const r = document.querySelector('.practice-foot .btn').getBoundingClientRect(); return r.bottom <= innerHeight && r.top > 0; }));
+  ok('practice: a link to the section that explains it', (await page.$eval('.qcard .explain', (a) => a.getAttribute('href') + a.textContent)) === '/c/micro/u/micro-02#micro-02.s3aלהסבר בשיעור');
+  await click(page, '.qcard .explain');
+  await sleep(700);
+  await page.goBack();
+  await sleep(700);
+  ok('practice: back from the lesson, the same question with its answer', (await text(page, '.practice-count')) === 'שאלה 2 מתוך 8' && (await text(page, '.qcard .feedback-h')).includes('לא נכון'), await text(page, '.practice-count'));
+  await next(page);
+  await page.reload({ waitUntil: 'networkidle0' });
+  await sleep(600);
+  ok('practice: leaving in the middle keeps the place', (await text(page, '.practice-count')) === 'שאלה 3 מתוך 8' && (await text(page, '.practice-resumed')).includes('ממשיכים'));
+  for (let i = 0; i < 6; i++) { await answer(page, 2); await next(page); }
+  const end = await text(page, '.practice-end');
+  ok('practice: the end counts the whole round, also what came before leaving', /7\s*נכונות/.test(end) && /1\s*לא נכונות/.test(end), end);
+  ok('practice: nothing is kept of a finished round', (await stored(page, 'round.micro-02.all')) === null);
+  ok('practice: a mistake leads to its explanation', (await page.$eval('.practice-end .rowlink', (a) => a.getAttribute('href'))) === '/c/micro/u/micro-02#micro-02.s3a' && (await text(page, '.practice-end .rowlink-sub')).includes('להסבר בשיעור'));
+  await click(page, '.practice-end .btn', 'לסמן: תרגלתי');
+  ok('practice: the status is offered and set', (await text(page, '.practice-end')).includes('סומן: תרגלתי') && (await page.evaluate(() => JSON.parse(localStorage.getItem('seder.cache.v1')).progress['micro-02'])) === 'practiced');
+  await click(page, '.practice-end .rowlink');
+  await sleep(600);
+  await page.goBack();
+  await sleep(600);
+  ok('practice: back to the summary, not to a new round', (await text(page, '.end-title')).includes('סיימתם'));
+  await click(page, '.practice-end .next-stop');
+  await sleep(600);
+  ok('practice: on to the next stop', (await path(page)) === '/c/micro/u/micro-03');
+  ok('no page errors (rounds)', !errors.length, errors);
+  await ctx.close();
+});
+
+await section('a round of a whole course', async () => {
+  const { ctx, page, errors } = await fresh({ vp: { width: 1280, height: 800 } });
+  await open(page, '/c/ir/practice');
+  await answer(page);
+  await next(page);
+  const one = await stored(page, 'round.ir.all');
+  ok('course: fifteen questions, none that was practised, from more than one lesson', one.qids.length === 15 && !one.qids.includes('ir-01-q1') && new Set(one.qids.map((q) => q.slice(0, 5))).size > 1, one.qids);
+  for (let i = 0; i < 14; i++) { await answer(page); await next(page); }
+  ok('course: the end says how much is left and offers another round', (await text(page, '.practice-end')).includes('סיימתם את הסבב') && (await text(page, '.practice-end')).includes('עוד לא תרגלתם 2') && (await text(page, '.practice-end .btn-primary')) === 'עוד סבב', await text(page, '.practice-end'));
+  await click(page, '.practice-end .btn-primary');
+  await answer(page);
+  const two = await stored(page, 'round.ir.all');
+  ok('course: the next round brings other questions', !two.qids.some((q) => one.qids.includes(q) && !q.startsWith('ir-2025A')), two.qids);
+  // where a quick exam makes sense
+  await open(page, '/c/phil/exam');
+  ok('quick exam: not with a handful of questions, open ones instead', (await text(page, '.empty')).includes('שאלות פתוחות') && (await page.$eval('.empty .btn', (a) => a.getAttribute('href'))) === '/c/phil/practice?set=open');
+  await open(page, '/c/phil?tab=practice');
+  ok('practice tab: open questions in place of the quick exam', !(await has(page, 'a[href="/c/phil/exam"]')) && (await has(page, 'a[href="/c/phil/practice?set=open"]')));
+  await open(page, '/exams');
+  await sleep(2500);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('section[aria-labelledby=ex-try] .rowlink')].map((a) => a.getAttribute('href')));
+  ok('exams: a quick exam only for courses with ten questions', rows.includes('/c/ir/exam') && rows.includes('/c/micro/exam') && rows.includes('/c/phil/practice?set=open') && !rows.includes('/c/ethics/exam'), rows);
+  ok('exams: practice stands before the second date', await page.evaluate(() => !!(document.getElementById('ex-try').compareDocumentPosition(document.getElementById('ex-b')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  ok('no page errors (course round)', !errors.length, errors);
+  await ctx.close();
+});
+
 await browser.close();
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

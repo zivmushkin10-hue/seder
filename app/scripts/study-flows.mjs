@@ -157,7 +157,10 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
   ok('exam: and back to the result', await page.$('.exam-score'));
   await open(page, '/c/ir/practice');
   await sleep(400);
-  ok('exam: mock questions stay out of the mixed practice', (await text(page, '.practice-count')).includes('מתוך 40'), await text(page, '.practice-count'));
+  await click(page, '.choice, .ask-check');
+  await click(page, '.ask-check').catch(() => {});
+  const mixed = (await stored(page, 'round.ir.all'))?.qids || [];
+  ok('exam: mock questions stay out of the mixed practice', mixed.length === 15 && !mixed.some((q) => q.startsWith('ir-08')), mixed.join());
   await open(page, '/exam/ir-08/9');
   ok('exam: an exam that does not exist', (await text(page, '.empty-title')).includes('לא נמצא'));
   ok('no page errors (exam)', !errors.length, errors.join(';'));

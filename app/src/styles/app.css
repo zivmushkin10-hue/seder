@@ -2118,3 +2118,28 @@ div.adm-form {
   gap: var(--s-3);
   justify-items: start;
 }
+
+/* ---------- a round of practice */
+/* the way on stays in sight under a long explanation */
+.practice-foot {
+  max-inline-size: 656px;
+  margin-inline: auto;
+}
+.btn-later {
+  border-width: 1.5px;
+  font-weight: 500;
+}
+.practice-resumed {
+  flex-basis: 100%;
+  color: var(--ink-2);
+}
+.practice-end .next-stop {
+  order: 0;
+  text-decoration: none;
+}
+.clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}

@@ -9,6 +9,7 @@ import { fetchLessons } from '../lib/lessons';
 import { hereOn } from '../lib/here';
 import { httpUrl, questionsWord, shortTitle } from '../lib/labels';
 import { outsideMocks, questionsOfLesson } from '../lib/questions';
+import { ROUND } from '../lib/round';
 import { loc } from '../lib/router';
 import { courseBySlug, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
 import type { Material, Recording, Unit } from '../types';
@@ -452,12 +453,11 @@ function PracticeTab({ slug }: { slug: string }) {
       const qs = l ? questionsOfLesson(l) : [];
       const right = qs.filter((x) => practice.value[x.qid] === 'right').length;
       const wrong = qs.filter((x) => practice.value[x.qid] === 'wrong' || practice.value[x.qid] === 'partial').length;
-      return { u, total: qs.length, mixed: outsideMocks(qs).length, fresh: outsideMocks(qs).filter((x) => !practice.value[x.qid]).length, right, wrong };
+      return { u, total: qs.length, mixed: outsideMocks(qs).length, right, wrong };
     })
     .filter((x) => x.total > 0);
   const total = perUnit.reduce((s, x) => s + x.mixed, 0);
   const wrong = perUnit.reduce((s, x) => s + x.wrong, 0);
-  const fresh = perUnit.reduce((s, x) => s + x.fresh, 0);
   const cards = <CardsLink slug={slug} lessons={data || []} />;
   if (!perUnit.length)
     return (
@@ -472,20 +472,10 @@ function PracticeTab({ slug }: { slug: string }) {
         <Icon name="practice" />
         <span>
           <strong>תרגול מכל הקורס</strong>
-          <small>{questionsWord(total)}, אחת בכל מסך</small>
+          <small>{total > ROUND ? `סבב של ${ROUND} שאלות מעורבבות. קודם מה שעוד לא תרגלתם, ואחר כך הטעויות.` : `${questionsWord(total)} מעורבבות`}</small>
         </span>
         <Icon name="forward" />
       </Link>}
-      {fresh > 0 && fresh < total && (
-        <Link to={`/c/${slug}/practice?set=new`} class="cta cta-quiet">
-          <Icon name="checklist" />
-          <span>
-            <strong>רק מה שעוד לא תרגלתי</strong>
-            <small>{questionsWord(fresh)}</small>
-          </span>
-          <Icon name="forward" />
-        </Link>
-      )}
       {wrong > 0 && (
         <Link to={`/c/${slug}/practice?set=wrong`} class="cta cta-quiet">
           <Icon name="refresh" />

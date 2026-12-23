@@ -117,4 +117,8 @@ export function quickExamPool(lessons: Lesson[]): Question[] {
     return true;
   });
 }
+/** A quick exam is offered only where a course has this many of them. */
+export const MIN_QUICK = 10;
+/** Open questions for practice, for a course without enough choice questions. */
+export const openPool = (lessons: Lesson[]): Question[] => outsideMocks(lessons.flatMap(questionsOfLesson)).filter((q) => q.kind === 'self' && q.source !== 'quick_check');
 export const SOURCE_LABEL: Record<Question['source'], string> = { mcq: 'שאלת תרגול', past_exam: 'ממבחן עבר', written: 'שאלה פתוחה', quick_check: 'בדיקה מהירה' };

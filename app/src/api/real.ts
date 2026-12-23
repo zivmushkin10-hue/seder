@@ -1,0 +1,278 @@
+// Real implementation: supabase-js v2 against the names in CONTRACT.md.
+// Kept deliberately thin: one call per method, no client-side joins of private data.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { BACKEND_CONFIGURED, SIGNED_URL_SECONDS, SUPABASE_KEY, SUPABASE_URL } from '../config';
+import { mimeFor, safeName } from '../lib/files';
+import { ApiError, type ApiErrorCode, type Session } from '../types';
+import type { Api } from './types';
+
+let client: SupabaseClient | null = null;
+function sb(): SupabaseClient {
+  if (!BACKEND_CONFIGURED) throw new ApiError('not_configured');
+  if (!client) {
+    client = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'seder.auth' },
+    });
+  }
+  return client;
+}
+
+function fail(e: unknown): never {
+  if (e instanceof ApiError) throw e;
+  const any = e as { message?: string; status?: number; code?: string; name?: string } | null;
+  const msg = any?.message || '';
+  let code: ApiErrorCode = 'unknown';
+  if (any?.code === '23505') code = 'duplicate';
+  else if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg) || any?.name === 'AuthRetryableFetchError') code = 'network';
+  else if (any?.status === 401 || any?.status === 403 || any?.code === '42501' || /row-level security|permission denied/i.test(msg)) code = 'forbidden';
+  else if (any?.status === 413 || /exceeded the maximum allowed size|too large/i.test(msg)) code = 'too_large';
+  else if (/mime type .* not supported|invalid mime/i.test(msg)) code = 'bad_type';
+  throw new ApiError(code, msg);
+}
+
+/** Unwraps a PostgREST / storage response. */
+async function q<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
+  let r: { data: T | null; error: unknown };
+  try {
+    r = await p;
+  } catch (e) {
+    fail(e);
+  }
+  if (r.error) fail(r.error);
+  return r.data as T;
+}
+
+async function uid(): Promise<string> {
+  const { data } = await sb().auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new ApiError('forbidden');
+  return id;
+}
+
+/** Calls an Edge Function and maps {error: code} bodies (2xx or not) to ApiError. */
+async function fn(name: string, body: unknown): Promise<void> {
+  let res: { data: unknown; error: unknown };
+  try {
+    res = await sb().functions.invoke(name, { body: body as Record<string, unknown> });
+  } catch (e) {
+    fail(e);
+  }
+  let payload = res.data as { error?: string; ok?: boolean } | null;
+  if (res.error) {
+    const ctx = (res.error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      try {
+        payload = await ctx.clone().json();
+      } catch {
+        payload = null;
+      }
+      if (!payload?.error) {
+        if (ctx.status === 401 || ctx.status === 403) throw new ApiError('forbidden');
+        if (ctx.status === 429) throw new ApiError('throttled');
+        throw new ApiError('unknown', 'HTTP ' + ctx.status);
+      }
+    } else {
+      throw new ApiError('network', (res.error as Error).message);
+    }
+  }
+  if (payload?.error) {
+    const known = ['bad_code', 'full', 'exists', 'weak_password', 'throttled', 'invalid_input', 'server_error', 'not_found', 'forbidden'];
+    const code = payload.error === 'unauthorized' ? 'forbidden' : payload.error;
+    throw new ApiError((known.includes(code) ? code : 'unknown') as ApiErrorCode, payload.error);
+  }
+}
+
+const toSession = (s: { user: { id: string; email?: string } } | null): Session | null =>
+  s ? { userId: s.user.id, email: s.user.email || '' } : null;
+
+export const realApi: Api = {
+  async getSession() {
+    if (!BACKEND_CONFIGURED) return null;
+    const { data } = await sb().auth.getSession();
+    return toSession(data.session);
+  },
+  onAuthChange(cb) {
+    if (!BACKEND_CONFIGURED) return () => {};
+    const { data } = sb().auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') cb(toSession(s));
+    });
+    return () => data.subscription.unsubscribe();
+  },
+  async signIn(email, password) {
+    let r;
+    try {
+      r = await sb().auth.signInWithPassword({ email, password });
+    } catch (e) {
+      fail(e);
+    }
+    if (r.error) {
+      if (r.error.status === 400 || /invalid login/i.test(r.error.message)) throw new ApiError('bad_login');
+      if (r.error.status === 429) throw new ApiError('throttled');
+      fail(r.error);
+    }
+  },
+  join(input) {
+    return fn('join', input);
+  },
+  async signOut() {
+    try {
+      await sb().auth.signOut({ scope: 'local' });
+    } catch {
+      /* local sign-out never needs the network */
+    }
+  },
+
+  async changeMyPassword(newPassword) {
+    let r;
+    try {
+      r = await sb().auth.updateUser({ password: newPassword });
+    } catch (e) {
+      fail(e);
+    }
+    if (r.error) {
+      if (/password/i.test(r.error.message)) throw new ApiError('weak_password', r.error.message);
+      fail(r.error);
+    }
+  },
+
+  async getMyMember() {
+    const id = await uid();
+    return q(sb().from('members').select('user_id,display_name,role,status,consent_at,created_at').eq('user_id', id).maybeSingle());
+  },
+  async updateMyDisplayName(name) {
+    const id = await uid();
+    await q(sb().from('members').update({ display_name: name }).eq('user_id', id));
+  },
+
+  listCourses: () => q(sb().from('courses').select('*').order('sort')),
+  listUnits: () => q(sb().from('units').select('*').order('sort')),
+  listLessonIndex: () => q(sb().from('lessons').select('unit_id,status,published,version,updated_at')),
+  getLesson: (unitId) => q(sb().from('lessons').select('*').eq('unit_id', unitId).maybeSingle()),
+  listLessons: (unitIds) => (unitIds.length ? q(sb().from('lessons').select('*').in('unit_id', unitIds)) : Promise.resolve([])),
+  listChangelog: (unitId) =>
+    q(sb().from('lesson_changelog').select('*').eq('unit_id', unitId).order('created_at', { ascending: false })),
+  listMaterials: (courseSlug) => {
+    let s = sb().from('materials').select('*');
+    if (courseSlug) s = s.eq('course_slug', courseSlug);
+    return q(s.order('sort').order('title'));
+  },
+  getMaterial: (id) => q(sb().from('materials').select('*').eq('id', id).maybeSingle()),
+  listExamEvents: () => q(sb().from('exam_events').select('*').order('date')),
+  listAnnouncements: () => q(sb().from('announcements').select('*').order('created_at', { ascending: false }).limit(20)),
+  async signedUrl(bucket, path) {
+    const d = await q(sb().storage.from(bucket).createSignedUrl(path, SIGNED_URL_SECONDS));
+    return (d as { signedUrl: string }).signedUrl;
+  },
+
+  listProgress: () => q(sb().from('progress').select('unit_id,status,updated_at')),
+  // user_id defaults to auth.uid() and updated_at is set by the server (contract v1.1)
+  async setProgress(unitId, status) {
+    await q(sb().from('progress').upsert({ unit_id: unitId, status }, { onConflict: 'user_id,unit_id' }));
+  },
+  listReadingPositions: () => q(sb().from('reading_position').select('unit_id,block_id,updated_at')),
+  async setReadingPosition(unitId, blockId) {
+    await q(sb().from('reading_position').upsert({ unit_id: unitId, block_id: blockId }, { onConflict: 'user_id,unit_id' }));
+  },
+  listPracticeResults: () => q(sb().from('practice_results').select('qid,result,updated_at')),
+  async savePracticeResult(qid, result) {
+    await q(sb().from('practice_results').upsert({ qid, result }, { onConflict: 'user_id,qid' }));
+  },
+
+  // summaries are read only through the rpc: the uploader column is never selectable
+  async listSummaries(courseSlug, unitId) {
+    const rows = await q(sb().rpc('list_summaries', { p_course: courseSlug, p_unit: unitId }));
+    return (rows as never[]) || [];
+  },
+  async uploadSummary(input, file) {
+    // the path must not contain the user id (it is visible to every member)
+    const path = `${input.course_slug}/${crypto.randomUUID()}-${safeName(file.name)}`;
+    const mime = mimeFor(file);
+    await q(sb().storage.from('summaries').upload(path, file, { contentType: mime, upsert: false }));
+    try {
+      // `uploader` defaults to auth.uid(); no .select() after the insert
+      await q(sb().from('summaries').insert({ ...input, storage_path: path, mime, size_bytes: file.size }));
+    } catch (e) {
+      // do not leave an orphan file behind
+      await sb().storage.from('summaries').remove([path]).catch(() => {});
+      throw e;
+    }
+  },
+  async getMySummarySettings(id) {
+    try {
+      return await q(sb().from('summaries').select('show_name,allow_lesson_use').eq('id', id).maybeSingle());
+    } catch {
+      return null;
+    }
+  },
+  async updateSummary(id, patch) {
+    await q(sb().from('summaries').update(patch).eq('id', id));
+  },
+  async deleteSummary(id, storagePath) {
+    await q(sb().from('summaries').delete().eq('id', id));
+    await sb().storage.from('summaries').remove([storagePath]).catch(() => {});
+  },
+  async setHelpful(summaryId, on) {
+    if (on) {
+      try {
+        await q(sb().from('summary_helpful').insert({ summary_id: summaryId }));
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== 'duplicate') throw e; // already marked
+      }
+    } else {
+      const user_id = await uid();
+      await q(sb().from('summary_helpful').delete().eq('summary_id', summaryId).eq('user_id', user_id));
+    }
+  },
+  async reportSummary(summaryId, reason) {
+    await q(sb().from('summary_reports').insert({ summary_id: summaryId, reason }));
+  },
+
+  async createErrorReport(input) {
+    await q(sb().from('error_reports').insert(input)); // reporter defaults to auth.uid()
+  },
+  async listMyErrorReports() {
+    const reporter = await uid();
+    return q(sb().from('error_reports').select('*').eq('reporter', reporter).order('created_at', { ascending: false }));
+  },
+
+  admin: {
+    listErrorReports: () => q(sb().from('error_reports').select('*').order('created_at', { ascending: false })),
+    async updateErrorReport(id, patch) {
+      await q(sb().from('error_reports').update(patch).eq('id', id));
+    },
+    // for an admin the rpc also returns hidden rows
+    listSummaries: async () => ((await q(sb().rpc('list_summaries', { p_course: null, p_unit: null }))) as never[]) || [],
+    listSummaryReports: () =>
+      q(sb().from('summary_reports').select('id,summary_id,reason,created_at').order('created_at', { ascending: false })),
+    async setSummaryHidden(id, hidden) {
+      await q(sb().from('summaries').update({ hidden }).eq('id', id));
+    },
+    async deleteSummary(id, storagePath) {
+      await q(sb().from('summaries').delete().eq('id', id));
+      await sb().storage.from('summaries').remove([storagePath]).catch(() => {});
+    },
+    listMembers: async () => ((await q(sb().rpc('admin_list_members'))) as never[]) || [],
+    async setMemberStatus(userId, status) {
+      await q(sb().from('members').update({ status }).eq('user_id', userId));
+    },
+    resetPassword: (userId, newPassword) => fn('admin-reset', { user_id: userId, new_password: newPassword }),
+    async createAnnouncement(title, body) {
+      await q(sb().from('announcements').insert({ title, body }));
+    },
+    async deleteAnnouncement(id) {
+      await q(sb().from('announcements').delete().eq('id', id));
+    },
+    async uploadMaterialFile(path, file) {
+      await q(sb().storage.from('materials').upload(path, file, { contentType: mimeFor(file), upsert: false }));
+    },
+    insertMaterial: (row) => q(sb().from('materials').insert(row).select('*').single()),
+    async updateMaterial(id, patch) {
+      await q(sb().from('materials').update(patch).eq('id', id));
+    },
+    async deleteMaterial(id, storagePath) {
+      await q(sb().from('materials').delete().eq('id', id));
+      if (storagePath) await sb().storage.from('materials').remove([storagePath]).catch(() => {});
+    },
+  },
+};
+export const impl = realApi;

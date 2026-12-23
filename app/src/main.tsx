@@ -1,0 +1,217 @@
+import '@fontsource/heebo/hebrew-400.css';
+import '@fontsource/heebo/latin-400.css';
+import '@fontsource/heebo/hebrew-500.css';
+import '@fontsource/heebo/latin-500.css';
+import '@fontsource/heebo/hebrew-700.css';
+import '@fontsource/heebo/latin-700.css';
+import '@fontsource/frank-ruhl-libre/hebrew-400.css';
+import '@fontsource/frank-ruhl-libre/latin-400.css';
+import '@fontsource/frank-ruhl-libre/hebrew-500.css';
+import '@fontsource/frank-ruhl-libre/latin-500.css';
+import '@fontsource/frank-ruhl-libre/hebrew-700.css';
+import '@fontsource/frank-ruhl-libre/latin-700.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/app.css';
+import './styles/lesson.css';
+
+import { render, type ComponentChildren } from 'preact';
+import { lazy, Suspense } from 'preact/compat';
+import { useEffect } from 'preact/hooks';
+import { registerSW } from 'virtual:pwa-register';
+import { api } from './api';
+import { IS_MOCK, SITE_NAME } from './config';
+import { ERROR_TEXT } from './copy';
+import './lib/install';
+import { loc, match } from './lib/router';
+import { applyTheme, boot, bootError, courses, isAdmin, loadAll, session, signOutEverywhere, toast } from './state';
+import { Auth } from './screens/Auth';
+import { Course } from './screens/Course';
+import { Courses } from './screens/Courses';
+import { Exams } from './screens/Exams';
+import { Home } from './screens/Home';
+import { Profile } from './screens/Profile';
+import { Progress } from './screens/Progress';
+import { Summaries, SummaryUpload } from './screens/Summaries';
+import { Viewer } from './screens/Viewer';
+import { Empty, ErrorBox, Link, Loading } from './ui/basics';
+import { Nav, Page, Toasts } from './ui/Shell';
+
+const Admin = lazy(() => import('./screens/Admin'));
+// the reader and the practice flow carry markdown-it + DOMPurify, so they load on first use
+const Lesson = lazy(() => import('./screens/Lesson').then((m) => ({ default: m.Lesson })));
+const Practice = lazy(() => import('./screens/Practice').then((m) => ({ default: m.Practice })));
+const wait = (back: string) => (
+  <Page title="טוען…" back={back} inner>
+    <Loading />
+  </Page>
+);
+
+/** Per-course accent colours come from the courses table; only plain hex values are accepted. */
+function CourseColors() {
+  const hex = (v: string | null) => (v && /^#[0-9a-f]{3,8}$/i.test(v) ? v : null);
+  const light = courses.value.map((c) => (hex(c.accent_light) ? `--c-${c.slug}:${hex(c.accent_light)};` : '')).join('');
+  const dark = courses.value.map((c) => (hex(c.accent_dark) ? `--c-${c.slug}:${hex(c.accent_dark)};` : '')).join('');
+  const css = `:root{${light}}:root[data-theme="dark"]{${dark}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${dark}}}`;
+  return <style>{css}</style>;
+}
+
+function Routes() {
+  const p = loc.value.path;
+  let m: Record<string, string> | null;
+  if (p === '/' || p === '/join') return <Home />;
+  if (p === '/courses') return <Courses />;
+  if ((m = match('/c/:slug', p))) return <Course slug={m.slug} key={m.slug} />;
+  if ((m = match('/c/:slug/practice', p)))
+    return (
+      <Suspense fallback={wait(`/c/${m.slug}`)}>
+        <Practice slug={m.slug} key={p} />
+      </Suspense>
+    );
+  if ((m = match('/c/:slug/u/:unit', p)))
+    return (
+      <Suspense fallback={wait(`/c/${m.slug}`)}>
+        <Lesson slug={m.slug} unitId={m.unit} key={m.unit} />
+      </Suspense>
+    );
+  if ((m = match('/c/:slug/u/:unit/practice', p)))
+    return (
+      <Suspense fallback={wait(`/c/${m.slug}`)}>
+        <Practice slug={m.slug} unitId={m.unit} key={p} />
+      </Suspense>
+    );
+  if ((m = match('/file/:kind/:id', p))) return <Viewer kind={m.kind} id={m.id} key={p} />;
+  if (p === '/progress') return <Progress />;
+  if (p === '/summaries') return <Summaries />;
+  if (p === '/summaries/new') return <SummaryUpload />;
+  if (p === '/exams') return <Exams />;
+  if (p === '/me') return <Profile />;
+  if (p === '/admin' || (m = match('/admin/:tab', p))) {
+    if (!isAdmin.value)
+      return (
+        <Page title="ניהול" back="/">
+          <Empty icon="lock" title="האזור הזה פתוח רק למנהל האתר" action={<Link to="/" class="btn">לעמוד הבית</Link>} />
+        </Page>
+      );
+    return (
+      <Suspense fallback={<Page title="ניהול" back="/me"><Loading /></Page>}>
+        <Admin tab={m?.tab} />
+      </Suspense>
+    );
+  }
+  return (
+    <Page title="העמוד לא נמצא" back="/">
+      <Empty title="אין עמוד בכתובת הזאת" action={<Link to="/" class="btn btn-primary">לעמוד הבית</Link>}>
+        ייתכן שהקישור ישן או שנפלה בו טעות.
+      </Empty>
+    </Page>
+  );
+}
+
+function Splash({ children }: { children?: ComponentChildren }) {
+  return (
+    <div class="splash" role="status">
+      <span class="auth-logo" aria-hidden="true">
+        {SITE_NAME}
+      </span>
+      {children || <span class="sr-only">טוען…</span>}
+    </div>
+  );
+}
+
+async function onSignedIn() {
+  session.value = await api.getSession();
+  await loadAll();
+}
+
+function App() {
+  const b = boot.value;
+  // move focus to the page on navigation so screen readers announce the new screen
+  useEffect(() => {
+    if (b === 'ready' && !loc.value.hash) document.getElementById('main')?.focus({ preventScroll: true });
+  }, [loc.value.path, b]);
+
+  if (b === 'starting') return <Splash />;
+  if (b === 'anon')
+    return (
+      <>
+        <Auth onSignedIn={onSignedIn} />
+        <Toasts />
+      </>
+    );
+  if (b === 'loading')
+    return (
+      <Splash>
+        <p class="muted">טוען את החומר…</p>
+      </Splash>
+    );
+  if (b === 'disabled')
+    return (
+      <Splash>
+        <p>{ERROR_TEXT.disabled}</p>
+        <button class="btn" onClick={() => signOutEverywhere()}>
+          יציאה
+        </button>
+      </Splash>
+    );
+  if (b === 'error')
+    return (
+      <Splash>
+        <ErrorBox text={ERROR_TEXT[bootError.value as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={() => loadAll()} />
+        <button class="btn btn-quiet" onClick={() => signOutEverywhere()}>
+          יציאה מהחשבון
+        </button>
+      </Splash>
+    );
+  return (
+    <div class="app">
+      <CourseColors />
+      <a class="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
+        דילוג לתוכן
+      </a>
+      <Nav />
+      <div class="app-col">
+        <Routes />
+      </div>
+      <Toasts />
+    </div>
+  );
+}
+
+// ---- start
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+// hide the tab bar while the on-screen keyboard is open (touch devices)
+if (matchMedia('(pointer: coarse)').matches) {
+  const isField = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'file', 'button', 'submit'].includes((t as HTMLInputElement).type)));
+  document.addEventListener('focusin', (e) => isField(e.target) && document.documentElement.classList.add('kb-open'));
+  document.addEventListener('focusout', () => setTimeout(() => !isField(document.activeElement) && document.documentElement.classList.remove('kb-open'), 50));
+}
+
+render(<App />, document.getElementById('app')!);
+
+(async () => {
+  try {
+    session.value = await api.getSession();
+  } catch {
+    session.value = null;
+  }
+  if (session.value) await loadAll();
+  else boot.value = 'anon';
+  api.onAuthChange((s) => {
+    if (!s && session.value) void signOutEverywhere();
+  });
+})();
+
+if (!IS_MOCK || import.meta.env.PROD) {
+  const update = registerSW({
+    onNeedRefresh() {
+      toast('גרסה חדשה זמינה', 'info', { sticky: true, action: { label: 'רענון', run: () => void update(true) } });
+    },
+    onOfflineReady() {
+      // said once, and only to someone who is already inside
+      if (boot.value === 'ready') toast('האתר נשמר במכשיר וייפתח גם בלי חיבור.', 'ok');
+    },
+  });
+}

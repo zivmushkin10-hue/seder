@@ -1,0 +1,135 @@
+/* Direction "דף": a sheet of ruled notebook paper. Cool paper, pen-blue ink for actions,
+   pale blue ruled lines instead of card boxes, and one pink margin line in the reader.
+   NOTE: these values were chosen by the frontend agent because the project brief with the
+   exact tokens was not readable from the build session. Swap the values here; nothing else
+   in the CSS hard-codes a colour. */
+:root {
+  color-scheme: light;
+  --paper: #f7f8f5;
+  --surface: #ffffff;
+  --sunken: #eef0eb;
+  --ink: #16202e;
+  --ink-2: #414c5e;
+  --ink-3: #5f697a;
+  --rule: #d3dceb;
+  --rule-strong: #aebbd0;
+  --margin: #de8a94;
+  --primary: #1f4690;
+  --primary-hover: #183a79;
+  --on-primary: #ffffff;
+  --primary-soft: #e4ebf8;
+  --ok: #1c6636;
+  --ok-soft: #e1f0e4;
+  --warn: #7d4a00;
+  --warn-soft: #faefd8;
+  --danger: #a02e26;
+  --danger-soft: #fae8e5;
+  --shadow-sheet: 0 -8px 32px rgba(22, 32, 46, 0.18);
+  --accent: var(--primary);
+
+  /* per-course accents (overridden from the courses table at runtime) */
+  --c-eng: #0b6b6b;
+  --c-micro: #8a5300;
+  --c-stat: #6d3a8c;
+  --c-math: #1f4690;
+  --c-ir: #a1322a;
+  --c-ethics: #2c6630;
+  --c-phil: #8c2c5c;
+
+  --font-ui: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-read: 'Frank Ruhl Libre', 'Times New Roman', serif;
+
+  /* type scale (1.2 minor third on 16px) */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
+  --t-md: 1rem;
+  --t-lg: 1.1875rem;
+  --t-xl: 1.4375rem;
+  --t-2xl: 1.75rem;
+  --t-3xl: 2.125rem;
+  --t-read: 1.1875rem;
+
+  /* spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --tap: 44px;
+  --top-h: 56px;
+  --tab-h: 60px;
+  --rail-w: 232px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-s: env(safe-area-inset-right, 0px);
+  --safe-e: env(safe-area-inset-left, 0px);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #12161d;
+  --surface: #1a1f28;
+  --sunken: #0d1016;
+  --ink: #e8ebf1;
+  --ink-2: #bcc4d1;
+  --ink-3: #98a2b3;
+  --rule: #2a3344;
+  --rule-strong: #46536b;
+  --margin: #8f4a56;
+  --primary: #9ab8ff;
+  --primary-hover: #b4caff;
+  --on-primary: #0d1830;
+  --primary-soft: #1e2a45;
+  --ok: #86d49d;
+  --ok-soft: #162d1d;
+  --warn: #ecb967;
+  --warn-soft: #30260f;
+  --danger: #f39f95;
+  --danger-soft: #371b18;
+  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+  --c-eng: #6fd0cb;
+  --c-micro: #ecb967;
+  --c-stat: #cfa3e2;
+  --c-math: #93b4ff;
+  --c-ir: #f29a90;
+  --c-ethics: #93cf90;
+  --c-phil: #eb9fc4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #12161d;
+    --surface: #1a1f28;
+    --sunken: #0d1016;
+    --ink: #e8ebf1;
+    --ink-2: #bcc4d1;
+    --ink-3: #98a2b3;
+    --rule: #2a3344;
+    --rule-strong: #46536b;
+    --margin: #8f4a56;
+    --primary: #9ab8ff;
+    --primary-hover: #b4caff;
+    --on-primary: #0d1830;
+    --primary-soft: #1e2a45;
+    --ok: #86d49d;
+    --ok-soft: #162d1d;
+    --warn: #ecb967;
+    --warn-soft: #30260f;
+    --danger: #f39f95;
+    --danger-soft: #371b18;
+    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+    --c-eng: #6fd0cb;
+    --c-micro: #ecb967;
+    --c-stat: #cfa3e2;
+    --c-math: #93b4ff;
+    --c-ir: #f29a90;
+    --c-ethics: #93cf90;
+    --c-phil: #eb9fc4;
+  }
+}

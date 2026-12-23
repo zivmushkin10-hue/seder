@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f8f5" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta property="og:title" content="אתר לימוד פרטי" />
+    <meta property="og:description" content="הכניסה לחברי המחזור בלבד." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="%BASE_URL%icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
+    <title>סדר</title>
+    <script>
+      // 1) GitHub Pages deep-link restore (see 404.html). 2) Theme before first paint.
+      (function () {
+        try {
+          var q = location.search.match(/[?&]p=([^&]*)/);
+          if (q) {
+            var p = decodeURIComponent(q[1]);
+            history.replaceState(null, '', '%BASE_URL%' + p.replace(/^\//, '') + location.hash);
+          }
+          var t = localStorage.getItem('seder.theme');
+          if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>האתר צריך JavaScript כדי לעבוד.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

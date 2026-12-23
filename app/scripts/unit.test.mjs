@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { BACKUP_TABLES, backupName, backupRows, buildBackup } from '../src/lib/backup.ts';
 import { splitBidi } from '../src/lib/bidi.ts';
 import { answerCard, cardsOfLesson, countCards, dayNumber, nextQueue, parseBoxes, roundOf } from '../src/lib/cards.ts';
-import { addUsed, clockNotice, drawQuestions, fmtClock, isAnswered, matchAttempt, mistakesOf, newAttempt, parseAttempt, remainingMs, resultRows, scoreOf, suggestGrade } from '../src/lib/examRun.ts';
+import { addUsed, byQid, clockNotice, drawQuestions, fmtClock, isAnswered, matchAttempt, mistakesOf, newAttempt, parseAttempt, remainingMs, resultRows, saveOver, scoreOf, suggestGrade } from '../src/lib/examRun.ts';
+import { classify, isExpiredAnswer, patience } from '../src/lib/net.ts';
+import { createQueue, OLD_AFTER, parsePending, settle } from '../src/lib/queue.ts';
 import { isNewSince, mergeNews, nextVisit } from '../src/lib/news.ts';
 import { mockExams, outsideMocks, questionsOfLesson, quickExamPool } from '../src/lib/questions.ts';
 import { addRecent, cleanSnippet, groupHits, toHits } from '../src/lib/search.ts';
-import { letterCount, markParts, queryWords } from '../src/lib/text.ts';
-import { guessCategory, guessCourse } from '../src/lib/files.ts';
+import { letterCount, markParts, norm, queryWords } from '../src/lib/text.ts';
+import { guessCategory, guessCourse, mimeFor } from '../src/lib/files.ts';
 import { examLabel, findRecording, groupByRec, groupRefs, parseRecId, recLabel, recUrl } from '../src/lib/labels.ts';
 import {
   blockHeight,
@@ -651,7 +653,7 @@ test('flashcards: Leitner boxes', () => {
   assert.equal(roundOf(cards, boxes, 100, true).length, 4);
   assert.deepEqual([nextQueue(['a', 'b'], true), nextQueue(['a', 'b'], false), nextQueue(['a'], false)], [['b'], ['b', 'a'], ['a']]);
   assert.deepEqual(parseBoxes({ a: { box: 9, due: 1 }, b: 'x', c: null }), { a: { box: 5, due: 1 } });
-  assert.equal(dayNumber(new Date(2026, 0, 2, 0, 1)) - dayNumber(new Date(2026, 0, 1, 23, 59)), 1);
+  assert.equal(dayNumber(new Date("2026-01-01T22:01:00Z")) - dayNumber(new Date("2026-01-01T21:59:00Z")), 1);
 });
 
 test('news: merged newest first, lessons of one day and course collapse, corrections age out', () => {
@@ -705,4 +707,200 @@ test('payoffs of a 2x2 game: only when the figure says how to read them, and nev
   assert.equal(years.low, true);
   assert.equal(payoffs(g([['3*, 3', '1, 4'], ['4, 1', '2, 2']], 'מספר גבוה טוב יותר')), null); // stars that contradict the numbers
   assert.equal(payoffs(g([['5, 5', '1, X'], ['X, 1', '3, 3']], 'מספר גבוה טוב יותר')), null);
+});
+
+// ---- writes that wait for the server (lib/queue)
+
+/** One device: its storage, its clock (`skew` ms off) and its queue, against a server that several devices share. */
+function device(server, clock, { skew = 0, disk = new Map() } = {}) {
+  const d = { net: 'on', shown: {}, sent: [], disk };
+  const q = createQueue({
+    read: () => JSON.parse(disk.get('q') || 'null'),
+    write: (v) => (d.full ? false : (disk.set('q', JSON.stringify(v)), true)),
+    changed: () => {},
+    overtaken: (k, v) => (d.shown[k] = v),
+    fetchServer: async () => {
+      if (d.net === 'off') throw 'wait';
+      return structuredClone(server);
+    },
+    send: async (rows) => {
+      if (d.net === 'off') throw 'wait';
+      if (rows.some((r) => r.key.startsWith('gone'))) throw 'refused';
+      for (const r of rows) server[r.key] = { v: r.v, at: clock.now };
+      d.sent.push(...rows.map((r) => `${r.key}=${r.v}`));
+      if (d.net === 'lost') throw 'wait'; // it arrived, but the answer did not
+    },
+    failure: (e) => e,
+    now: () => clock.now + skew,
+  });
+  q.open({});
+  return Object.assign(d, { q });
+}
+
+test('queue: a change made without a connection survives a reload and is sent once', async () => {
+  const server = {};
+  const clock = { now: 1e9 };
+  const a = device(server, clock);
+  a.net = 'off';
+  a.q.put([{ key: 'u1', v: 'learned' }]);
+  a.q.put([{ key: 'u1', v: 'ready' }]);
+  await a.q.flush();
+  assert.deepEqual(server, {});
+  const b = device(server, clock, { disk: a.disk }); // the page was opened again
+  assert.equal(b.q.pending().u1.v, 'ready');
+  await b.q.flush();
+  await b.q.flush();
+  assert.deepEqual(b.sent, ['u1=ready']);
+  assert.deepEqual(b.q.pending(), {});
+});
+
+test('queue: an answer that was lost on the way does not send an old value again later', async () => {
+  const server = {};
+  const clock = { now: 1e9 };
+  const a = device(server, clock);
+  a.net = 'lost';
+  a.q.put([{ key: 'u1', v: 'learned' }]);
+  await a.q.flush();
+  clock.now += OLD_AFTER + 1;
+  a.net = 'on';
+  await a.q.flush();
+  assert.deepEqual(a.sent, ['u1=learned']);
+  assert.deepEqual(a.q.pending(), {});
+});
+
+test('queue: two devices, the later change wins whichever reaches the server last', async () => {
+  const server = { u1: { v: 'learned', at: 1 }, u2: { v: 'learned', at: 1 } };
+  const clock = { now: 1e9 };
+  const phone = device(server, clock);
+  const laptop = device(server, clock);
+  phone.q.merge(structuredClone(server), 0);
+  laptop.q.merge(structuredClone(server), 0);
+  phone.net = 'off';
+  phone.q.put([{ key: 'u1', v: 'practiced' }, { key: 'u2', v: 'practiced' }]);
+  clock.now += 3_600_000;
+  laptop.q.put([{ key: 'u1', v: 'ready' }]);
+  await laptop.q.flush();
+  clock.now += 3_600_000;
+  phone.net = 'on';
+  await phone.q.flush();
+  assert.equal(server.u1.v, 'ready'); // changed later on the laptop
+  assert.equal(phone.shown.u1, 'ready');
+  assert.equal(server.u2.v, 'practiced'); // nobody else touched it
+});
+
+test('queue: a slow clock does not lose the changes of its own device', async () => {
+  const server = {};
+  const clock = { now: 1e9 };
+  const a = device(server, clock, { skew: -600_000 });
+  a.q.put([{ key: 'u1', v: 'learned' }]);
+  await a.q.flush();
+  a.net = 'off';
+  clock.now += 1000;
+  a.q.put([{ key: 'u1', v: 'ready' }]);
+  clock.now += OLD_AFTER + 1;
+  a.net = 'on';
+  await a.q.flush();
+  assert.equal(server.u1.v, 'ready');
+});
+
+test('queue: one refused row does not hold back the others, two tabs share the list, a full storage still sends', async () => {
+  const server = {};
+  const clock = { now: 1e9 };
+  const a = device(server, clock);
+  a.q.put([{ key: 'gone-1', v: 'x' }, { key: 'u1', v: 'ready' }]);
+  await a.q.flush();
+  assert.deepEqual([server.u1.v, a.q.pending()], ['ready', {}]);
+  // two tabs without a connection
+  const t1 = device(server, clock);
+  const t2 = device(server, clock, { disk: t1.disk });
+  t1.net = t2.net = 'off';
+  t1.q.put([{ key: 'u2', v: 'learned' }]);
+  t2.q.put([{ key: 'u3', v: 'learned' }]);
+  t1.net = 'on';
+  await t1.q.flush();
+  assert.deepEqual([server.u2.v, server.u3.v], ['learned', 'learned']);
+  // no room in the storage
+  const f = device(server, clock);
+  f.full = true;
+  f.net = 'off';
+  f.q.put([{ key: 'u4', v: 'learned' }]);
+  assert.equal(f.q.pending().u4.v, 'learned');
+  f.net = 'on';
+  await f.q.flush();
+  assert.equal(server.u4.v, 'learned');
+});
+
+test('queue: a change made while the data is loading is not covered by the older answer', async () => {
+  const server = { u1: { v: 'learned', at: 1 } };
+  const clock = { now: 1e9 };
+  const a = device(server, clock);
+  const since = clock.now;
+  const answer = structuredClone(server); // read before the change
+  clock.now += 50;
+  a.q.put([{ key: 'u1', v: 'ready' }]);
+  await a.q.flush(); // already sent, nothing pending
+  assert.equal(a.q.merge(answer, since).u1.v, 'ready');
+  clock.now += 1000;
+  assert.equal(a.q.merge({ u1: { v: 'practiced', at: clock.now } }, clock.now).u1.v, 'practiced'); // a later reading counts
+});
+
+test('queue: stored lists of the first version, and broken ones', () => {
+  assert.deepEqual(parsePending({ u1: 'ready' }, 5), { u1: { v: 'ready', at: 5, base: null } });
+  for (const bad of [null, 3, 'x', [], { u: 1 }, { u: { v: 1 } }]) assert.deepEqual(parsePending(bad, 5), {});
+  assert.deepEqual(settle({ u: { v: 'a', at: 5, base: 'b' } }, { u: { v: 'b', at: 9 } }), { u: { v: 'a', at: 5, base: 'b' } });
+});
+
+test('errors: what waits, what is refused, and what an expired token looks like', async () => {
+  const code = (e, status) => classify(e, status).code;
+  assert.equal(code({ message: 'TypeError: Failed to fetch' }), 'network');
+  assert.equal(code({ message: 'TypeError: Load failed' }), 'network');
+  assert.equal(code({ message: 'AbortError: signal is aborted without reason' }), 'network');
+  assert.equal(code({ message: 'JWT expired', code: 'PGRST303' }, 401), 'forbidden');
+  assert.equal(code({ message: 'permission denied for table progress', code: '42501' }, 403), 'forbidden');
+  assert.equal(code({ message: '<html>Bad gateway</html>' }, 502), 'server_error');
+  assert.equal(code({ message: 'too many' }, 429), 'throttled');
+  assert.deepEqual(classify({ code: '23503', message: 'violates foreign key' }, 409), { code: 'unknown', refused: true });
+  assert.deepEqual(classify({ message: '?' }, 500), { code: 'server_error', refused: false });
+  assert.equal(code({ message: 'mime type image/x is not supported', statusCode: '415' }), 'bad_type');
+  assert.equal(code({ message: 'The object exceeded the maximum allowed size', statusCode: '413' }), 'too_large');
+  const res = (status, body) => new Response(JSON.stringify(body), { status });
+  assert.equal(await isExpiredAnswer(res(401, { code: 'PGRST303', message: 'JWT expired' }), 'https://x/rest/v1/units'), true);
+  assert.equal(await isExpiredAnswer(res(401, { code: '42501', message: 'permission denied' }), 'https://x/rest/v1/units'), false);
+  assert.equal(await isExpiredAnswer(res(400, { message: '"exp" claim timestamp check failed' }), 'https://x/storage/v1/object/sign/a/b'), true);
+  assert.equal(patience('https://x/storage/v1/object/summaries/ir/a.pdf', 'POST'), 0);
+  assert.ok(patience('https://x/storage/v1/object/sign/summaries/ir/a.pdf', 'POST') > 0);
+});
+
+test('exam: handed in once, the result does not change afterwards, a repeated id keeps its first question', () => {
+  const l = lessonOf([mcq('a'), mcq('b')]);
+  const qs = questionsOfLesson(l);
+  const a = { ...newAttempt(qs, 10, 1, 1000), answers: { a: 0, b: 1 } };
+  const done = { ...a, submittedAt: 5000 };
+  assert.equal(saveOver(null, a), a);
+  assert.equal(saveOver(a, done), done);
+  assert.equal(saveOver(done, { ...a, answers: {} }), done); // the other tab still shows the exam
+  assert.equal(saveOver(done, { ...a, submittedAt: 6000 }), done); // and hands it in again
+  const graded = { ...done, grades: { a: 'right' } };
+  assert.equal(saveOver(done, graded), graded);
+  const again = newAttempt(qs, 10, 1, 9000);
+  assert.equal(saveOver(done, again), again);
+  assert.equal(saveOver(again, graded), again);
+  // the wording of an option was corrected after the exam
+  const l2 = questionsOfLesson(lessonOf([mcq('a', { options: ['אחרת', 'ב', 'ג'] })]));
+  assert.equal(matchAttempt(done, l2, 2, true).attempt, done);
+  assert.equal(byQid([{ qid: 'a', n: 1 }, { qid: 'a', n: 2 }]).get('a').n, 1);
+});
+
+test('days are counted in Israel, whatever the clock of the device says', () => {
+  const d = (iso) => dayNumber(new Date(iso));
+  assert.equal(d('2026-12-23T22:30:00Z') - d('2026-12-23T21:30:00Z'), 1); // 00:30 and 23:30 in Israel
+  assert.equal(d('2026-07-01T21:05:00Z') - d('2026-07-01T20:55:00Z'), 1); // summer time
+  assert.equal(d('2026-12-24T10:00:00Z'), Date.UTC(2026, 11, 24) / 864e5);
+});
+
+test('file types come from the extension, and invisible characters do not disturb a search', () => {
+  assert.equal(mimeFor({ name: 'a.JPG', type: 'image/jpg' }), 'image/jpeg');
+  assert.equal(mimeFor({ name: 'a.pdf', type: 'application/x-pdf' }), 'application/pdf');
+  assert.equal(mimeFor({ name: 'a.docx', type: '' }), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  assert.equal(norm('\u200fקאנט\u200e \u202bתבונה\u202c'), 'קאנט תבונה');
 });

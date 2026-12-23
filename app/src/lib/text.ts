@@ -8,9 +8,12 @@ function fold(s: string): string {
   return out.length === s.length ? out : s;
 }
 
+/** Direction marks and other invisible characters, which come along when text is copied from a PDF or a chat. */
+export const visible = (s: string) => s.replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '');
+
 /** The form in which two terms are compared. */
 export function norm(s: string | null | undefined): string {
-  return fold(String(s ?? '').normalize('NFC').replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, ''))
+  return fold(visible(String(s ?? '')).normalize('NFC').replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
 }

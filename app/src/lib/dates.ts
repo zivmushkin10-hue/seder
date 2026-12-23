@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { TZ } from '../config';
 
 const dFmt = new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: TZ });
@@ -13,7 +14,12 @@ export const fmtDate = (v: string) => dFmt.format(toDate(v)).replace(/[^\d.]/g, 
 /** יום שני */
 export const fmtWeekday = (v: string) => wFmt.format(toDate(v));
 /** Today's calendar date in Israel, yyyy-mm-dd. */
-export const todayIL = () => isoFmt.format(new Date());
+export const todayIL = () => (day.value, isoFmt.format(new Date()));
+// a screen that stays open over midnight is drawn again with the new day
+const day = signal(isoFmt.format(new Date()));
+const newDay = () => (day.value = isoFmt.format(new Date()));
+setInterval(newDay, 30_000);
+document.addEventListener('visibilitychange', newDay);
 const dayNum = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   return Date.UTC(y, m - 1, d) / 864e5;

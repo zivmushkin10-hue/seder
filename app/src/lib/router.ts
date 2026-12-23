@@ -12,17 +12,26 @@ export interface Loc {
 let counter = 0;
 const newKey = () => `${Date.now().toString(36)}-${counter++}`;
 
+/** An address that was cut in the middle of a letter ("%D7%") must not stop the app from starting. */
+const decode = (s: string, f: (x: string) => string) => {
+  try {
+    return f(s);
+  } catch {
+    return s;
+  }
+};
 function read(): Loc {
-  let p = decodeURI(location.pathname);
+  let p = decode(location.pathname, decodeURI);
   const b = BASE.replace(/\/$/, '');
-  if (b && p.startsWith(b)) p = p.slice(b.length);
+  if (b && (p === b || p.startsWith(b + '/'))) p = p.slice(b.length);
   if (!p.startsWith('/')) p = '/' + p;
   if (p.length > 1) p = p.replace(/\/+$/, '');
   if (p === '/index.html') p = '/';
   const key = (history.state && history.state.key) || 'initial';
-  return { path: p, query: new URLSearchParams(location.search), hash: decodeURIComponent(location.hash.slice(1)), key };
+  return { path: p, query: new URLSearchParams(location.search), hash: decode(location.hash.slice(1), decodeURIComponent), key };
 }
 
+if (!(history.state as { key?: string } | null)?.key) history.replaceState({ ...(history.state || {}), key: newKey(), depth: 0 }, '');
 export const loc = signal<Loc>(read());
 export const href = (to: string) => BASE.replace(/\/$/, '') + (to.startsWith('/') ? to : '/' + to);
 /** Path + query + hash of the current location, for "return here after sign-in". */
@@ -32,7 +41,63 @@ export const currentFull = () => {
   return l.path + (q ? '?' + q : '') + (l.hash ? '#' + l.hash : '');
 };
 
-const scrolls = new Map<string, number>();
+// ---- where each screen was scrolled to. Kept for the tab, so a reload does not forget it.
+const SCROLLS = 'seder.scroll';
+const scrolls = new Map<string, number>(
+  (() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(SCROLLS) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  })(),
+);
+function rememberScroll() {
+  const k = loc.value.key;
+  scrolls.delete(k);
+  scrolls.set(k, window.scrollY);
+  if (scrolls.size > 60) scrolls.delete(scrolls.keys().next().value!);
+}
+const storeScrolls = () => {
+  rememberScroll();
+  try {
+    sessionStorage.setItem(SCROLLS, JSON.stringify([...scrolls]));
+  } catch {
+    /* only a convenience */
+  }
+};
+window.addEventListener('pagehide', storeScrolls);
+document.addEventListener('visibilitychange', () => document.hidden && storeScrolls()); // a phone may close the page without pagehide
+
+let stopRestore = () => {};
+/** Goes back to `y` as the content arrives, until it is reached or the reader moves the page. */
+function restoreScroll(y: number) {
+  stopRestore();
+  const until = Date.now() + 4000;
+  const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+  let settled = 0;
+  const step = () => {
+    window.scrollTo(0, y);
+    // a moment longer after it was reached, because fonts and figures still move the page
+    if (Math.abs(window.scrollY - y) < 2) settled++;
+    if (settled > 6 || Date.now() > until) stopRestore();
+  };
+  const t = setInterval(step, 80);
+  stopRestore = () => {
+    clearInterval(t);
+    events.forEach((e) => window.removeEventListener(e, stopRestore, true));
+    stopRestore = () => {};
+  };
+  events.forEach((e) => window.addEventListener(e, stopRestore, { capture: true, passive: true }));
+  step();
+}
+/** Before a reload that the app starts by itself: come back to this very place and not to the #anchor of the address. */
+export function keepScrollForReload() {
+  storeScrolls();
+  if (location.hash && window.scrollY > 0) history.replaceState({ ...history.state, key: loc.value.key }, '', location.pathname + location.search);
+}
+
 // ---- moving between screens. Map (0) > line (1) > stop (2). Going in, the new screen opens out of the
 // point that was tapped; going back, it closes into it. Browsers without view transitions just switch.
 const levelOf = (p: string) => (p === '/' ? 0 : /^\/c\/[^/]+$/.test(p) ? 1 : /^\/c\/[^/]+\/u\/[^/]+$/.test(p) ? 2 : -1);
@@ -80,10 +145,12 @@ function move(from: string, to: string, change: () => void) {
     });
 }
 
-let depth = 0; // how many in-app entries are below us, so "back" knows if it can pop
+// how many in-app entries are below us, so "back" knows if it can pop; a reload keeps them
+let depth = Number((history.state as { depth?: number } | null)?.depth) || 0;
 
 export function navigate(to: string, opts: { replace?: boolean; keepScroll?: boolean } = {}) {
-  scrolls.set(loc.value.key, window.scrollY);
+  stopRestore();
+  rememberScroll();
   const state = { key: opts.replace ? loc.value.key : newKey(), depth: opts.replace ? depth : depth + 1 };
   if (opts.replace) history.replaceState(state, '', href(to));
   else if ((history.state as { sheet?: string } | null)?.sheet) {
@@ -110,19 +177,26 @@ export function goBack(fallback: string) {
 window.addEventListener('popstate', (e) => {
   const st = e.state as { key?: string; depth?: number; sheet?: string } | null;
   if (st?.sheet) return; // sheet entries are handled by Sheet itself
+  stopRestore();
   depth = st?.depth ?? 0;
   const next = read();
   if (next.path === loc.value.path && next.query.toString() === loc.value.query.toString() && next.hash === loc.value.hash) return;
-  const y = scrolls.get(next.key);
+  rememberScroll();
+  const y = scrolls.get(next.key) ?? (next.hash ? null : 0);
   const change = () => {
     loc.value = next;
+    if (y === 0) window.scrollTo(0, 0);
   };
   // a swipe back already has the browser's own movement
   if ((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) change();
   else move(loc.value.path, next.path, change);
-  if (y != null) for (const t of [0, 60, 250, 600]) setTimeout(() => window.scrollTo(0, y), t);
+  if (y) restoreScroll(y);
 });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+// the page was reloaded while a sheet was open: the sheet is gone, so its history entry goes too
+if ((history.state as { sheet?: string } | null)?.sheet) history.back();
+// after a reload the page opens where it was
+if (!loc.value.hash && (scrolls.get(loc.value.key) || 0) > 0 ) restoreScroll(scrolls.get(loc.value.key)!);
 
 /** Intercepts plain left clicks on in-app links. */
 export function onLinkClick(e: MouseEvent, to: string, replace = false) {

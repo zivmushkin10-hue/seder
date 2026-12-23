@@ -1,7 +1,7 @@
 // Small things that live only on this device, one namespace per account. Storage may be full, blocked or
 // hold something broken, so nothing here ever throws.
 const PREFIX = 'seder.u.';
-const keyOf = (userId: string, name: string) => `${PREFIX}${userId}.${name}`;
+export const keyOf = (userId: string, name: string) => `${PREFIX}${userId}.${name}`;
 
 export function readLocal(userId: string, name: string): unknown {
   try {

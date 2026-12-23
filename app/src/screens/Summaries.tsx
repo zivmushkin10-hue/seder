@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { MAX_SUMMARY_BYTES } from '../config';
 import { ERROR_TEXT, SUMMARY_KIND_LABEL, SUMMARY_KIND_ORDER, UPLOAD_RULES } from '../copy';
@@ -51,7 +51,10 @@ export function Summaries() {
   const [del, setDel] = useState<SummaryListItem | null>(null);
   const setFilter = (c: string, u: string) => navigate('/summaries' + (c ? `?course=${c}${u ? `&unit=${u}` : ''}` : ''), { replace: true, keepScroll: true });
 
+  const marking = useRef(new Set<string>());
   async function toggle(s: SummaryListItem) {
+    if (marking.current.has(s.id)) return; // two quick taps would race on the way
+    marking.current.add(s.id);
     const on = !s.i_marked;
     set((data || []).map((x) => (x.id === s.id ? { ...x, i_marked: on, helpful_count: Math.max(0, x.helpful_count + (on ? 1 : -1)) } : x)));
     try {
@@ -59,6 +62,8 @@ export function Summaries() {
     } catch (e) {
       toast(errText(e, ERROR_TEXT), 'error');
       reload();
+    } finally {
+      marking.current.delete(s.id);
     }
   }
 
@@ -311,12 +316,15 @@ export function SummaryUpload() {
     if (arr.some((x) => !OK_EXT.test(x.name))) return setErr(ERROR_TEXT.bad_type);
     if (arr.length > 1 && !arr.every((x) => isImage(x.type, x.name))) return setErr('אפשר לבחור קובץ אחד, או כמה תמונות שיאוחדו ל-PDF אחד.');
     if (arr.length > 40) return setErr('אפשר לאחד עד 40 תמונות בסיכום אחד.');
+    if (arr.some((x) => !x.size)) return setErr('הקובץ ריק. אם הוא נמצא בענן, הורידו אותו קודם למכשיר.');
+    if (arr.length === 1 && !isImage(arr[0].type, arr[0].name) && arr[0].size > MAX_SUMMARY_BYTES) return setErr('הקובץ גדול מ-20 מגה. נסו קובץ קטן יותר.');
     setFiles(arr);
     if (!f.title) setF({ ...f, title: stripExt(arr[0].name).slice(0, 100) });
   }
 
   async function submit(e: Event) {
     e.preventDefault();
+    if (busy) return;
     setErr('');
     if (!f.course_slug) return setErr('בחרו קורס.');
     if (f.title.trim().length < 3) return setErr('כתבו כותרת קצרה לסיכום.');

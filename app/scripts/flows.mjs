@@ -95,11 +95,11 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   await sleep(300);
   await clickText(page, '.sheet .status-opt', 'למדתי');
   await sleep(500);
-  const q1 = await page.evaluate(() => localStorage.getItem('seder.progressQueue.v1'));
+  const q1 = await page.evaluate(() => localStorage.getItem('seder.u.me.q.progress'));
   ok('offline status change is queued', q1.includes('ir-04') && (await page.evaluate(() => !!document.querySelector('.status-wait'))), q1);
   await page.setOfflineMode(false);
   await sleep(1500);
-  ok('queue flushes after reconnect', (await page.evaluate(() => localStorage.getItem('seder.progressQueue.v1'))) === '{}');
+  ok('queue flushes after reconnect', (await page.evaluate(() => localStorage.getItem('seder.u.me.q.progress'))) === null);
   ok('no page errors (lesson flows)', errors.length === 0, errors.join(';'));
   // offline reload: shell from the service worker, lesson from IndexedDB
   await page.evaluate(() => navigator.serviceWorker.ready);

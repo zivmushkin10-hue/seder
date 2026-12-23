@@ -5,6 +5,7 @@ import { fmtDate, inDays } from '../lib/dates';
 import { examRows, type ExamRow } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
+import { fetchLessons } from '../lib/lessons';
 import { hereOn } from '../lib/here';
 import { httpUrl, shortTitle } from '../lib/labels';
 import { outsideMocks, questionsOfLesson } from '../lib/questions';
@@ -353,7 +354,7 @@ function RecordingsSection({ slug }: { slug: string }) {
 
 function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) {
   const { data, error, loading, reload } = useLoad(() => api.listMaterials(slug), [slug]);
-  const lessons = useLoad(() => (pastOnly ? api.listLessons((unitsByCourse.value[slug] || []).map((u) => u.id)) : Promise.resolve([])), [slug, pastOnly]);
+  const lessons = useLoad(() => (pastOnly ? fetchLessons((unitsByCourse.value[slug] || []).map((u) => u.id)) : Promise.resolve([])), [slug, pastOnly]);
   if (loading && !data) return <Loading />;
   if (error && !data) return <ErrorBox text={ERROR_TEXT[error as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={reload} />;
   const all = (data || []).filter((m) => (pastOnly ? m.category === 'past_exam' : true));
@@ -436,7 +437,7 @@ function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) 
 
 function PracticeTab({ slug }: { slug: string }) {
   const unitList = unitsByCourse.value[slug] || [];
-  const { data, error, loading, reload } = useLoad(() => api.listLessons(unitList.map((u) => u.id)), [slug]);
+  const { data, error, loading, reload } = useLoad(() => fetchLessons(unitList.map((u) => u.id)), [slug]);
   if (loading && !data) return <Loading />;
   if (error && !data) return <ErrorBox text={ERROR_TEXT[error as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={reload} />;
   const perUnit = unitList

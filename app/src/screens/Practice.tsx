@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api } from '../api';
 import { ERROR_TEXT } from '../copy';
 import { useLoad } from '../lib/hooks';
+import { fetchLessons } from '../lib/lessons';
 import { mistakesOf, parseAttempt } from '../lib/examRun';
 import { outsideMocks, questionsOfLesson, SOURCE_LABEL, type Question } from '../lib/questions';
 import { loc } from '../lib/router';
@@ -26,7 +26,7 @@ export function Practice({ slug, unitId }: { slug: string; unitId?: string }) {
   const ex = loc.value.query.get('ex');
   const back = ex ? (unitId ? `/exam/${unitId}/${ex}?go=1` : `/c/${slug}/exam?go=1`) : unitId ? `/c/${slug}/u/${unitId}` : `/c/${slug}?tab=practice`;
   const ids = unitId ? [unitId] : (unitsByCourse.value[slug] || []).map((u) => u.id);
-  const { data, error, loading, reload } = useLoad(() => api.listLessons(ids), [slug, unitId]);
+  const { data, error, loading, reload } = useLoad(() => fetchLessons(ids), [slug, unitId]);
 
   // the bank is fixed when the round starts, so answering does not reshuffle it
   const startResults = useRef(practice.peek());

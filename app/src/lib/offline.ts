@@ -14,10 +14,11 @@ function open(): Promise<IDBDatabase> {
   });
 }
 async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+  let db: IDBDatabase | undefined;
   try {
-    const db = await open();
+    db = await open();
+    const t = db.transaction(STORE, mode);
     return await new Promise<T>((res, rej) => {
-      const t = db.transaction(STORE, mode);
       const rq = run(t.objectStore(STORE));
       t.oncomplete = () => res(rq.result);
       t.onerror = () => rej(t.error);
@@ -25,9 +26,14 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
     });
   } catch {
     return undefined; // private mode / quota: offline reading is simply unavailable
+  } finally {
+    db?.close();
   }
 }
-export const saveLesson = (l: Lesson) => tx('readwrite', (s) => s.put(l));
+// a lesson that arrives after signing out must not be written back
+let closed = false;
+export const openLessons = () => void (closed = false);
+export const saveLesson = async (l: Lesson) => (closed ? undefined : tx('readwrite', (s) => s.put(l)));
+export const dropLesson = (unitId: string) => tx('readwrite', (s) => s.delete(unitId));
 export const loadLesson = (unitId: string) => tx<Lesson | undefined>('readonly', (s) => s.get(unitId));
-export const savedLessonIds = async () => ((await tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys())) || []) as string[];
-export const clearLessons = () => tx('readwrite', (s) => s.clear());
+export const clearLessons = () => ((closed = true), tx('readwrite', (s) => s.clear()));

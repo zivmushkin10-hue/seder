@@ -505,13 +505,17 @@ export type ApiErrorCode =
   | 'not_configured'
   | 'not_found'
   | 'duplicate'
+  | 'old_version'
   | 'unknown';
 
 export class ApiError extends Error {
   code: ApiErrorCode;
-  constructor(code: ApiErrorCode, message?: string) {
+  /** the server will never accept this request, so sending it again is useless */
+  refused: boolean;
+  constructor(code: ApiErrorCode, message?: string, refused = false) {
     super(message || code);
     this.code = code;
+    this.refused = refused;
   }
 }
 

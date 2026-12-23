@@ -110,6 +110,7 @@ export const ERROR_TEXT: Record<ApiErrorCode, string> = {
   server_error: 'השרת לא זמין כרגע. נסו שוב בעוד כמה דקות.',
   not_found: 'לא נמצא. ייתכן שזה כבר נמחק.',
   duplicate: 'כבר דיווחת על זה. הדיווח הקודם שלך התקבל.',
+  old_version: 'יצאה גרסה חדשה של האתר. רעננו את העמוד ונסו שוב.',
   unknown: 'משהו השתבש. נסו שוב.',
 };
 

@@ -3,4 +3,4 @@
 import { impl } from '@api-impl';
 import type { Api } from './types';
 export const api: Api = impl;
-export type { Api } from './types';
+export type { Api, Bucket } from './types';

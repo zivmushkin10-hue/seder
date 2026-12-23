@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { BACKEND_CONFIGURED, COLLEGE_NOTE, SITE_NAME, SITE_TAGLINE } from '../config';
 import { CONSENT_LABEL, ERROR_TEXT, FIRST_RUN_NOTICE } from '../copy';
@@ -13,6 +13,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [f, setF] = useState({ code: '', name: '', email: '', password: '', consent: false });
+  const joined = useRef(''); // the address that already joined, when only the sign-in after it failed
   const [showPw, setShowPw] = useState(false);
   const up = (k: keyof typeof f) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
 
@@ -36,7 +37,10 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
     }
     setBusy(true);
     try {
-      if (mode === 'join') await api.join({ code: f.code.trim(), email, password: f.password, display_name: f.name.trim(), consent: true });
+      if (mode === 'join' && joined.current !== email) {
+        await api.join({ code: f.code.trim(), email, password: f.password, display_name: f.name.trim(), consent: true });
+        joined.current = email;
+      }
       await api.signIn(email, f.password);
       if (loc.value.path === '/join') navigate('/', { replace: true });
       await onSignedIn();

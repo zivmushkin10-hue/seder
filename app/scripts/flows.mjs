@@ -149,7 +149,7 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   const ics = await page.evaluate(async () => {
     const orig = URL.createObjectURL; let text = '';
     URL.createObjectURL = (b) => { b.text().then((t) => (text = t)); return orig(b); };
-    [...document.querySelectorAll('.exam .btn')][0].click();
+    [...document.querySelectorAll('.exam .exam-cal')][0].click();
     await new Promise((r) => setTimeout(r, 300));
     return text;
   });
@@ -350,6 +350,36 @@ for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, {
   ok('no page errors (practice format)', errors.length === 0, errors.join(';'));
   await ctx.close();
 }
+// 12. sheets by keyboard, the way back to a section from the end of the lesson, and what was not practised yet
+{
+  const { ctx, page, errors } = await fresh(true);
+  await page.goto(BASE + '/c/ir/u/ir-04', { waitUntil: 'networkidle0' });
+  await sleep(500);
+  await page.evaluate(() => [...document.querySelectorAll('.lesson-bar button')].find((b) => b.textContent.includes('מושגים')).focus());
+  await page.keyboard.press('Enter');
+  await sleep(500);
+  ok('sheet: one that is only text takes the focus', await page.evaluate(() => document.activeElement?.classList.contains('sheet')));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  ok('sheet: Tab stays inside', await page.evaluate(() => !!document.activeElement?.closest('.sheet')));
+  await page.keyboard.press('Escape');
+  await sleep(500);
+  ok('sheet: the focus goes back to its button', await page.evaluate(() => document.activeElement?.textContent.includes('מושגים') && !document.querySelector('.sheet')));
+  await page.evaluate(() => { document.querySelector('.recap').scrollIntoView(); document.querySelectorAll('.recap button')[1].click(); });
+  await sleep(1500);
+  ok('lesson end: a line of the recap leads back to its section', await page.evaluate(() => { const y = document.querySelectorAll('.blk-section:not(.blk-sub)')[1].getBoundingClientRect().top; return y >= 0 && y < innerHeight / 2; }));
+  await page.goto(BASE + '/c/ir?tab=practice', { waitUntil: 'networkidle0' });
+  await sleep(500);
+  ok('practice: a way to the questions that were not practised', await page.evaluate(() => !!document.querySelector('.cta[href$="practice?set=new"]')));
+  await page.goto(BASE + '/progress', { waitUntil: 'networkidle0' });
+  await sleep(300);
+  await page.evaluate(() => document.querySelector('.prog-btn').focus());
+  await page.keyboard.press('ArrowLeft');
+  ok('status: arrow keys move between the options', await page.evaluate(() => document.activeElement === document.querySelectorAll('.prog-btn')[1]));
+  ok('no page errors (keyboard)', !errors.length, errors.join('; '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(results.join('\n'));
 process.exitCode = results.some((r) => r.startsWith('FAIL')) ? 1 : 0;

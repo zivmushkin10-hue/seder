@@ -6,7 +6,7 @@ const paths = ['/join', '/', '/courses', '/c/ir', '/c/ir?tab=materials', '/c/ir?
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const out = [];
-for (const width of [320, 390]) {
+for (const width of [320, 360, 390, 430]) {
   for (const path of paths) {
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();

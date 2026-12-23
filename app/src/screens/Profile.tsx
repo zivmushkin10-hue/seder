@@ -9,6 +9,7 @@ import { applyTheme, errText, hideCountdown, isAdmin, member, session, signOutEv
 import { L, Link } from '../ui/basics';
 import { Icon } from '../ui/icons';
 import { Page } from '../ui/Shell';
+import { radioKeys } from '../ui/radio';
 
 export function Profile() {
   const m = member.value;
@@ -61,7 +62,7 @@ export function Profile() {
           <label class="field">
             <span>שם להצגה</span>
             <input value={name} minLength={2} maxLength={40} autocomplete="name" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-            <small>מופיע ליד סיכומים שהעלית (אם בחרת להציג שם) ובדיווחים שלך למנהל האתר.</small>
+            <small>מופיע ליד סיכומים שהעליתם (אם בחרתם להציג שם) ובדיווחים שלכם למנהל האתר.</small>
           </label>
           <button class="btn" disabled={busy || name.trim().length < 2 || name.trim() === m?.display_name}>
             שמירת השם
@@ -78,7 +79,7 @@ export function Profile() {
         </h2>
         <div class="field">
           <span id="theme-l">מצב תצוגה</span>
-          <div class="seg" role="radiogroup" aria-labelledby="theme-l">
+          <div class="seg" role="radiogroup" aria-labelledby="theme-l" onKeyDown={radioKeys}>
             {(
               [
                 ['system', 'לפי המכשיר'],
@@ -137,10 +138,10 @@ export function Profile() {
             <li>בחרו "הוסף למסך הבית", ואז "הוסף".</li>
           </ol>
         ) : (
-          <ol class="steps">
+          <ul class="steps steps-any">
             <li>באנדרואיד: פתחו את תפריט שלוש הנקודות בכרום ובחרו "התקנת האפליקציה" או "הוספה למסך הבית".</li>
             <li>במחשב: לחצו על סמל ההתקנה בקצה שורת הכתובת בכרום או באדג'.</li>
-          </ol>
+          </ul>
         )}
       </section>
 
@@ -157,7 +158,7 @@ export function Profile() {
         <h2 class="h-sec" id="p-rep">
           הדיווחים שלי
         </h2>
-        {reports.data && reports.data.length === 0 && <p class="muted">עוד לא דיווחת על טעויות. אפשר לדווח מכל חלק בשיעור.</p>}
+        {reports.data && reports.data.length === 0 && <p class="muted">עוד לא דיווחתם על טעויות. אפשר לדווח מכל חלק בשיעור.</p>}
         <ul class="ruled">
           {(reports.data || []).map((r) => (
             <li class="myrep">
@@ -233,7 +234,7 @@ export function Profile() {
           </button>
         </details>
       </section>
-      <p class="fine">{COLLEGE_NOTE}</p>
+      <p class="fine page-foot">{COLLEGE_NOTE}</p>
     </Page>
   );
 }

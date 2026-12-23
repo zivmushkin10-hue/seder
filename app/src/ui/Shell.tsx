@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { SITE_NAME } from '../config';
+import { SEARCH_TEXT } from '../copy';
 import { goBack, loc } from '../lib/router';
-import { dismissToast, fromCache, isAdmin, online, pendingProgress, toasts } from '../state';
+import { applyTheme, dismissToast, fromCache, isAdmin, online, pendingProgress, toasts } from '../state';
 import { Link } from './basics';
 import { Icon } from './icons';
 
@@ -28,7 +29,7 @@ export function Nav() {
         ))}
         <div class="rail-gap" />
         <Link to="/search" class={'rail-search' + (p === '/search' ? ' is-on' : '')} aria-current={p === '/search' ? 'page' : undefined}>
-          <Icon name="search" size={18} /> נושא, הוגה או שם קובץ
+          <Icon name="search" size={18} /> {SEARCH_TEXT.placeholder}
         </Link>
         <Link to="/help" class={'rail-link' + (p === '/help' ? ' is-on' : '')} aria-current={p === '/help' ? 'page' : undefined}>
           עזרה
@@ -55,7 +56,7 @@ export function Nav() {
 
 /** Opens the search from the top bar of a screen. */
 export const SearchButton = () => (
-  <Link to="/search" class="iconbtn" aria-label="חיפוש באתר">
+  <Link to="/search" class="iconbtn top-search" aria-label="חיפוש באתר">
     <Icon name="search" />
   </Link>
 );
@@ -87,6 +88,13 @@ export function Page({ title, back, actions, children, wide, inner, footer, docT
     document.documentElement.classList.toggle('is-inner', !!inner);
     return () => document.documentElement.classList.remove('is-inner');
   }, [inner]);
+  // the phone's own status bar takes the colour of the line that is open
+  useEffect(() => {
+    if (!accent) return;
+    const c = getComputedStyle(document.documentElement).getPropertyValue(accent.replace(/^var\(--c-(.*)\)$/, '--b-$1')).trim();
+    if (c) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
+    return applyTheme;
+  }, [accent]);
   return (
     <div class={'screen' + (footer ? ' has-foot' : '') + (accent ? ' is-line' : '') + (back != null ? ' is-sub' : '') + (home ? ' is-home' : '')} style={accent ? { '--accent': accent, '--block': accent.replace('--c-', '--b-') } : undefined}>
       <header class="top">

@@ -5,7 +5,7 @@ import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, RECORDINGS_HELP, STATUS_LABEL } f
 import { fmtDate } from '../lib/dates';
 import { figureHasData } from '../lib/figures';
 import { useLoad } from '../lib/hooks';
-import { groupByRec, lineName, recLabel, recUrl } from '../lib/labels';
+import { groupByRec, lineName, questionsWord, recLabel, recUrl } from '../lib/labels';
 import { estimateMinutes } from '../lib/lessonStats';
 import { fetchLesson } from '../lib/lessons';
 import { answerIndex, isUndecided, mockExams, openAnswer, questionsOfLesson } from '../lib/questions';
@@ -192,6 +192,16 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     };
   }, [lesson]);
 
+  // on a wide screen the list beside the lesson follows the reader when it is longer than the window
+  useEffect(() => {
+    const box = document.querySelector<HTMLElement>('.toc-side');
+    const on = box?.querySelector<HTMLElement>('.is-on');
+    if (!box || !on || box.scrollHeight <= box.clientHeight) return;
+    const b = box.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
+    if (r.top < b.top + 40 || r.bottom > b.bottom - 40) box.scrollTop += r.top - b.top - b.height / 2;
+  }, [current]);
+
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = endRef.current;
@@ -268,7 +278,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             {lesson && (
               <>
                 <p class="glance">
-                  כ-<L>{minutes}</L> דקות קריאה, <L>{qCount}</L> שאלות. עודכן ב-<L>{fmtDate(lesson.updated_at)}</L>
+                  כ-<L>{minutes}</L> דקות קריאה{qCount > 0 && `, ${questionsWord(qCount)}`}. עודכן ב-<L>{fmtDate(lesson.updated_at)}</L>
                 </p>
                 <div class="cover-actions">
                   {resumeBlock && !resumeDismissed ? (
@@ -384,7 +394,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                 <ol class="toc-list">
                   {toc.map((t) => (
                     <li>
-                      <button class={current === t.id ? 'is-on' : ''} onClick={() => jump(t.id)}>
+                      <button class={current === t.id ? 'is-on' : ''} data-autofocus={current === t.id || undefined} aria-current={current === t.id || undefined} onClick={() => jump(t.id)}>
                         <span class="toc-n">{t.n != null && <L>{t.n}</L>}</span>
                         <span>{t.title}</span>
                       </button>
@@ -392,7 +402,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                         <ol class="toc-sub">
                           {t.subs.map((s) => (
                             <li>
-                              <button class={current === s.id ? 'is-on' : ''} onClick={() => jump(s.id)}>
+                              <button class={current === s.id ? 'is-on' : ''} data-autofocus={current === s.id || undefined} aria-current={current === s.id || undefined} onClick={() => jump(s.id)}>
                                 <span class="toc-n" />
                                 <span>{s.title}</span>
                               </button>
@@ -428,12 +438,14 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                 <ol class="recap">
                   {toc.map((t) => (
                     <li>
-                      <span class="recap-n">{t.n != null && <L>{t.n}</L>}</span>
-                      <span>{t.title}</span>
+                      <button onClick={() => jump(t.id)}>
+                        <span class="recap-n">{t.n != null && <L>{t.n}</L>}</span>
+                        <span>{t.title}</span>
+                      </button>
                     </li>
                   ))}
                 </ol>
-                <p class="end-hint">אם על כל שורה אפשר להגיד משפט בלי להציץ בשיעור, היחידה נלמדה.</p>
+                <p class="end-hint">אם על כל שורה אפשר להגיד משפט בלי להציץ בשיעור, היחידה נלמדה. נתקעתם? נגיעה בשורה מחזירה לסעיף.</p>
               </section>
             )}
             {unit && (
@@ -450,7 +462,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                   <Icon name="practice" />
                   <span>
                     <strong>לתרגל את היחידה</strong>
-                    <small>{qCount} שאלות, שאלה אחת בכל מסך</small>
+                    <small>{questionsWord(qCount)}, אחת בכל מסך</small>
                   </span>
                   <Icon name="forward" />
                 </Link>

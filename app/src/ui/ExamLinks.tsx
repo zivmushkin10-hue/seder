@@ -2,6 +2,7 @@
 import { cardsOfLesson } from '../lib/cards';
 import { parseAttempt } from '../lib/examRun';
 import { mockExams, quickExamPool } from '../lib/questions';
+import { questionsWord } from '../lib/labels';
 import { readMine, unitById } from '../state';
 import type { Lesson } from '../types';
 import { Link } from './basics';
@@ -25,7 +26,7 @@ export function MockLinks({ lesson, titles }: { lesson: Lesson; titles?: boolean
               מבחן לדוגמה {n}
               {titles && unitById.value[lesson.unit_id] ? `, יחידה ${unitById.value[lesson.unit_id].n}` : ''}
             </strong>
-            <small>{running(`exam.mock.${lesson.unit_id}.${n}`) || `${questions.length} שאלות, שעתיים, בלי תשובות עד ההגשה`}</small>
+            <small>{running(`exam.mock.${lesson.unit_id}.${n}`) || `${questionsWord(questions.length)}, שעתיים, בלי תשובות עד ההגשה`}</small>
           </span>
           <Icon name="forward" />
         </Link>

@@ -225,7 +225,7 @@ function Group({ id, hits, words, onOpen }: { id: GroupId; hits: Hit[]; words: s
       </ul>
       {hits.length > shown.length && (
         <button class="btn btn-quiet" onClick={() => setAll(true)}>
-          <Icon name="down" size={18} /> להציג את כל {hits.length}
+          <Icon name="down" size={18} /> הצגת כל {hits.length} התוצאות
         </button>
       )}
     </section>

@@ -2,7 +2,7 @@ import { api } from '../api';
 import { ERROR_TEXT } from '../copy';
 import { extOf, formatBytes, isImage, isPdf, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
-import { Empty, ErrorBox, L, Loading } from '../ui/basics';
+import { Empty, ErrorBox, L, Link, Loading } from '../ui/basics';
 import { Icon } from '../ui/icons';
 import { Page } from '../ui/Shell';
 
@@ -55,7 +55,7 @@ export function Viewer({ kind, id }: { kind: string; id: string }) {
     >
       {loading && !data && <Loading label="פותח את הקובץ…" />}
       {error && <ErrorBox text={ERROR_TEXT[error as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={reload} />}
-      {!loading && !error && !f && <Empty icon="file" title="הקובץ לא נמצא">ייתכן שהוא הוסר.</Empty>}
+      {!loading && !error && !f && <Empty icon="file" title="הקובץ לא נמצא" action={<Link to={kind === 's' ? '/summaries' : '/'} class="btn">{kind === 's' ? 'לסיכומים' : 'למפה'}</Link>}>ייתכן שהוא הוסר.</Empty>}
       {f && (
         <div class="viewer">
           <p class="viewer-meta">

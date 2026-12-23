@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, RECORDING_KIND_LABEL, RECORDINGS_HELP, STATUS_LABEL, UNIT_KIND_LABEL, UNIT_STATE_LABEL } from '../copy';
 import { fmtDate, inDays } from '../lib/dates';
@@ -6,7 +6,7 @@ import { examRows, type ExamRow } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
 import { hereOn } from '../lib/here';
-import { httpUrl, shortTitle } from '../lib/labels';
+import { httpUrl, questionsWord, shortTitle } from '../lib/labels';
 import { outsideMocks, questionsOfLesson } from '../lib/questions';
 import { loc } from '../lib/router';
 import { courseBySlug, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
@@ -40,6 +40,12 @@ export function Course({ slug }: { slug: string }) {
   const tab: Tab = q && TABS.some((t) => t.id === q) ? q : 'lessons';
   const exam = examRows('exam_a').find((r) => r.course.slug === slug);
   const hide = hideCountdown.s.value === '1';
+  // with large text the tabs can be wider than the screen: the open one is kept in view
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = tabs.current;
+    if (el && el.scrollWidth > el.clientWidth + 1) el.querySelector('.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
 
   return (
     <Page title={course.title} back="/" backLabel="חזרה למפה" accent={`var(--c-${slug})`} actions={<SearchButton />}>
@@ -97,7 +103,7 @@ export function Course({ slug }: { slug: string }) {
         )}
       </div>
 
-      <nav class="tabs" aria-label="חלקי הקורס">
+      <nav class="tabs" aria-label="חלקי הקורס" ref={tabs}>
         {TABS.map((t) => (
           <Link to={`/c/${slug}?tab=${t.id}`} replace class={'tabs-item' + (tab === t.id ? ' is-on' : '')} aria-current={tab === t.id ? 'page' : undefined}>
             {t.label}
@@ -369,7 +375,7 @@ function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) 
             <Icon name="practice" />
             <span>
               <strong>תרגול שאלות ממבחני עבר</strong>
-              <small>{pastQ} שאלות עם תשובות והסברים. התשובות לא רשמיות.</small>
+              <small>{questionsWord(pastQ)} עם תשובות והסברים. התשובות לא רשמיות.</small>
             </span>
             <Icon name="forward" />
           </Link>
@@ -445,11 +451,12 @@ function PracticeTab({ slug }: { slug: string }) {
       const qs = l ? questionsOfLesson(l) : [];
       const right = qs.filter((x) => practice.value[x.qid] === 'right').length;
       const wrong = qs.filter((x) => practice.value[x.qid] === 'wrong' || practice.value[x.qid] === 'partial').length;
-      return { u, total: qs.length, mixed: outsideMocks(qs).length, right, wrong };
+      return { u, total: qs.length, mixed: outsideMocks(qs).length, fresh: outsideMocks(qs).filter((x) => !practice.value[x.qid]).length, right, wrong };
     })
     .filter((x) => x.total > 0);
   const total = perUnit.reduce((s, x) => s + x.mixed, 0);
   const wrong = perUnit.reduce((s, x) => s + x.wrong, 0);
+  const fresh = perUnit.reduce((s, x) => s + x.fresh, 0);
   const cards = <CardsLink slug={slug} lessons={data || []} />;
   if (!perUnit.length)
     return (
@@ -464,16 +471,26 @@ function PracticeTab({ slug }: { slug: string }) {
         <Icon name="practice" />
         <span>
           <strong>תרגול מכל הקורס</strong>
-          <small>{total} שאלות, שאלה אחת בכל מסך</small>
+          <small>{questionsWord(total)}, אחת בכל מסך</small>
         </span>
         <Icon name="forward" />
       </Link>}
+      {fresh > 0 && fresh < total && (
+        <Link to={`/c/${slug}/practice?set=new`} class="cta cta-quiet">
+          <Icon name="checklist" />
+          <span>
+            <strong>רק מה שעוד לא תרגלתי</strong>
+            <small>{questionsWord(fresh)}</small>
+          </span>
+          <Icon name="forward" />
+        </Link>
+      )}
       {wrong > 0 && (
         <Link to={`/c/${slug}/practice?set=wrong`} class="cta cta-quiet">
           <Icon name="refresh" />
           <span>
             <strong>רק מה שטעיתי בו</strong>
-            <small>{wrong} שאלות</small>
+            <small>{questionsWord(wrong)}</small>
           </span>
           <Icon name="forward" />
         </Link>
@@ -490,7 +507,7 @@ function PracticeTab({ slug }: { slug: string }) {
                   {u.n}. {u.title}
                 </span>
                 <span class="rowlink-sub">
-                  {total} שאלות{right + wrong > 0 ? ` · ${right} נכונות, ${wrong} לחזרה` : ' · עוד לא תרגלת'}
+                  {[questionsWord(total), right > 0 && (right === 1 ? 'אחת נכונה' : `${right} נכונות`), wrong > 0 && (wrong === 1 ? 'אחת לחזרה' : `${wrong} לחזרה`), !right && !wrong && 'עוד לא תרגלתם'].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <Icon name="forward" />

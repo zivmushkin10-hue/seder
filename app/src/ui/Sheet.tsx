@@ -44,6 +44,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
         const f = ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
         const first = f[0];
+        if (!ref.current.contains(document.activeElement)) return e.preventDefault(), first.focus();
         const last = f[f.length - 1];
         if (e.shiftKey && document.activeElement === first) (e.preventDefault(), last.focus());
         else if (!e.shiftKey && document.activeElement === last) (e.preventDefault(), first.focus());
@@ -53,7 +54,13 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     document.addEventListener('keydown', onKey, true);
     openCount++;
     document.documentElement.classList.add('sheet-open');
-    const t = setTimeout(() => (ref.current?.querySelector<HTMLElement>('[data-autofocus]') || ref.current?.querySelector<HTMLElement>('.sheet-body [aria-checked="true"]') || ref.current?.querySelector<HTMLElement>('.sheet-body button, .sheet-body textarea, .sheet-body input'))?.focus({ preventScroll: true }), 30);
+    const t = setTimeout(() => {
+      const find = (s: string) => ref.current?.querySelector<HTMLElement>(s);
+      const wanted = find('[data-autofocus]');
+      wanted?.scrollIntoView({ block: 'nearest' });
+      // a sheet that is only text takes the focus itself, so it is read out and Tab stays inside
+      (wanted || find('.sheet-body [aria-checked="true"]') || find('.sheet-body button, .sheet-body textarea, .sheet-body select, .sheet-body input') || ref.current)?.focus({ preventScroll: true });
+    }, 30);
     return () => {
       clearTimeout(t);
       window.removeEventListener('popstate', onPop);
@@ -70,7 +77,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   return (
     <div class={'sheet-wrap' + (open ? '' : ' is-leaving')} inert={!open}>
       <div class="sheet-backdrop" onClick={() => onClose()} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
         <div class="sheet-head">
           <h2>{title}</h2>
           <button class="iconbtn" onClick={() => onClose()} aria-label="סגירה">

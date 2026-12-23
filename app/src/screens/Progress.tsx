@@ -5,16 +5,17 @@ import type { ProgressStatus } from '../types';
 import { Chips, Empty, L, Link } from '../ui/basics';
 import { Ring } from '../ui/Ring';
 import { Page } from '../ui/Shell';
+import { radioKeys } from '../ui/radio';
 
 export function Progress() {
   const [filter, setFilter] = useState<ProgressStatus | null>(null);
-  const totals = STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s], count: units.value.filter((u) => statusOf(u.id) === s).length }));
+  const totals = STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s], count: units.value.filter((u) => statusOf(u.id) === s).length, icon: <Ring status={s} size={18} /> }));
   const waiting = Object.keys(pendingProgress.value).length;
   const anyShown = units.value.some((u) => !filter || statusOf(u.id) === filter);
 
   return (
     <Page title="המעקב שלי">
-      <p class="muted">המעקב גלוי רק לך. נגיעה בעיגול קובעת את הסטטוס.</p>
+      <p class="muted">המעקב גלוי רק לכם. נגיעה בעיגול ליד יחידה קובעת את הסטטוס שלה.</p>
       <Chips label="סינון לפי סטטוס" value={filter} onChange={setFilter} options={totals} allowNone />
       {waiting > 0 && (
         <p class="note" role="status">
@@ -33,7 +34,10 @@ export function Progress() {
                 <Link to={`/c/${c.slug}`}>{c.title}</Link>
               </h2>
               <p class="prog-counts">
-                {n.ready} מוכנות · {n.practiced} תרגלתי · {n.learned} למדתי · {n.not_started} לא התחלתי
+                {STATUS_ORDER.filter((s) => n[s])
+                  .reverse()
+                  .map((s) => `${STATUS_LABEL[s]}: ${n[s]}`)
+                  .join(' · ')}
               </p>
             </div>
             <ul class="prog-list">
@@ -47,7 +51,7 @@ export function Progress() {
                       </span>
                       {lessonIndex.value[u.id] ? <Link to={`/c/${c.slug}/u/${u.id}`}>{u.title}</Link> : <span>{u.title}</span>}
                     </span>
-                    <span class="prog-set" role="radiogroup" aria-label={`הסטטוס של ${u.title}`}>
+                    <span class="prog-set" role="radiogroup" aria-label={`הסטטוס של ${u.title}`} onKeyDown={radioKeys}>
                       {STATUS_ORDER.map((s) => (
                         <button role="radio" aria-checked={st === s} aria-label={STATUS_LABEL[s]} title={STATUS_LABEL[s]} class={'prog-btn' + (st === s ? ' is-on' : '')} onClick={() => st !== s && setStatus(u.id, s)}>
                           <Ring status={s} size={22} />
@@ -61,13 +65,6 @@ export function Progress() {
           </section>
         );
       })}
-      <div class="legend" aria-hidden="true">
-        {STATUS_ORDER.map((s) => (
-          <span>
-            <Ring status={s} size={16} /> {STATUS_LABEL[s]}
-          </span>
-        ))}
-      </div>
     </Page>
   );
 }

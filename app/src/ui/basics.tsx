@@ -74,13 +74,14 @@ export function ErrorBox({ text, onRetry }: { text: string; onRetry?: () => void
   );
 }
 
-export function Chips<T extends string>({ value, options, onChange, label, allowNone }: { value: T | null; options: { value: T; label: string; count?: number }[]; onChange: (v: T | null) => void; label: string; allowNone?: boolean }) {
+export function Chips<T extends string>({ value, options, onChange, label, allowNone }: { value: T | null; options: { value: T; label: string; count?: number; icon?: ComponentChildren }[]; onChange: (v: T | null) => void; label: string; allowNone?: boolean }) {
   return (
     <div class="chips" role="group" aria-label={label}>
       {options.map((o) => {
         const on = value === o.value;
         return (
           <button type="button" class={'chip' + (on ? ' is-on' : '')} aria-pressed={on} onClick={() => onChange(on && allowNone ? null : o.value)}>
+            {o.icon}
             {o.label}
             {o.count != null && <span class="chip-count">{o.count}</span>}
           </button>

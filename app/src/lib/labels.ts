@@ -109,6 +109,9 @@ export function groupByRec<R extends { rec?: string | null; url?: string | null 
   return out;
 }
 
+/** "שאלה אחת", "8 שאלות" */
+export const questionsWord = (n: number) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`);
+
 /** Drops "מבוא ל" so chips stay short: "מבוא למיקרו כלכלה" -> "מיקרו כלכלה". */
 export function shortTitle(t: string) {
   return t.replace(/^מבוא ל/, '').replace(/ מתקדמים א$/, '');

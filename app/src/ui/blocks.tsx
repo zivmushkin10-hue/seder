@@ -205,7 +205,7 @@ export function Concepts({ b }: { b: ConceptsBlock }) {
       {long && (
         <button type="button" class="btn btn-quiet concepts-more" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Icon name="down" size={18} class={open ? 'is-up' : ''} />
-          {open ? 'להציג פחות מושגים' : `להציג את כל ${rows.length} המושגים`}
+          {open ? 'הצגת פחות מושגים' : `הצגת כל ${rows.length} המושגים`}
         </button>
       )}
     </>

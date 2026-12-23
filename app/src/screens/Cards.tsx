@@ -163,7 +163,7 @@ function Round({ cards, boxes, today, all, accent, back, slug, onAnswer }: { car
               </>
             ) : (
               <button class="btn btn-primary" ref={flip} onClick={() => setOpen(true)}>
-                להציג את ההגדרה
+                הצגת ההגדרה
               </button>
             )}
           </div>

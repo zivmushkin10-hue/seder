@@ -14,6 +14,7 @@ import { Md } from '../ui/Md';
 import { QFigure } from '../ui/question';
 import { ReportSheet, type ReportTarget } from '../ui/ReportSheet';
 import { Page } from '../ui/Shell';
+import { radioKeys } from '../ui/radio';
 
 const HEB = 'אבגדהוזחטי';
 const SET_LABEL: Record<string, string> = { wrong: 'רק מה שטעיתי בו', past: 'שאלות ממבחני עבר', new: 'שאלות שעוד לא תרגלתי' };
@@ -77,7 +78,7 @@ export function Practice({ slug, unitId }: { slug: string; unitId?: string }) {
       {error && !data && <ErrorBox text={ERROR_TEXT[error as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={reload} />}
       {data && qs.length === 0 && (
         <Empty icon="practice" title={set === 'wrong' || ex ? 'אין שאלות לחזרה' : 'אין כאן שאלות עדיין'} action={<Link to={back} class="btn">חזרה</Link>}>
-          {ex ? 'אין מבחן שהוגש במכשיר הזה, או שלא היו בו טעויות.' : set === 'wrong' ? 'לא סימנת טעויות בשאלות האלה.' : 'שאלות יופיעו כשיתפרסמו שיעורים עם שאלות.'}
+          {ex ? 'אין מבחן שהוגש במכשיר הזה, או שלא היו בו טעויות.' : set === 'wrong' ? 'לא סימנתם טעויות בשאלות האלה.' : 'שאלות יופיעו כשיתפרסמו שיעורים עם שאלות.'}
         </Empty>
       )}
 
@@ -156,7 +157,7 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
           <T>{q.stem}</T>
         </h2>
         <QFigure figure={q.figure} />
-        <div class="choices" role="radiogroup" aria-labelledby="q-stem">
+        <div class="choices" role="radiogroup" aria-labelledby="q-stem" onKeyDown={radioKeys}>
           {q.options!.map((o, idx) => {
             const state = !checked || right < 0 ? (pick === idx ? ' is-picked' : '') : idx === right ? ' is-right' : pick === idx ? ' is-wrong' : '';
             return (
@@ -232,7 +233,7 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
                 </label>
               ))}
               <p class="muted" aria-live="polite">
-                סימנת {hit} מתוך {must.length}.
+                סימנתם {hit} מתוך {must.length}.
               </p>
             </fieldset>
           )}
@@ -266,7 +267,7 @@ function EndScreen({ qs, results, back, onRetryWrong, onAgain }: { qs: Question[
   const skipped = qs.length - right - partial - wrong;
   return (
     <div class="practice-end" role="status">
-      <h2 class="end-title">סיימת את התרגול</h2>
+      <h2 class="end-title">סיימתם את התרגול</h2>
       <ul class="end-counts">
         <li class="is-right">
           <strong>{right}</strong> נכונות

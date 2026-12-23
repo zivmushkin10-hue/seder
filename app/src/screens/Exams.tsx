@@ -44,12 +44,17 @@ export function Exams() {
           </h3>
           {!hide && <p class="exam-left">{r.days < 0 ? 'המועד עבר' : r.days === 0 ? 'היום' : `${inDays(r.days)}`}</p>}
           {r.note && <p class="muted">{r.note}</p>}
+          {r.days >= 0 && (
+            <button class="linkbtn exam-cal" onClick={() => addToCalendar(`מבחן ${label}: ${r.course.title}`, `${r.kind}-${r.course.slug}`, r.date, r.time, r.note)} aria-label={`הוספה ליומן: מבחן ${label}, ${r.course.title}`}>
+              <Icon name="calendar" size={18} /> המבחן ליומן
+            </button>
+          )}
           {extra.length > 0 && (
             <ul class="exam-extra">
               {extra.map((e) => (
                 <li class={daysUntil(e.date) < 0 ? 'is-past' : ''}>
-                  <span class="tag">{EVENT_KIND_LABEL[e.kind]}</span>
                   <span>
+                    <strong>{EVENT_KIND_LABEL[e.kind]}</strong>{' '}
                     {fmtWeekday(e.date)} <L>{fmtDate(e.date)}</L>
                     {e.time_text && (
                       <>
@@ -58,17 +63,12 @@ export function Exams() {
                     )}
                     {e.note ? ` · ${e.note}` : ''}
                   </span>
-                  <button class="linkbtn" onClick={() => addToCalendar(`${EVENT_KIND_LABEL[e.kind]}: ${r.course.title}`, `event-${e.id}`, e.date, e.time_text, e.note)} aria-label={`הוספה ליומן: ${EVENT_KIND_LABEL[e.kind]} ${r.course.title}`}>
-                    ליומן
+                  <button class="linkbtn exam-cal" onClick={() => addToCalendar(`${EVENT_KIND_LABEL[e.kind]}: ${r.course.title}`, `event-${e.id}`, e.date, e.time_text, e.note)} aria-label={`הוספה ליומן: ${EVENT_KIND_LABEL[e.kind]} ${r.course.title}`}>
+                    <Icon name="calendar" size={18} /> {EVENT_KIND_LABEL[e.kind]} ליומן
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-          {r.days >= 0 && (
-            <button class="btn btn-small" onClick={() => addToCalendar(`מבחן ${label}: ${r.course.title}`, `${r.kind}-${r.course.slug}`, r.date, r.time, r.note)}>
-              <Icon name="calendar" size={18} /> הוספה ליומן
-            </button>
           )}
         </div>
       </li>

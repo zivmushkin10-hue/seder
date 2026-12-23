@@ -69,7 +69,6 @@ bdi[dir='ltr'] {
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 main:focus {
   outline: none;
@@ -234,8 +233,20 @@ textarea {
   font-size: 1rem; /* 16px minimum so iOS does not zoom */
   line-height: 1.4;
 }
+/* the arrow is drawn here, so that it keeps its distance from the edge in every browser */
 select {
-  padding-inline-end: 8px;
+  appearance: none;
+  padding-inline-end: 36px !important;
+  text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: 14px calc(50% + 1px), 20px calc(50% + 1px);
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+  }
 }
 textarea {
   resize: vertical;
@@ -297,9 +308,10 @@ select.is-missing {
 .page > .pair {
   margin-block: var(--s-3);
 }
+/* two columns while both have room, by the size of the text and not of the screen */
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
   gap: var(--s-3);
 }
 .pw {
@@ -317,7 +329,7 @@ select.is-missing {
 .seg {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   border: 1.5px solid var(--rule-strong);
   border-radius: var(--r-sm);
   overflow: hidden;
@@ -391,7 +403,6 @@ select.is-missing {
   white-space: nowrap;
 }
 .badge-warn,
-.tag-blocked,
 .badge-received {
   background: var(--warn-soft);
   color: var(--warn);
@@ -436,6 +447,16 @@ select.is-missing {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
+}
+.chip.is-on .ring {
+  --accent: currentColor;
+  --ok: currentColor;
+}
+.chip.is-on .ring-track {
+  stroke: currentColor;
+}
+.chip.is-on .ring-check {
+  stroke: var(--primary);
 }
 .chip-count {
   font-variant-numeric: tabular-nums;
@@ -532,14 +553,14 @@ select.is-missing {
   block-size: 8px;
   border-inline-end: 2px solid currentColor;
   border-block-end: 2px solid currentColor;
-  transform: rotate(45deg);
+  transform: translateY(-2px) rotate(-45deg);
   margin-inline-start: auto;
   margin-inline-end: 6px;
   transition: transform 0.15s;
 }
 .fold[open] > summary::after,
 .forgot[open] > summary::after {
-  transform: rotate(-135deg);
+  transform: translateY(2px) rotate(135deg);
 }
 .fold > :not(summary) {
   margin-block-end: var(--s-3);

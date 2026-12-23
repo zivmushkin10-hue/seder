@@ -103,9 +103,11 @@ export function Summaries() {
               <div class="sum-actions">
                 <button class={'pill' + (s.i_marked ? ' is-on' : '')} aria-pressed={s.i_marked} onClick={() => toggle(s)}>
                   <Icon name="thumb" size={18} /> עזר לי
-                  <span class="pill-n" aria-label={`${s.helpful_count} סימנו שעזר`}>
-                    {s.helpful_count}
-                  </span>
+                  {s.helpful_count > 0 && (
+                    <span class="pill-n" aria-label={`${s.helpful_count} סימנו שעזר`}>
+                      {s.helpful_count}
+                    </span>
+                  )}
                 </button>
                 {s.is_mine ? (
                   <>

@@ -1,14 +1,15 @@
 import { useState } from 'preact/hooks';
 import { api } from '../api';
-import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, LESSON_STATUS_LABEL, STATUS_LABEL, UNIT_KIND_LABEL, UNIT_STATE_LABEL } from '../copy';
+import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, LESSON_STATUS_LABEL, RECORDING_KIND_LABEL, RECORDINGS_HELP, STATUS_LABEL, UNIT_KIND_LABEL, UNIT_STATE_LABEL } from '../copy';
 import { fmtDate, inDays } from '../lib/dates';
 import { examRows } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
+import { httpUrl } from '../lib/labels';
 import { questionsOfLesson } from '../lib/questions';
 import { loc } from '../lib/router';
 import { courseBySlug, courseCounts, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
-import type { Material, Unit } from '../types';
+import type { Material, Recording, Unit } from '../types';
 import { Empty, ErrorBox, L, Link, Loading } from '../ui/basics';
 import { Icon } from '../ui/icons';
 import { Ring } from '../ui/Ring';
@@ -184,6 +185,65 @@ export function MaterialRow({ m }: { m: Material }) {
   );
 }
 
+/** d.m.yy, as the lesson pages write recording dates ("הרצאה 10.11.26"). */
+const shortDate = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${Number(d)}.${Number(m)}.${y.slice(2)}`;
+};
+
+/**
+ * The recordings of the course on the college's site: a link to the folder of all of them, then one row
+ * per meeting, by date. Nothing is shown when the course has none (or they cannot be loaded).
+ */
+function RecordingsSection({ slug }: { slug: string }) {
+  const { data } = useLoad(() => api.listRecordings(slug).catch(() => [] as Recording[]), [slug]);
+  const rows = (data || []).filter((r) => httpUrl(r.url));
+  if (!rows.length) return null;
+  const folders = rows.filter((r) => r.kind === 'folder');
+  const meetings = rows.filter((r) => r.kind !== 'folder' && r.rec_date).sort((a, b) => String(a.rec_date).localeCompare(String(b.rec_date)));
+  return (
+    <section class="matgroup recgroup" aria-labelledby="mg-recordings">
+      <h2 class="h-sec" id="mg-recordings">
+        הקלטות
+      </h2>
+      <p class="rec-help">{RECORDINGS_HELP}</p>
+      <ul class="ruled files">
+        {folders.map((r) => (
+          <li>
+            <a class="file file-folder" href={httpUrl(r.url)!} target="_blank" rel="noopener noreferrer">
+              <Icon name="folder" />
+              <span class="file-title">{r.title?.trim() || RECORDING_KIND_LABEL.folder}</span>
+              <Icon name="external" size={18} />
+            </a>
+          </li>
+        ))}
+        {meetings.map((r) => {
+          const label = `${RECORDING_KIND_LABEL[r.kind]} ${shortDate(r.rec_date!)}`;
+          return (
+            <li>
+              <a class="file" href={httpUrl(r.url)!} target="_blank" rel="noopener noreferrer" aria-label={`${label}, לצפייה בהקלטה (נפתח בלשונית חדשה)`}>
+                <Icon name="headphones" />
+                <span class="file-title">
+                  {label}
+                  {(r.title?.trim() || r.note?.trim()) && <small class="file-note">{[r.title?.trim(), r.note?.trim()].filter(Boolean).join(' · ')}</small>}
+                </span>
+                <span class="file-meta">
+                  {r.minutes ? (
+                    <span>
+                      <L>{r.minutes}</L> דק׳
+                    </span>
+                  ) : null}
+                  <Icon name="external" size={18} />
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) {
   const { data, error, loading, reload } = useLoad(() => api.listMaterials(slug), [slug]);
   const lessons = useLoad(() => (pastOnly ? api.listLessons((unitsByCourse.value[slug] || []).map((u) => u.id)) : Promise.resolve([])), [slug, pastOnly]);
@@ -220,7 +280,13 @@ function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) 
       </>
     );
 
-  if (!all.length) return <Empty icon="folder" title="עוד לא הועלו חומרים לקורס הזה" />;
+  if (!all.length)
+    return (
+      <>
+        <RecordingsSection slug={slug} />
+        <Empty icon="folder" title="עוד לא הועלו חומרים לקורס הזה" />
+      </>
+    );
   const groups: { key: string; title: string; items: Material[] }[] = [];
   const general = all.filter((m) => !m.unit_id || !unitList.some((u) => u.id === m.unit_id));
   if (general.length) groups.push({ key: 'general', title: 'כללי לקורס', items: general });
@@ -230,6 +296,7 @@ function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) 
   }
   return (
     <div class="matgroups">
+      <RecordingsSection slug={slug} />
       {groups.map((g) => (
         <section class="matgroup" aria-labelledby={'mg-' + g.key}>
           <h2 class="h-sec" id={'mg-' + g.key}>

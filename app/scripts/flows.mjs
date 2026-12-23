@@ -179,8 +179,12 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
       recLinks: [...document.querySelectorAll('#b-listen a.rec-link')].map((a) => a.getAttribute('href')),
       recs: document.querySelectorAll('#b-listen .rec').length,
       from: text('#b-s1 .sec-meta'),
+      fromLink: document.querySelector('#b-s1 .sec-meta a.listen-chip')?.getAttribute('href'),
+      fromLink2: document.querySelector('#b-s2 .sec-meta a.listen-chip')?.getAttribute('href'),
+      fromRel: document.querySelector('#b-s2 .sec-meta a.listen-chip')?.rel + '|' + document.querySelector('#b-s2 .sec-meta a.listen-chip')?.target,
       refs: [...document.querySelectorAll('#b-s1 .refs .rchip')].map((e) => e.innerText.trim()),
-      refLink: document.querySelector('#b-s1 .refs a.rchip')?.getAttribute('href'),
+      refs2: [...document.querySelectorAll('#b-s2 .refs .rchip')].map((e) => e.innerText.trim() + (e.tagName === 'A' ? '>' + e.getAttribute('href') : '')),
+      recHelp: text('#b-listen .rec-help'),
       subTag: document.querySelector('#b-s1a .sec-h')?.tagName,
       tocSub: !!document.querySelector('.toc-side .toc-sub a[href="#b-s1a"]'),
       mdTable: !!document.querySelector('#b-s1a .md .tbl th[scope=row]') && document.querySelector('#b-s1a .md .tbl td')?.dataset.label === 'גישה א',
@@ -194,9 +198,12 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   ok('lesson: no raw objects or ids in the text', !r.raw);
   ok('lesson: no minute-level times', !r.minutes);
   ok('lesson: sources note under the header', r.note);
-  ok('lesson: recordings grouped by date, link only where a url exists', r.recs === 2 && r.listen.includes('הקלטות לשיעור הזה') && r.listen.includes('הרצאה 17.11.26') && r.listen.includes('הרצאה 24.11.26') && r.recLinks.length === 1 && r.recLinks[0].startsWith('https://'), JSON.stringify(r.recLinks));
-  ok('lesson: section says which recording it comes from', r.from.includes('מתוך הרצאה 17.11.26'), r.from);
-  ok('lesson: one ref chip per recording, slides as chips', r.refs.join('|') === 'הרצאה 17.11.26|שקף 4' && !!r.refLink, r.refs.join('|'));
+  // recordings: the link written in the lesson wins; otherwise the course's recording of that day; otherwise no link
+  ok('lesson: recordings grouped by date, each linked through its own url or the course recordings', r.recs === 3 && r.listen.includes('הקלטות לשיעור הזה') && r.listen.includes('הרצאה 17.11.26') && r.listen.includes('הרצאה 24.11.26') && r.listen.includes('הרצאה 1.12.26') && r.recLinks.join('|') === 'https://example.org/recordings/5|https://example.org/college/ir/2026-11-24', JSON.stringify(r.recLinks));
+  ok('lesson: recordings carry the note about the college site', r.recHelp.includes('באתר המכללה'), r.recHelp);
+  ok('lesson: section says which recording it comes from, as a link', r.from.includes('מתוך הרצאה 17.11.26') && r.fromLink === 'https://example.org/recordings/5' && r.fromLink2 === 'https://example.org/college/ir/2026-11-24' && r.fromRel === 'noopener noreferrer|_blank', `${r.from} ${r.fromLink} ${r.fromLink2} ${r.fromRel}`);
+  ok('lesson: refs do not repeat the recording of the section; slides as chips', r.refs.join('|') === 'שקף 4', r.refs.join('|'));
+  ok('lesson: other recordings in refs are chips, linked when the course has that day', r.refs2.join('|') === 'הרצאה 3.11.26>https://example.org/college/ir/2026-11-03|הרצאה 1.12.26|שקף 2|שקף 7', r.refs2.join('|'));
   ok('lesson: sub-section has a smaller heading and nests in the contents', r.subTag === 'H4' && r.tocSub, r.subTag);
   ok('lesson: markdown table gets the responsive table markup', r.mdTable);
   ok('lesson: table cells render inline markdown', r.cellMd);
@@ -209,6 +216,109 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   ok('lesson: open past-exam question shows model answer and must-include', a.pe2.includes('תשובה לדוגמה: כאשר') && a.pe2.includes('מה חייב להופיע'));
   ok('lesson: undecided question shows the open-key notice and no answer', a.pe3.includes('שאלה פתוחה: אין מפתח רשמי, התשובה לא הוכרעה') && !a.pe3.includes('התשובה:') && !a.marked);
   ok('no page errors (lesson format)', errors.length === 0, errors.join(';'));
+  await ctx.close();
+}
+// 7b. designed lesson: header strip, emphasis, study boxes, figures, end of lesson (phone and desktop)
+for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, { width: 1280, height: 800 }]) {
+  const tag = vp.width < 600 ? 'phone' : 'desktop';
+  const { ctx, page, errors } = await fresh(true, vp);
+  await page.goto(BASE + '/c/ir/u/ir-04', { waitUntil: 'networkidle0' });
+  await sleep(700);
+  const d = await page.evaluate(() => {
+    const text = (sel) => document.querySelector(sel)?.innerText || '';
+    const n = (sel) => document.querySelectorAll(sel).length;
+    const vw = document.documentElement.clientWidth;
+    const figs = [...document.querySelectorAll('.blk-figure')].map((el) => {
+      const svg = el.querySelector('svg[role=img]');
+      const box = svg?.getBoundingClientRect();
+      const cut = svg ? [...svg.querySelectorAll('text')].filter((t) => { const r = t.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1; }).map((t) => t.textContent) : ['no svg'];
+      return { id: el.id, label: svg?.getAttribute('aria-label') || '', cap: el.querySelector('figcaption')?.innerText || '', alt: el.querySelectorAll('ul.sr-only li').length, cut, w: box?.width || 0, right: box?.right || 0, texts: svg?.querySelectorAll('text').length || 0 };
+    });
+    return {
+      glance: text('.glance'),
+      ladderCur: text('.ladder .is-cur'),
+      abstract: text('#b-sum .abstract'),
+      mark: text('#b-s1 .md mark'),
+      quoteBy: text('#b-s1 .md blockquote .quote-by'),
+      key: text('#b-kp'),
+      def: text('#b-def'),
+      ex: text('#b-ex .callout-h'),
+      remember: n('#b-rem .remember li'),
+      cards: n('#b-cmp .compare-card'),
+      axis: n('#b-cmp .compare-axis'),
+      cardTops: [...document.querySelectorAll('#b-cmp .compare-card')].map((c) => Math.round(c.getBoundingClientRect().top)),
+      figs,
+      flowDir: (() => { const b = [...document.querySelectorAll('#b-f-flow .fg-box')].map((x) => x.getBoundingClientRect()); return b[0].top === b[1].top ? 'row' : 'column'; })(),
+      over: document.documentElement.scrollWidth > vw + 1,
+      recap: n('.lesson-end .recap li'),
+      endPicker: n('.lesson-end .status-opt'),
+      conceptsShown: [...document.querySelectorAll('#b-con .concepts > div')].filter((x) => x.getBoundingClientRect().height > 0).length,
+      conceptsBtn: !!document.querySelector('#b-con .concepts-more') && getComputedStyle(document.querySelector('#b-con .concepts-more')).display !== 'none',
+    };
+  });
+  ok(`design [${tag}]: header strip shows reading time, questions and last update`, /35/.test(d.glance) && d.glance.includes('דקות') && d.glance.includes('שאלות') && d.glance.includes('עדכון אחרון') && d.ladderCur === 'נבדק מול המקורות', d.glance.replace(/\n/g, ' '));
+  ok(`design [${tag}]: summary panel separates the exam relevance`, d.abstract.includes('בשתי שורות') && d.abstract.includes('למה זה חשוב למבחן'));
+  ok(`design [${tag}]: ==highlight== becomes a mark, a quotation gets its source line`, d.mark === 'הדגשה במרקר' && d.quoteBy === 'כותב לדוגמה, עמוד 12', `${d.mark} | ${d.quoteBy}`);
+  ok(`design [${tag}]: key point, definition, example, remember`, d.key.includes('נקודת מפתח') && d.def.includes('הגדרה') && d.def.includes('אנרכיה') && d.def.includes('anarchy') && d.ex.includes('דוגמה') && d.ex.includes('שתי שכנות מתחמשות') && d.remember === 3);
+  ok(`design [${tag}]: comparison cards ${tag === 'phone' ? 'stack' : 'sit side by side'}`, d.cards === 2 && d.axis === 6 && (tag === 'phone' ? d.cardTops[1] > d.cardTops[0] : d.cardTops[1] === d.cardTops[0]), d.cardTops.join(','));
+  ok(`design [${tag}]: seven figures, each an svg with a label, a caption and a text alternative`, d.figs.length === 7 && d.figs.every((f) => f.label && f.cap === f.label && f.alt > 0 && f.texts > 0), JSON.stringify(d.figs.map((f) => [f.id, f.alt, f.texts])));
+  ok(`design [${tag}]: no figure label is cut and no figure is wider than the page`, d.figs.every((f) => !f.cut.length && f.w > 200 && f.right <= vp.width) && !d.over, JSON.stringify(d.figs.filter((f) => f.cut.length).map((f) => [f.id, f.cut])));
+  ok(`design [${tag}]: the flow figure runs ${tag === 'phone' ? 'top to bottom' : 'side by side'}`, d.flowDir === (tag === 'phone' ? 'column' : 'row'), d.flowDir);
+  ok(`design [${tag}]: end of lesson lists what was covered and holds the status control`, d.recap === 2 && d.endPicker === 4);
+  if (tag === 'phone') {
+    ok('design [phone]: a long glossary shows six terms until asked', d.conceptsShown === 6 && d.conceptsBtn, String(d.conceptsShown));
+    await page.evaluate(() => document.querySelector('#b-con .concepts-more').click());
+    await sleep(150);
+    ok('design [phone]: the button shows the whole glossary', await page.evaluate(() => [...document.querySelectorAll('#b-con .concepts > div')].filter((x) => x.getBoundingClientRect().height > 0).length === 9 && document.querySelector('#b-con .concepts-more').getAttribute('aria-expanded') === 'true'));
+  } else ok('design [desktop]: the glossary is shown whole', d.conceptsShown === 9 && !d.conceptsBtn, String(d.conceptsShown));
+  // the floating status bar steps aside while the status control of the page is in view
+  const footShown = () => page.evaluate(() => getComputedStyle(document.querySelector('.foot')).visibility !== 'hidden');
+  const before = await footShown();
+  await page.evaluate(() => document.querySelector('.lesson-end .status-picker').scrollIntoView({ block: 'center' }));
+  await sleep(300);
+  ok(`design [${tag}]: floating status bar hides at the end of the lesson`, before && !(await footShown()));
+  await page.evaluate(() => [...document.querySelectorAll('.lesson-end .status-opt')].find((b) => b.textContent.includes('תרגלתי')).click());
+  await sleep(200);
+  ok(`design [${tag}]: status can be set from the end of the lesson`, await page.evaluate(() => document.querySelector('.lesson-end .status-opt.is-on')?.textContent.includes('תרגלתי') && document.querySelector('.foot .status-opt.is-on')?.textContent.includes('תרגלתי')));
+  ok(`no page errors (design, ${tag})`, errors.length === 0, errors.join(';'));
+  await ctx.close();
+}
+// 7c. a block with broken data is left out and the rest of the lesson stays
+{
+  const { ctx, page, errors } = await fresh(true, { width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.evaluateOnNewDocument(() => {
+    window.__SEDER_DEV_LESSONS__ = [{ unit_id: 'ir-01', meta: { title: 'בדיקה' }, blocks: [
+      { id: 'ok1', type: 'section', n: 1, title: 'סעיף תקין', body_md: 'טקסט תקין.' },
+      { id: 'bad1', type: 'sources' },
+      { id: 'bad2', type: 'figure', kind: 'curve', caption: 'בלי נתונים' },
+      { id: 'bad3', type: 'figure', kind: 'matrix', caption: 'שבור', rows: ['א'], cols: ['ב'], cells: 'not an array', highlight: 5 },
+      { id: 'bad4', type: 'compare', items: 'x' },
+      { id: 'bad5', type: 'hologram', text: 'סוג שלא קיים' },
+      { id: 'bad6', type: 'concepts', rows: [null] },
+      { id: 'ok2', type: 'key_point', text: 'נקודה תקינה.' },
+    ] }];
+  });
+  await page.goto(BASE + '/c/ir/u/ir-01', { waitUntil: 'networkidle0' });
+  await sleep(500);
+  const b = await page.evaluate(() => ({ ids: [...document.querySelectorAll('.lesson-body > [data-block]')].map((e) => e.id), text: document.querySelector('.lesson')?.innerText || '' }));
+  ok('broken blocks are skipped, the others render', b.ids.includes('ok1') && b.ids.includes('ok2') && !b.ids.includes('bad1') && !b.ids.includes('bad2') && !b.ids.includes('bad5') && !b.ids.includes('bad6') && b.text.includes('נקודה תקינה') && !/undefined|\[object/.test(b.text), b.ids.join(','));
+  ok('no page errors (broken blocks)', errors.length === 0, errors.join(';'));
+  await ctx.close();
+}
+// 7d. recordings of the course in the materials tab
+{
+  const { ctx, page, errors } = await fresh(true);
+  await page.goto(BASE + '/c/ir?tab=materials', { waitUntil: 'networkidle0' });
+  await sleep(500);
+  const rec = await page.evaluate(() => {
+    const sec = document.querySelector('.recgroup');
+    return { text: sec?.innerText || '', links: [...(sec?.querySelectorAll('a.file') || [])].map((a) => `${a.target}|${a.rel}|${a.getAttribute('href')}`), first: document.querySelector('.matgroups > section')?.classList.contains('recgroup') };
+  });
+  ok('course: recordings section with the folder link, lectures by date and the note', rec.first && rec.text.includes('הקלטות') && rec.text.includes('באתר המכללה') && rec.text.includes('כל הקלטות הקורס') && rec.links.length === 5 && rec.links[0].endsWith('/ir/all') && rec.links.every((l) => l.startsWith('_blank|noopener noreferrer|https://')) && rec.text.indexOf('הרצאה 3.11.26') < rec.text.indexOf('הרצאה 24.11.26'), rec.links.join(' ; '));
+  await page.goto(BASE + '/c/ethics?tab=materials', { waitUntil: 'networkidle0' });
+  await sleep(400);
+  ok('course: no recordings section when the course has none', !(await page.$('.recgroup')));
+  ok('no page errors (course recordings)', errors.length === 0, errors.join(';'));
   await ctx.close();
 }
 // 8. practice: open past-exam question is self-graded, an undecided one is not graded at all

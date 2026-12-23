@@ -12,16 +12,46 @@ export function examLabel(id: string | null | undefined): string {
   return `${m[1]} מועד ${MOED[m[2].toUpperCase()]}` + (m[3] ? `, שאלה ${Number(m[3])}` : '');
 }
 
-/** "lec-2026-11-03" -> "הרצאה 3.11.26". Anything else is returned as it is. */
+const REC_KIND = { lec: 'lecture', tut: 'tutorial' } as const;
+const REC_WORD = { lecture: 'הרצאה', tutorial: 'תרגול' } as const;
+/** A recording id of a lesson: "lec-2026-11-03" is the lecture of that day, "tut-2026-11-03" the tutorial. */
+export function parseRecId(rec: string | null | undefined): { kind: 'lecture' | 'tutorial'; date: string } | null {
+  const m = /^(lec|tut)-(\d{4})-(\d{2})-(\d{2})$/i.exec(String(rec ?? '').trim());
+  if (!m) return null;
+  return { kind: REC_KIND[m[1].toLowerCase() as keyof typeof REC_KIND], date: `${m[2]}-${m[3]}-${m[4]}` };
+}
+
+/** "lec-2026-11-03" -> "הרצאה 3.11.26", "tut-2026-11-03" -> "תרגול 3.11.26". Anything else is returned as it is. */
 export function recLabel(rec: string | null | undefined): string {
   const raw = String(rec ?? '').trim();
-  const m = /^lec-(\d{4})-(\d{2})-(\d{2})$/i.exec(raw);
-  if (!m) return raw;
-  return `הרצאה ${Number(m[3])}.${Number(m[2])}.${m[1].slice(2)}`;
+  const p = parseRecId(raw);
+  if (!p) return raw;
+  const [y, m, d] = p.date.split('-');
+  return `${REC_WORD[p.kind]} ${Number(d)}.${Number(m)}.${y.slice(2)}`;
 }
 
 /** Only http(s) links may become hrefs. */
 export const httpUrl = (u: unknown): string | null => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
+
+/** The part of a row of the `recordings` table that matching needs. */
+export interface RecRow {
+  kind: string;
+  rec_date: string | null;
+  url: string | null;
+}
+/**
+ * The row of the course's recordings that a lesson's recording id points to: same day, same kind.
+ * Rows without a usable link are passed over; with several on one day the first wins.
+ */
+export function findRecording<R extends RecRow>(list: R[] | null | undefined, rec: string | null | undefined): R | null {
+  const p = parseRecId(rec);
+  if (!p || !Array.isArray(list)) return null;
+  return list.find((r) => r && r.kind === p.kind && String(r.rec_date ?? '').slice(0, 10) === p.date && !!httpUrl(r.url)) || null;
+}
+/** Where a recording opens: the link written in the lesson when there is one, otherwise the course's row for that day. */
+export function recUrl(list: RecRow[] | null | undefined, rec: string | null | undefined, own?: string | null): string | null {
+  return httpUrl(own) || httpUrl(findRecording(list, rec)?.url);
+}
 
 export interface RefGroups {
   /** one entry per recording, in order of first appearance; `rec` is '' when only a link was given */

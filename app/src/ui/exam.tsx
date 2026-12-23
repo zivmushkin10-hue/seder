@@ -19,7 +19,7 @@ export function ExamBadges({ official, confidence }: { official: boolean; confid
 export function OpenKeyNote() {
   return (
     <p class="open-key">
-      <Icon name="alert" size={18} />
+      <Icon name="help" size={18} />
       <span>{OPEN_KEY_LABEL}</span>
     </p>
   );
@@ -29,10 +29,13 @@ export function ExamKicker({ qid, alsoIn, extra }: { qid?: string | null; alsoIn
   const main = examLabel(qid);
   return (
     <p class="q-kicker">
-      ממבחן עבר
-      {main ? ` · ${main}` : ''}
-      {extra ? ` · ${extra}` : ''}
-      {alsoIn?.length ? ` · הופיעה גם ב: ${alsoIn.map(examLabel).join('; ')}` : ''}
+      <Icon name="target" size={16} />
+      <span>
+        ממבחן עבר
+        {main ? ` · ${main}` : ''}
+        {extra ? ` · ${extra}` : ''}
+        {alsoIn?.length ? ` · הופיעה גם ב: ${alsoIn.map(examLabel).join('; ')}` : ''}
+      </span>
     </p>
   );
 }

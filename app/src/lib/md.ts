@@ -44,6 +44,54 @@ md.renderer.rules.math_block = (tokens, idx) => {
   const tex = md.utils.escapeHtml(tokens[idx].content);
   return `<div class="math" dir="ltr" data-tex="${tex}"><code>${tex}</code></div>\n`;
 };
+// ==text== is a highlight (<mark>): the one phrase of a paragraph that must be remembered.
+// "==" must touch the text on both sides, so "a == b" and "====" stay as they are.
+const isSpace = (c: number) => c === 0x20 || c === 0x09 || c === 0x0a || c === 0xa0;
+md.inline.ruler.before('emphasis', 'mark', (state, silent) => {
+  const src = state.src;
+  const start = state.pos;
+  if (src.charCodeAt(start) !== 0x3d || src.charCodeAt(start + 1) !== 0x3d) return false;
+  const from = start + 2;
+  if (from >= state.posMax || src.charCodeAt(from) === 0x3d || isSpace(src.charCodeAt(from))) return false;
+  let end = src.indexOf('==', from + 1);
+  while (end >= 0 && end + 2 <= state.posMax && isSpace(src.charCodeAt(end - 1))) end = src.indexOf('==', end + 1);
+  if (end < 0 || end + 2 > state.posMax) return false;
+  if (!silent) {
+    const max = state.posMax;
+    state.push('mark_open', 'mark', 1);
+    state.pos = from;
+    state.posMax = end;
+    state.md.inline.tokenize(state);
+    state.posMax = max;
+    state.push('mark_close', 'mark', -1);
+  }
+  state.pos = end + 2;
+  return true;
+});
+// A quotation may end with a line that says where it is from: the last paragraph of a blockquote,
+// when it starts with a dash ("— שם הכותב, עמוד 12"), is marked as the attribution and loses the dash.
+md.core.ruler.push('quote_by', (state) => {
+  const open: number[] = [];
+  let lastPara = -1;
+  for (let i = 0; i < state.tokens.length; i++) {
+    const tok = state.tokens[i];
+    if (tok.type === 'blockquote_open') {
+      open.push(i);
+      lastPara = -1;
+    } else if (tok.type === 'paragraph_open' && open.length) lastPara = i;
+    else if (tok.type === 'blockquote_close') {
+      const from = open.pop() ?? -1;
+      const inline = lastPara > from ? state.tokens[lastPara + 1] : null;
+      const first = inline?.children?.[0];
+      const m = first?.type === 'text' ? /^\s*(?:—|–|--)\s*/.exec(first.content) : null;
+      if (inline && first && m && inline.content.trim().length > m[0].length) {
+        first.content = first.content.slice(m[0].length);
+        state.tokens[lastPara].attrJoin('class', 'quote-by');
+      }
+      lastPara = -1;
+    }
+  }
+});
 // isolate inline formulas / Latin phrases inside Hebrew text (see bidi.ts)
 md.core.ruler.push('bidi_isolate', (state) => {
   for (const tok of state.tokens) {
@@ -131,8 +179,8 @@ const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:|#)/i;
 // listed as URI-safe; without this, dir="ltr", scope="row" and start="3" are silently removed.
 const ADD_URI_SAFE_ATTR = ['dir', 'scope', 'start'];
 const CONFIG = { ALLOWED_ATTR, ALLOWED_URI_REGEXP, ADD_URI_SAFE_ATTR };
-const BLOCK_TAGS = ['p', 'br', 'strong', 'em', 'del', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'h3', 'h4', 'h5', 'hr', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'sup', 'sub', 'bdi'];
-const INLINE_TAGS = ['br', 'strong', 'em', 'del', 'code', 'a', 'sup', 'sub', 'bdi'];
+const BLOCK_TAGS = ['p', 'br', 'strong', 'em', 'del', 'mark', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'h3', 'h4', 'h5', 'hr', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'sup', 'sub', 'bdi'];
+const INLINE_TAGS = ['br', 'strong', 'em', 'del', 'mark', 'code', 'a', 'sup', 'sub', 'bdi'];
 
 const cache = new Map<string, string>();
 function cached(key: string, make: () => string): string {
@@ -154,8 +202,8 @@ export function renderMdInline(src: string | null | undefined): string {
   return cached('i:' + src, () => DOMPurify.sanitize(md.renderInline(src), { ...CONFIG, ALLOWED_TAGS: INLINE_TAGS }));
 }
 /** True when a string has something for the inline renderer to do. */
-export const hasInlineMd = (src: string) => /[*_`~\[\\]/.test(src);
+export const hasInlineMd = (src: string) => /[*_`~\[\\]|==/.test(src);
 /** Plain text of a markdown string, for previews. */
 export function mdText(src: string): string {
-  return src.replace(/\$\$[\s\S]*?\$\$/g, ' ').replace(/[*_>#`~\[\]]/g, '').replace(/\s+/g, ' ').trim();
+  return src.replace(/\$\$[\s\S]*?\$\$/g, ' ').replace(/==(?=\S)|(?<=\S)==/g, '').replace(/[*_>#`~\[\]]/g, '').replace(/\s+/g, ' ').trim();
 }

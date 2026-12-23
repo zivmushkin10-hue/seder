@@ -16,6 +16,7 @@ import type {
   ProgressRow,
   ProgressStatus,
   ReadingPosition,
+  Recording,
   ReportStatus,
   Session,
   SummaryAdminRow,
@@ -58,6 +59,8 @@ export interface Api {
   listChangelog(unitId: string): Promise<ChangelogRow[]>;
   listMaterials(courseSlug?: string): Promise<Material[]>;
   getMaterial(id: string): Promise<Material | null>;
+  /** Recordings of one course on the college's site (table `recordings`), oldest first. */
+  listRecordings(courseSlug: string): Promise<Recording[]>;
   listExamEvents(): Promise<ExamEvent[]>;
   listAnnouncements(): Promise<Announcement[]>;
   signedUrl(bucket: Bucket, path: string): Promise<string>;

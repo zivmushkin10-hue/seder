@@ -861,6 +861,21 @@ html.sheet-open {
   flex: 1;
   min-inline-size: 0;
 }
+.file-note {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+  line-height: 1.4;
+}
+.file-folder {
+  font-weight: 700;
+}
+.file-folder > .icon:first-child {
+  color: var(--accent);
+}
+.recgroup .rec-help {
+  margin-block: 0 var(--s-1);
+}
 .file-meta {
   display: inline-flex;
   align-items: center;
@@ -1233,8 +1248,15 @@ html.sheet-open {
   gap: var(--s-4);
 }
 .q-kicker {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   color: var(--ink-3);
   font-size: var(--t-sm);
+}
+.q-kicker > .icon {
+  flex: none;
+  margin-block-start: 3px;
 }
 .qcard .q-stem {
   font-family: var(--font-read);

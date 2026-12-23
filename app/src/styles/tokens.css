@@ -27,6 +27,24 @@
   --shadow-sheet: 0 -8px 32px rgba(22, 32, 46, 0.18);
   --accent: var(--primary);
 
+  /* hues of the lesson boxes: a dark tone for the icon, the label and the edge, a pale one for the fill.
+     gold = everything about the exam, teal = examples, blue = the lecturer's view,
+     violet = sources that disagree, rust = not verified yet, slate = missing from the recording. */
+  --h-exam: #7a4d00;
+  --h-exam-soft: #fbf0d2;
+  --h-example: #0b5c63;
+  --h-example-soft: #e0f0ee;
+  --h-lect: #1f4690;
+  --h-lect-soft: #e4ebf8;
+  --h-clash: #6a3d86;
+  --h-clash-soft: #f1e8f6;
+  --h-check: #9a3324;
+  --h-check-soft: #fbe9e4;
+  --h-gap: #4a5568;
+  --h-gap-soft: #eceff3;
+  /* marker highlight (==text==) */
+  --hl: #ffe77a;
+
   /* per-course accents (overridden from the courses table at runtime) */
   --c-micro: #8a5300;
   --c-stat: #6d3a8c;
@@ -92,6 +110,19 @@
   --danger: #f39f95;
   --danger-soft: #371b18;
   --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+  --h-exam: #ecb967;
+  --h-exam-soft: #30260f;
+  --h-example: #7fd1cf;
+  --h-example-soft: #11302f;
+  --h-lect: #9ab8ff;
+  --h-lect-soft: #1e2a45;
+  --h-clash: #cfa3e2;
+  --h-clash-soft: #2b1f33;
+  --h-check: #f39f95;
+  --h-check-soft: #371b18;
+  --h-gap: #aab4c3;
+  --h-gap-soft: #1f2530;
+  --hl: #5e4e08;
   --c-micro: #ecb967;
   --c-stat: #cfa3e2;
   --c-math: #93b4ff;
@@ -122,6 +153,19 @@
     --danger: #f39f95;
     --danger-soft: #371b18;
     --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+    --h-exam: #ecb967;
+    --h-exam-soft: #30260f;
+    --h-example: #7fd1cf;
+    --h-example-soft: #11302f;
+    --h-lect: #9ab8ff;
+    --h-lect-soft: #1e2a45;
+    --h-clash: #cfa3e2;
+    --h-clash-soft: #2b1f33;
+    --h-check: #f39f95;
+    --h-check-soft: #371b18;
+    --h-gap: #aab4c3;
+    --h-gap-soft: #1f2530;
+    --hl: #5e4e08;
     --c-micro: #ecb967;
     --c-stat: #cfa3e2;
     --c-math: #93b4ff;

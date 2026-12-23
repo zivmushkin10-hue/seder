@@ -46,6 +46,21 @@ export const CALLOUT_LABEL: Record<CalloutKind, string> = {
   unrecorded: 'לא הוקלט',
 };
 
+/** Labels of the boxes and panels of a lesson. Every box prints its label next to its icon. */
+export const BOX_LABEL = {
+  summary: 'בשתי שורות',
+  exam_relevance: 'למה זה חשוב למבחן',
+  key_point: 'נקודת מפתח',
+  definition: 'הגדרה',
+  example: 'דוגמה',
+  remember: 'לזכור למבחן',
+  concepts: 'מושגים',
+} as const;
+
+/** Shown wherever a link leads to a recording. */
+export const RECORDINGS_HELP = 'ההקלטות נפתחות באתר המכללה, וייתכן שתתבקשו להתחבר שם.';
+export const RECORDING_KIND_LABEL = { lecture: 'הרצאה', tutorial: 'תרגול', folder: 'כל הקלטות הקורס' } as const;
+
 /** Past-exam questions: what is known about the answer. */
 export const UNOFFICIAL_LABEL = 'תשובה לא רשמית';
 export const DISPUTED_LABEL = 'שנוי במחלוקת';

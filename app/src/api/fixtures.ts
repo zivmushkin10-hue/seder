@@ -13,6 +13,7 @@ import type {
   PracticeRow,
   ProgressRow,
   ReadingPosition,
+  Recording,
   SummaryAdminRow,
   SummaryListItem,
   SummaryReportRow,
@@ -61,11 +62,29 @@ const sampleBlocks: Block[] = [
     { rec: 'lec-2026-11-17', url: 'https://example.org/recordings/5', topic: 'הנחות היסוד', required: true },
     { rec: 'lec-2026-11-17', url: 'https://example.org/recordings/5', topic: 'דוגמה מהכיתה', required: false },
     { rec: 'lec-2026-11-24', topic: 'ההבדל בין שתי הגישות', required: true },
+    { rec: 'lec-2026-12-01', topic: 'דוגמה: הקלטה שעוד אין לה קישור', required: false },
   ] },
   { id: 'b-s1', type: 'section', n: 1, title: 'הנחות היסוד (דוגמה)', rec: 'lec-2026-11-17', origin: 'lecture', refs: [{ rec: 'lec-2026-11-17', url: 'https://example.org/recordings/5' }, { rec: 'lec-2026-11-17' }, { slide: 4 }], body_md:
-    'זהו **טקסט לדוגמה**. בפסקה אמיתית יוסבר הרעיון במשפטים קצרים, עם מונחים באנגלית כמו balance of power בתוך המשפט העברי.\n\nנקודות לדוגמה:\n\n- נקודה ראשונה, כתובה בשורה אחת.\n- נקודה שנייה, עם מספר כמו 1648 בתוכה.\n- נקודה שלישית, ארוכה מעט יותר כדי לבדוק איך שורה נשברת במסך צר ואיך נראה הריווח בין השורות.\n\n> ציטוט לדוגמה מתוך טקסט החובה, שורה או שתיים.' },
+    'זהו **טקסט לדוגמה**. בפסקה אמיתית יוסבר הרעיון במשפטים קצרים, עם מונחים באנגלית כמו balance of power בתוך המשפט העברי.\n\nנקודות לדוגמה:\n\n- נקודה ראשונה, כתובה בשורה אחת.\n- נקודה שנייה, עם מספר כמו 1648 בתוכה.\n- נקודה שלישית, ארוכה מעט יותר כדי לבדוק איך שורה נשברת במסך צר ואיך נראה הריווח בין השורות.\n\nהפסקה הזאת מראה ==הדגשה במרקר== על הביטוי האחד שחייבים לזכור.\n\n> ציטוט לדוגמה מתוך טקסט החובה, שורה או שתיים.\n>\n> — כותב לדוגמה, עמוד 12' },
+  { id: 'b-kp', type: 'key_point', text: 'דוגמה לנקודת מפתח: המשפט האחד שצריך לצאת איתו מהסעיף, עם **מונח מודגש** אחד.' },
+  { id: 'b-def', type: 'definition', term: 'אנרכיה', aliases: ['anarchy'], by: 'דוגמה: הרצאה 17.11', text: 'הגדרה לדוגמה: מצב שבו אין סמכות מעל המדינות. הניסוח הומצא לבדיקת התצוגה.' },
+  { id: 'b-ex', type: 'example', title: 'שתי שכנות מתחמשות', origin: 'lecture', text: 'טקסט לדוגמה: שתי מדינות שכנות מגדילות את תקציב הביטחון, וכל אחת מסבירה את הצעד כהגנה מפני השנייה.' },
   { id: 'b-s1a', type: 'section', n: null, title: 'תת-סעיף לדוגמה', rec: null, origin: 'slides', refs: [{ slide: 5 }, { slide: 6 }], body_md:
     'תת-סעיף מקבל כותרת קטנה יותר ומופיע בתוכן העניינים מתחת לסעיף שלפניו.\n\n| | גישה א | גישה ב |\n| --- | --- | --- |\n| שאלה לדוגמה | תשובה **קצרה** | תשובה ארוכה מעט יותר, כדי לבדוק שבירת שורות בטבלה |\n| עוד שאלה | כן | לא |' },
+  { id: 'b-cmp', type: 'compare', caption: 'השוואה לדוגמה: שתי גישות לפי שלושה קריטריונים', axis: ['יחידת הניתוח', 'מה מניע את המדינה', 'האם שיתוף פעולה אפשרי'], items: [
+    { title: 'גישה א (דוגמה)', points: ['המדינה', 'טבע האדם', 'רק לזמן קצר'] },
+    { title: 'גישה ב (דוגמה)', points: ['מבנה המערכת', 'אנרכיה וחלוקת העוצמה', 'כן, כשיש אינטרס משותף **וגם** אמון'] },
+  ] },
+  { id: 'b-cmp3', type: 'compare', items: [
+    { title: 'אפשרות א', points: ['נקודה לדוגמה', 'עוד נקודה לדוגמה'] },
+    { title: 'אפשרות ב', points: ['נקודה לדוגמה, ארוכה מעט יותר מהאחרות'] },
+    { title: 'אפשרות ג', points: ['נקודה לדוגמה', 'עוד נקודה', 'ונקודה שלישית'] },
+  ] },
+  { id: 'b-f-levels', type: 'figure', kind: 'levels', caption: 'תרשים לדוגמה: שלוש רמות, מהרחבה לצרה', levels: [
+    { title: 'הרמה הרחבה', desc: 'תיאור לדוגמה של הרמה הרחבה ביותר, בשורה או שתיים.', examples: ['דוגמה א', 'דוגמה ב'] },
+    { title: 'הרמה האמצעית', desc: 'תיאור לדוגמה של הרמה האמצעית.', examples: ['דוגמה ג'] },
+    { title: 'הרמה הצרה', desc: 'תיאור לדוגמה של הרמה הצרה ביותר.' },
+  ] },
   { id: 'b-c1', type: 'callout', kind: 'lecturer_view', text: 'דוגמה: כך המרצה ניסח את הרעיון בכיתה, והניסוח הזה הוא הקובע במבחן.' },
   { id: 'b-t1', type: 'table', caption: 'טבלה לדוגמה: השוואה בין שתי גישות', cols: ['קריטריון', 'גישה א', 'גישה ב'], rows: [
     ['יחידת הניתוח', 'המדינה', 'המבנה של המערכת'],
@@ -73,16 +92,52 @@ const sampleBlocks: Block[] = [
     ['הוגה מרכזי', '**שם לדוגמה**', 'שם לדוגמה, עם מונח כמו `anarchy`'],
   ] },
   { id: 'b-tx', type: 'text', origin: 'slides', refs: [{ slide: 7 }], body_md: 'פסקה לדוגמה שאינה סעיף ממוספר, למשל הסבר קצר אחרי טבלה.' },
-  { id: 'b-s2', type: 'section', n: 2, title: 'ההבדל בין שתי הגישות (דוגמה)', rec: 'lec-2026-11-24', origin: 'slides', refs: [{ slide: 2 }, { slide: 7 }], body_md:
+  { id: 'b-s2', type: 'section', n: 2, title: 'ההבדל בין שתי הגישות (דוגמה)', rec: 'lec-2026-11-24', origin: 'slides', refs: [{ rec: 'lec-2026-11-24', t: 60 }, { rec: 'lec-2026-11-03' }, { rec: 'lec-2026-12-01' }, { slide: 2 }, { slide: 7 }], body_md:
     'עוד פסקה לדוגמה. היא מראה איך נראה סעיף שמקורו במצגת ולא בהרצאה.\n\n1. צעד ראשון בטיעון.\n2. צעד שני בטיעון.\n3. המסקנה.' },
+  { id: 'b-f-flow', type: 'figure', kind: 'flow', loop: true, caption: 'תרשים לדוגמה: מעגל של חשש והתחמשות', steps: [
+    { title: 'מדינה א מתחמשת', desc: 'כדי להגן על עצמה' },
+    { title: 'מדינה ב חוששת', desc: 'היא לא יודעת מה הכוונה' },
+    { title: 'מדינה ב מתחמשת' },
+    { title: 'מדינה א חוששת יותר', desc: 'והמעגל מתחיל שוב' },
+  ] },
+  { id: 'b-f-matrix', type: 'figure', kind: 'matrix', caption: 'מטריצה לדוגמה: בכל תא התוצאה של מדינה א ואחריה של מדינה ב', row_title: 'מדינה א', col_title: 'מדינה ב', rows: ['משתפת פעולה', 'מפרה'], cols: ['משתפת פעולה', 'מפרה'], cells: [['3 , 3', '0 , 5'], ['5 , 0', '1 , 1']], highlight: [[1, 1]] },
+  { id: 'b-f-spectrum', type: 'figure', kind: 'spectrum', caption: 'ציר לדוגמה: איפה כל גישה עומדת', left: 'שיתוף פעולה', right: 'עימות', points: [
+    { label: 'גישה ג', pos: 12, note: 'דוגמה' },
+    { label: 'גישה ב', pos: 58 },
+    { label: 'גישה א', pos: 70, note: 'קרובה לגישה ב' },
+    { label: 'גישה ד', pos: 96 },
+  ] },
+  { id: 'b-f-timeline', type: 'figure', kind: 'timeline', caption: 'ציר זמן לדוגמה: ארבעה אירועים', events: [
+    { date: '1648', title: 'אירוע לדוגמה א', desc: 'תיאור קצר לדוגמה, בשורה אחת או שתיים.' },
+    { date: '1815', title: 'אירוע לדוגמה ב' },
+    { date: '1945-1991', title: 'תקופה לדוגמה', desc: 'תיאור קצר לדוגמה.' },
+    { date: 'היום', title: 'אירוע לדוגמה ד' },
+  ] },
+  { id: 'b-f-bars', type: 'figure', kind: 'bars', caption: 'גרף עמודות לדוגמה: נתונים שהומצאו לבדיקת התצוגה', unit: '%', bars: [
+    { label: 'מדינה לדוגמה א', value: 42 },
+    { label: 'מדינה לדוגמה ב, עם שם ארוך יותר', value: 27.5 },
+    { label: 'מדינה לדוגמה ג', value: 12 },
+    { label: 'מדינה לדוגמה ד', value: 3 },
+  ] },
+  { id: 'b-f-curve', type: 'figure', kind: 'curve', caption: 'גרף לדוגמה: ביקוש והיצע, עם נקודת שיווי משקל', x_label: 'כמות', y_label: 'מחיר', series: [
+    { label: 'ביקוש', points: [[0, 10], [10, 0]] },
+    { label: 'היצע', points: [[0, 2], [10, 8]] },
+  ], marks: [{ x: 5, y: 5, label: 'שיווי משקל' }] },
   { id: 'b-c2', type: 'callout', kind: 'discrepancy', text: 'דוגמה: בסיכום משנה שעברה מופיעה הגדרה אחרת. כאן מופיעה ההגדרה מההרצאה של השנה.' },
   { id: 'b-c3', type: 'callout', kind: 'exam_tip', text: 'דוגמה: בשאלות אמריקאיות שימו לב למילה "תמיד" במסיחים.' },
   { id: 'b-c4', type: 'callout', kind: 'fact_check', text: 'דוגמה: המספר שנאמר בכיתה עוד לא נבדק מול מקור חיצוני. כדאי לא להסתמך עליו במבחן.' },
   { id: 'b-c5', type: 'callout', kind: 'unrecorded', text: 'דוגמה: החלק הזה של השיעור לא הוקלט, והוא נכתב לפי המצגת בלבד.' },
+  { id: 'b-rem', type: 'remember', items: ['פריט לדוגמה: שתי הגישות מניחות **אנרכיה**.', 'פריט לדוגמה: ההבדל הוא ביחידת הניתוח.', 'פריט לדוגמה, ארוך מעט יותר, כדי לבדוק איך שורה שנייה מתיישרת מתחת לראשונה.'] },
   { id: 'b-con', type: 'concepts', rows: [
     { term: 'אנרכיה', aliases: ['anarchy'], def: 'הגדרה לדוגמה: היעדר סמכות מעל המדינות.', by: 'הרצאה 17.11' },
     { term: 'מאזן כוחות', aliases: ['balance of power'], def: 'הגדרה לדוגמה בשורה אחת.', by: 'מצגת שבוע 5' },
     { term: 'דילמת הביטחון', aliases: ['security dilemma'], def: 'הגדרה לדוגמה, מעט ארוכה יותר, כדי לבדוק שבירת שורות בכרטיס מושג.', rec: 'lec-2026-11-24' },
+    { term: 'הסלמה', aliases: ['escalation'], def: 'הגדרה לדוגמה בשורה אחת.' },
+    { term: 'תיווך', aliases: ['mediation'], def: 'הגדרה לדוגמה בשורה אחת.', by: 'מצגת שבוע 5' },
+    { term: 'אמנה', aliases: ['treaty'], def: 'הגדרה לדוגמה בשורה אחת.' },
+    { term: 'מערכת דו-קוטבית', aliases: ['bipolar system'], def: 'הגדרה לדוגמה בשורה אחת.' },
+    { term: 'אינטרס לאומי', def: 'הגדרה לדוגמה, המושג השמיני ברשימה.' },
+    { term: 'הרתעה', aliases: ['deterrence'], def: 'הגדרה לדוגמה, המושג התשיעי: מכאן הרשימה מתקפלת בטלפון.' },
   ] },
   { id: 'b-th', type: 'thinker_card', thinker: 'הוגה לדוגמה', question: 'מה השאלה שההוגה מנסה לענות עליה?', answer: 'התשובה שלו במשפט אחד.', argument: 'הטיעון: הנחה ראשונה, הנחה שנייה, ולכן המסקנה.', objection: 'ההתנגדות המרכזית שהוצגה בכיתה.' },
   { id: 'b-rg', type: 'reading_guide', text: 'הנחיית קריאה לדוגמה: קראו את עמודים 12-19 בטקסט החובה לפני שממשיכים.', questions: ['מה הטענה המרכזית של הכותב?', 'איזו דוגמה הוא מביא כדי לתמוך בה?'] },
@@ -107,6 +162,8 @@ const mathBlocks: Block[] = [
   { id: 'm-s1', type: 'section', n: 1, title: 'גבול של מנה (דוגמה)', origin: 'slides', refs: [{ slide: 2 }], body_md:
     'כאשר ההצבה נותנת ביטוי לא מוגדר, מפרקים לגורמים ומצמצמים:\n\n$$\\lim_{x \\to 2} \\frac{x^2-4}{x-2} = \\lim_{x \\to 2} (x+2) = 4$$\n\nכל נוסחה מופיעה בשורה משלה, משמאל לימין.\n\n$$f\'(x) = \\lim_{h \\to 0} \\frac{f(x+h)-f(x)}{h}$$' },
   { id: 'm-t1', type: 'table', caption: 'טבלה לדוגמה: ביטויים מוגדרים ולא מוגדרים', cols: ['ביטוי', 'סוג', 'מה עושים'], rows: [['0/0', 'לא מוגדר', 'פירוק לגורמים או כפל בצמוד'], ['∞/∞', 'לא מוגדר', 'חילוק בחזקה הגבוהה'], ['5/∞', 'מוגדר', 'שואף ל-0']] },
+  { id: 'm-fig', type: 'figure', kind: 'curve', smooth: true, caption: 'גרף לדוגמה: עקומת תמורה. הנקודות הומצאו לבדיקת התצוגה.', x_label: 'מוצר א (יחידות)', y_label: 'מוצר ב (יחידות)', series: [{ label: 'עקומת התמורה', points: [[0, 100], [20, 96], [40, 84], [60, 64], [80, 36], [100, 0]] }], marks: [{ x: 60, y: 64, label: 'נקודה יעילה' }, { x: 40, y: 40, label: 'לא יעילה' }] },
+  { id: 'm-kp', type: 'key_point', title: 'הכלל', text: 'דוגמה: כשההצבה נותנת 0/0, קודם ==מפרקים ומצמצמים== ורק אחר כך מציבים.' },
   { id: 'm-q1', type: 'mcq', qid: 'math-03-q1', stem: 'שאלה לדוגמה: מה ערך הגבול של (x²-9)/(x-3) כאשר x שואף ל-3?', options: ['0', '3', '6', 'לא קיים'], answer: 2, explanation: 'מפרקים: (x-3)(x+3)/(x-3) = x+3, ומציבים 3.' },
 ];
 
@@ -171,6 +228,28 @@ export const materials: Material[] = [
   M(16, 'math', null, 'past_exam', 'מבחן לדוגמה', 'mock.pdf', 300_000),
   M(17, 'micro', 'micro-02', 'slides', 'ביקוש והיצע (דוגמה)', 'sd.pptx', 2_200_000),
   M(20, 'phil', 'phil-02', 'text', 'טקסט לדוגמה: פרק א', 'text-a.pdf', 2_050_000),
+];
+
+// recordings on the college's site (sample links). 'lec-2026-12-01' has no row on purpose.
+const R = (id: number, course: string, kind: Recording['kind'], date: string | null, title: string | null, minutes: number | null = null, note: string | null = null): Recording => ({
+  id,
+  course_slug: course,
+  kind,
+  rec_date: date,
+  title,
+  url: `https://example.org/college/${course}/${date || 'all'}${kind === 'tutorial' ? '-t' : ''}`,
+  minutes,
+  note,
+});
+export const recordings: Recording[] = [
+  R(1, 'ir', 'lecture', '2026-11-03', 'הרצאה לדוגמה 3', 88),
+  R(2, 'ir', 'lecture', '2026-11-10', 'הרצאה לדוגמה 4', 91),
+  R(3, 'ir', 'lecture', '2026-11-17', 'הרצאה לדוגמה 5', 85, 'דוגמה: ההקלטה מתחילה באיחור של כמה דקות.'),
+  R(4, 'ir', 'lecture', '2026-11-24', 'הרצאה לדוגמה 6', 90),
+  R(5, 'ir', 'folder', null, 'כל הקלטות הקורס (דוגמה)'),
+  R(6, 'math', 'lecture', '2026-11-05', 'הרצאה לדוגמה', 95),
+  R(7, 'math', 'tutorial', '2026-11-08', 'תרגול לדוגמה', 50),
+  R(8, 'math', 'folder', null, null),
 ];
 
 export const examEvents: ExamEvent[] = [

@@ -205,7 +205,109 @@ export interface NotCoveredBlock extends B<'not_covered'> {
   items: { kind: string; text: string }[];
 }
 
+// ---- study boxes: content that an author marks as something to notice
+/** The one thing to remember from a section. At most one per section. */
+export interface KeyPointBlock extends B<'key_point'> {
+  /** Markdown */
+  text: string;
+  /** replaces the label "נקודת מפתח" */
+  title?: string | null;
+}
+/** A formal definition of one term. */
+export interface DefinitionBlock extends B<'definition'> {
+  term: string;
+  /** Markdown */
+  text: string;
+  /** who defined it this way, e.g. the name of an author, or "הרצאה 10.11" */
+  by?: string | null;
+  aliases?: string[] | null;
+}
+/** An example: the lecturer's, or one that clarifies. */
+export interface ExampleBlock extends B<'example'> {
+  title?: string | null;
+  /** Markdown */
+  text: string;
+  origin?: Origin | null;
+}
+/** A short checklist of what to remember for the exam. Items take inline Markdown. */
+export interface RememberBlock extends B<'remember'> {
+  items: string[];
+}
+/** Two to four things side by side. With `axis`, point i of every item answers axis[i]. */
+export interface CompareBlock extends B<'compare'> {
+  caption?: string | null;
+  items: { title: string; points: string[] }[];
+  axis?: string[] | null;
+}
+
+// ---- figures: drawn by components from data. Authors never write HTML or SVG.
+export interface LevelsFigure {
+  kind: 'levels';
+  caption: string;
+  /** from the widest level down */
+  levels: { title: string; desc?: string | null; examples?: string[] | null }[];
+}
+export interface FlowFigure {
+  kind: 'flow';
+  caption: string;
+  steps: { title: string; desc?: string | null }[];
+  /** true: an arrow goes from the last step back to the first */
+  loop?: boolean | null;
+}
+export interface MatrixFigure {
+  kind: 'matrix';
+  caption: string;
+  rows: string[];
+  cols: string[];
+  /** cells[row][col] */
+  cells: string[][];
+  row_title?: string | null;
+  col_title?: string | null;
+  /** [row, col] pairs, 0-based */
+  highlight?: [number, number][] | null;
+}
+export interface SpectrumFigure {
+  kind: 'spectrum';
+  caption: string;
+  /** label of the left end (pos 0) */
+  left: string;
+  /** label of the right end (pos 100) */
+  right: string;
+  points: { label: string; pos: number; note?: string | null }[];
+}
+export interface TimelineFigure {
+  kind: 'timeline';
+  caption: string;
+  events: { date: string; title: string; desc?: string | null }[];
+}
+export interface BarsFigure {
+  kind: 'bars';
+  caption: string;
+  unit?: string | null;
+  bars: { label: string; value: number }[];
+}
+export interface CurveFigure {
+  kind: 'curve';
+  caption: string;
+  x_label: string;
+  y_label: string;
+  /** at most 3 */
+  series: { label: string; points: [number, number][] }[];
+  marks?: { x: number; y: number; label: string }[] | null;
+  /** true: a smooth line through the points instead of straight segments */
+  smooth?: boolean | null;
+}
+export type Figure = LevelsFigure | FlowFigure | MatrixFigure | SpectrumFigure | TimelineFigure | BarsFigure | CurveFigure;
+export type FigureKind = Figure['kind'];
+export type FigureBlock = B<'figure'> & Figure;
+
 export type Block =
+  | KeyPointBlock
+  | DefinitionBlock
+  | ExampleBlock
+  | RememberBlock
+  | CompareBlock
+  | FigureBlock
   | SummaryBlock
   | SourcesBlock
   | ListenBlock
@@ -221,6 +323,20 @@ export type Block =
   | ReadingGuideBlock
   | QuickCheckBlock
   | NotCoveredBlock;
+
+/** A recording of a course meeting on the college's site, or the folder that holds all of them. */
+export type RecordingKind = 'lecture' | 'tutorial' | 'folder';
+export interface Recording {
+  id: string | number;
+  course_slug: string;
+  kind: RecordingKind;
+  /** yyyy-mm-dd; null on a folder */
+  rec_date: string | null;
+  title: string | null;
+  url: string;
+  minutes: number | null;
+  note: string | null;
+}
 
 export type MaterialCategory =
   | 'slides'

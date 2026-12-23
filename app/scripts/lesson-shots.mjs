@@ -44,6 +44,8 @@ const targets = [
   ['written', first((b) => b.type === 'written'), null, true],
   ['not-covered', first((b) => b.type === 'not_covered')],
   ['summary', first((b) => b.type === 'summary')],
+  ...['key_point', 'definition', 'example', 'remember', 'compare'].map((t) => [t.replace('_', '-'), first((b) => b.type === t)]),
+  ...['levels', 'flow', 'matrix', 'spectrum', 'timeline', 'bars', 'curve'].map((k) => ['figure-' + k, first((b) => b.type === 'figure' && b.kind === k)]),
   ['sources', first((b) => b.type === 'sources'), null, true],
 ];
 
@@ -101,7 +103,14 @@ for (const vp of viewports) {
     const vw = document.documentElement.clientWidth;
     for (const el of document.querySelectorAll('.lesson *')) {
       const r = el.getBoundingClientRect();
-      if (r.width && (r.right > vw + 1 || r.left < -1) && !el.closest('.tbl-wrap, .math, .sr-only')) out.over.push(`${el.tagName}.${String(el.className).split(' ')[0]} ${Math.round(r.left)}..${Math.round(r.right)}`);
+      if (r.width && (r.right > vw + 1 || r.left < -1) && !el.closest('.tbl-wrap, .math, .sr-only')) out.over.push(`${el.tagName}.${String(el.className?.baseVal ?? el.className).split(' ')[0]} ${Math.round(r.left)}..${Math.round(r.right)}`);
+    }
+    for (const fig of document.querySelectorAll('.fig svg[role=img]')) {
+      const box = fig.getBoundingClientRect();
+      for (const t of fig.querySelectorAll('text')) {
+        const r = t.getBoundingClientRect();
+        if (r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1) out.over.push(`figure label cut: "${t.textContent.slice(0, 24)}"`);
+      }
     }
     out.over = out.over.slice(0, 6);
     out.count = document.querySelectorAll('.lesson-body > [data-block]').length;
@@ -211,6 +220,12 @@ const SHOWN = {
   reading_guide: ['text', 'questions'],
   quick_check: ['items'],
   not_covered: ['items'],
+  key_point: ['text', 'title'],
+  definition: ['term', 'text', 'by', 'aliases'],
+  example: ['title', 'text', 'origin'],
+  remember: ['items'],
+  compare: ['caption', 'items', 'axis'],
+  figure: ['kind', 'caption', 'levels', 'steps', 'loop', 'rows', 'cols', 'cells', 'row_title', 'col_title', 'highlight', 'left', 'right', 'points', 'events', 'unit', 'bars', 'x_label', 'y_label', 'series', 'marks', 'smooth'],
 };
 const counts = {};
 const ignored = {};

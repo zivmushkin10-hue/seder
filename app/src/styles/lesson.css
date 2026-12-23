@@ -1,36 +1,168 @@
-/* The reader. Text sits beside a notebook margin: a narrow gutter on the start side holds
-   section numbers and the per-block report flag, separated from the text by one pink line. */
+/* The reader: a page of a well-made textbook on ruled notebook paper.
+   - Text sits beside one pink margin line. Section numbers are badges ON that line; the gutter beyond
+     it holds the per-block report flag.
+   - Two type voices: Frank Ruhl Libre is the material itself (prose, definitions, examples, key points),
+     Heebo is everything that talks ABOUT the material (labels, tips, notes on sources, questions, figures).
+   - Colour means something: the course accent marks structure (numbers, key points, figures);
+     gold is the exam; teal an example; blue the lecturer; violet, rust and slate are notes on the sources.
+   - Boxes come in two forms so they do not all look alike: filled panels for study content, quiet
+     outlined notes for remarks about the sources. Every box carries an icon and a written label. */
 .lesson {
-  --gutter: 32px;
+  --gutter: 20px;
+  --gap: 20px;
   max-inline-size: 700px;
   margin-inline: auto;
 }
+
+/* ---------- header: where am I, what is this, how long, how reliable */
 .lesson-head {
   display: grid;
   gap: var(--s-2);
   margin-block-end: var(--s-4);
 }
+.lesson-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.unit-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--paper);
+  font-family: var(--font-read);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
 .lesson-course {
+  display: grid;
+  gap: 1px;
   color: var(--ink-3);
   font-size: var(--t-sm);
+  line-height: 1.35;
 }
 .lesson-course a {
+  /* a full-height tap target without moving the two lines apart */
+  justify-self: start;
+  padding-block: 12px;
+  margin-block: -12px;
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
+}
+.lesson-course span {
+  pointer-events: none;
 }
 .lesson-title {
   font-family: var(--font-read);
-  font-size: var(--t-3xl);
+  font-size: 1.9375rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.16;
+  text-wrap: balance;
+  margin-block-start: var(--s-1);
 }
 .lesson-sub {
   color: var(--ink-2);
 }
+.glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--rule);
+  margin-block-start: var(--s-2);
+}
+.glance li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-block: 10px;
+  padding-inline: 10px 6px;
+  min-inline-size: 0;
+}
+.glance li:first-child {
+  padding-inline-start: 0;
+}
+.glance li + li {
+  border-inline-start: 1px solid var(--rule);
+}
+.glance .icon {
+  flex: none;
+  color: var(--accent);
+  margin-block-start: 1px;
+}
+.glance strong,
+.glance small {
+  display: block;
+  line-height: 1.3;
+}
+.glance strong {
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.glance small {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.lesson-status {
+  display: grid;
+  gap: 6px;
+  margin-block-start: var(--s-2);
+}
+.ladder-track {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.ladder-track span {
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+}
+.ladder-track .is-on {
+  background: var(--accent);
+}
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  font-size: var(--t-xs);
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+.ladder .is-done {
+  color: var(--ink-2);
+}
+.ladder .is-cur {
+  color: var(--ink);
+  font-weight: 700;
+}
 .lesson-meta {
   color: var(--ink-3);
   font-size: var(--t-sm);
+}
+@media (max-width: 599px) {
+  /* on a phone only the current step is written out; the track shows how far it is */
+  .ladder {
+    display: block;
+    font-size: var(--t-sm);
+  }
+  .ladder li:not(.is-cur) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 379px) {
+  .glance .icon {
+    display: none;
+  }
 }
 .src-note {
   display: flex;
@@ -52,50 +184,6 @@
   font-size: var(--t-sm);
   line-height: 1.6;
   color: var(--ink-2);
-}
-.ladder {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 0;
-  margin-block-start: var(--s-2);
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-}
-.ladder li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-inline-end: 8px;
-  white-space: nowrap;
-}
-.ladder li:not(:last-child)::after {
-  content: '';
-  inline-size: 14px;
-  block-size: 1.5px;
-  background: var(--rule-strong);
-  margin-inline-start: 4px;
-}
-.ladder-dot {
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: 50%;
-  border: 1.5px solid var(--rule-strong);
-  flex: none;
-}
-.ladder .is-done {
-  color: var(--ink-2);
-}
-.ladder .is-done .ladder-dot {
-  background: var(--rule-strong);
-}
-.ladder .is-cur {
-  color: var(--ink);
-  font-weight: 700;
-}
-.ladder .is-cur .ladder-dot {
-  background: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .changes {
   display: grid;
@@ -119,7 +207,7 @@
   flex: 1 1 160px;
 }
 
-/* mini table of contents */
+/* ---------- mini table of contents */
 .toc-bar {
   position: sticky;
   inset-block-start: calc(var(--top-h) + var(--safe-t));
@@ -136,6 +224,9 @@
   color: var(--ink-2);
   font-size: var(--t-sm);
   text-align: start;
+}
+.toc-bar .icon:first-child {
+  color: var(--accent);
 }
 .toc-bar-text {
   flex: 1;
@@ -166,7 +257,8 @@
 .toc-n {
   flex: none;
   inline-size: 1.5em;
-  color: var(--ink-3);
+  color: var(--accent);
+  font-weight: 700;
 }
 .toc-list .toc-sub li {
   border-block-start: 1px solid var(--rule);
@@ -177,10 +269,10 @@
   font-size: var(--t-sm);
 }
 
-/* body with margin line */
+/* ---------- body with the margin line */
 .lesson-body {
   position: relative;
-  padding-inline-start: calc(var(--gutter) + 12px);
+  padding-inline-start: calc(var(--gutter) + var(--gap));
   padding-block: var(--s-4);
 }
 .lesson-body::before {
@@ -196,10 +288,13 @@
   margin-block-end: var(--s-5);
   scroll-margin-block-start: calc(var(--top-h) + var(--safe-t) + 52px);
 }
+.blk:last-child {
+  margin-block-end: 0;
+}
 .blk-report {
   position: absolute;
-  inset-block-start: -8px;
-  inset-inline-start: calc(-1 * (var(--gutter) + 12px) - 6px);
+  inset-block-start: -10px;
+  inset-inline-start: calc(-1 * var(--gap) - var(--gutter) / 2 - 22px);
   inline-size: 44px;
   block-size: 44px;
   display: flex;
@@ -220,9 +315,6 @@
   color: var(--primary);
   background: var(--primary-soft);
 }
-.blk-section .blk-report {
-  inset-block-start: 30px;
-}
 .blk-h {
   display: flex;
   align-items: center;
@@ -231,88 +323,185 @@
   font-weight: 700;
   margin-block-end: var(--s-2);
 }
+.blk-h .icon {
+  color: var(--accent);
+}
+.blk-count {
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+  background: var(--sunken);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* ---------- the opening panel: the lesson in two lines, and why the exam cares */
+.abstract {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.abstract-h {
+  padding: 14px var(--s-4) 0;
+  color: var(--accent);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
 .lead {
+  padding: 2px var(--s-4) var(--s-4);
   font-family: var(--font-read);
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   line-height: 1.6;
 }
 .exam-rel {
-  margin-block-start: var(--s-3);
-  padding: 10px 12px;
-  background: var(--warn-soft);
-  color: var(--ink);
-  border-radius: var(--r-sm);
-  font-size: var(--t-sm);
+  padding: 12px var(--s-4) 14px;
+  background: var(--h-exam-soft);
+  border-block-start: 1px solid color-mix(in srgb, var(--h-exam) 22%, transparent);
+  line-height: 1.6;
 }
-.exam-rel strong {
-  color: var(--warn);
+.exam-rel-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--h-exam);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  margin-block-end: 2px;
+}
+
+/* ---------- sections */
+.blk-section:not(.blk-sub) {
+  margin-block-start: var(--s-7);
+  padding-block-start: 26px;
+}
+/* a ruled line of the page: starts at the edge of the sheet and crosses the margin line */
+.blk-section:not(.blk-sub)::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: calc(-1 * (var(--gutter) + var(--gap))) 0;
+  block-size: 1px;
+  background: var(--rule-strong);
+}
+.blk-section.blk-sub {
+  margin-block-start: var(--s-6);
 }
 .sec-h {
+  position: relative;
   font-family: var(--font-read);
-  font-size: var(--t-2xl);
+  font-size: 1.625rem;
   font-weight: 700;
-  line-height: 1.25;
-  margin-block: var(--s-5) var(--s-1);
-}
-.sec-h-sub {
-  font-size: var(--t-xl);
-  margin-block-start: 0;
-}
-.blk-sub .blk-report {
-  inset-block-start: -8px;
+  line-height: 1.22;
+  text-wrap: balance;
+  margin-block-end: 6px;
 }
 .sec-n {
   position: absolute;
-  inset-inline-start: calc(-1 * (var(--gutter) + 12px));
-  inline-size: var(--gutter);
-  text-align: center;
-  color: var(--accent);
-  font-size: var(--t-xl);
-  line-height: 1.5;
+  inset-block-start: 0.08em;
+  inset-inline-start: calc(-1 * var(--gap) - 13.25px);
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+  /* a ring of paper keeps the badge clear of the margin line it sits on */
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.sec-h-sub {
+  font-family: var(--font-ui);
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  margin-block-end: 4px;
+}
+.blk-section:not(.blk-sub) .blk-report {
+  inset-block-start: 58px;
 }
 .sec-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 0 12px;
   align-items: center;
-  margin-block-end: var(--s-3);
+  margin-block-end: var(--s-2);
+  min-block-size: 28px;
 }
 .sec-meta:empty {
   display: none;
 }
 .origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: var(--t-xs);
-  color: var(--ok);
-  background: var(--ok-soft);
-  border-radius: 4px;
-  padding: 2px 8px;
+  line-height: 1.3;
+  color: var(--ink-3);
 }
+/* an origin outside this year's course is worth a second look */
 .origin-soft {
-  color: var(--warn);
-  background: var(--warn-soft);
+  color: var(--h-exam);
+  background: var(--h-exam-soft);
+  border-radius: 999px;
+  padding: 3px 9px;
 }
-.listen-chip {
+/* chips: the element is a full tap target, the visible pill is its face */
+.listen-chip,
+.rchip {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-ui);
+  font-size: var(--t-xs);
+  line-height: 1.3;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.chip-face {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--t-xs);
-  color: var(--ink-2);
-  border: 1px solid var(--rule-strong);
+  padding: 4px 10px;
   border-radius: 999px;
-  padding: 3px 10px;
-  background: var(--surface);
+  background: var(--sunken);
   white-space: nowrap;
 }
-.req {
+.rchip-text .chip-face {
+  white-space: normal;
+}
+.listen-chip .chip-face {
+  background: none;
+  padding-inline: 0;
   color: var(--ink-3);
 }
-.req.is-req {
-  color: var(--danger);
-  font-weight: 700;
-}
-.listen-topic {
+.listen-chip.is-link,
+.rchip-link {
+  min-block-size: var(--tap);
   font-size: var(--t-sm);
 }
+.listen-chip.is-link .chip-face,
+.rchip-link .chip-face {
+  padding: 5px 12px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-weight: 500;
+}
+.listen-chip.is-link:hover .chip-face,
+.rchip-link:hover .chip-face {
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+}
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: var(--s-3);
+}
+
+/* ---------- recordings of the lesson */
 .md.listen-note {
   font-family: var(--font-ui);
   font-size: var(--t-sm);
@@ -320,16 +509,15 @@
   color: var(--ink-2);
   margin-block-end: var(--s-3);
 }
-/* listen block: one entry per recording */
 .recs {
   display: grid;
-  gap: var(--s-3);
+  gap: var(--s-2);
 }
 .rec {
   border: 1px solid var(--rule);
   border-radius: var(--r-sm);
   background: var(--surface);
-  padding: var(--s-3);
+  padding: 10px var(--s-3) var(--s-3);
 }
 .rec-head {
   display: flex;
@@ -338,60 +526,48 @@
   justify-content: space-between;
   gap: 6px 12px;
   margin-block-end: var(--s-2);
+  padding-block-end: var(--s-2);
+  border-block-end: 1px solid var(--rule);
 }
 .rec-name {
   font-weight: 700;
 }
 .rec-topics {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .rec-topics li {
   display: grid;
-  grid-template-columns: 3em 1fr;
-  gap: 8px;
+  grid-template-columns: 3.4em 1fr;
+  gap: 10px;
   align-items: baseline;
 }
-.rec-topics .req {
-  font-size: var(--t-xs);
-}
-/* references under a section: one chip per recording, one per slide */
-.refs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-block-start: var(--s-3);
-}
-.rchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-ui);
+.req {
+  justify-self: start;
   font-size: var(--t-xs);
   line-height: 1.3;
-  color: var(--ink-2);
-  background: var(--sunken);
-  border-radius: 999px;
-  padding: 3px 10px;
-  white-space: nowrap;
-  text-decoration: none;
+  color: var(--ink-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 1px 6px;
 }
-.rchip-text {
-  white-space: normal;
+.req.is-req {
+  color: var(--paper);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+  font-weight: 700;
 }
-.refs {
-  align-items: center;
-}
-/* a chip that links to the recording is a full-size tap target */
-.rchip-link {
-  min-block-size: var(--tap);
-  padding-inline: 14px;
-  color: var(--primary);
-  background: var(--primary-soft);
+.listen-topic {
   font-size: var(--t-sm);
+  line-height: 1.5;
+}
+.rec-help {
+  margin-block-start: var(--s-2);
+  color: var(--ink-3);
+  font-size: var(--t-xs);
 }
 
-/* markdown body */
+/* ---------- prose */
 .md {
   font-family: var(--font-read);
   font-size: var(--t-read);
@@ -402,9 +578,13 @@
 }
 .md ul,
 .md ol {
-  padding-inline-start: 1.3em;
+  padding-inline-start: 1.35em;
   display: grid;
-  gap: 0.35em;
+  gap: 0.45em;
+}
+.md li > ul,
+.md li > ol {
+  margin-block-start: 0.45em;
 }
 .md ul {
   list-style: disc;
@@ -412,22 +592,71 @@
 .md ol {
   list-style: decimal;
 }
+.md li {
+  padding-inline-start: 0.2em;
+}
 .md li::marker {
   color: var(--accent);
 }
-.md strong {
+.md ol > li::marker {
+  font-family: var(--font-ui);
+  font-size: 0.85em;
   font-weight: 700;
 }
+/* bold is the emphasis of the page (the Hebrew face has no italic) */
+.md strong,
+.mdi strong {
+  font-weight: 700;
+}
+.md em,
+.mdi em {
+  font-style: normal;
+  font-weight: 500;
+}
+/* ==highlight==: a marker pen over the one phrase to remember */
+.md mark,
+.mdi mark {
+  background: var(--hl);
+  color: inherit;
+  padding: 0.06em 0.2em;
+  margin-inline: -0.06em;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* a quotation from a source, with the line that says where it is from */
 .md blockquote {
+  padding-block: 2px;
+  padding-inline-start: var(--s-4);
   border-inline-start: 3px solid var(--rule-strong);
-  padding-inline-start: var(--s-3);
   color: var(--ink-2);
+}
+.md blockquote > * + * {
+  margin-block-start: 0.5em;
+}
+.md blockquote .quote-by {
+  font-family: var(--font-ui);
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--ink-3);
 }
 .md h3,
 .md h4,
 .md h5 {
+  font-family: var(--font-ui);
   font-size: var(--t-lg);
-  line-height: 1.3;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-block-start: 1.4em;
+}
+.md hr {
+  border: 0;
+  border-block-start: 1px solid var(--rule);
+}
+.md a,
+.mdi a {
+  color: var(--primary);
+  text-underline-offset: 3px;
 }
 .md code,
 .mdi code {
@@ -461,13 +690,7 @@
 .md .tbl {
   font-family: var(--font-ui);
 }
-.mdi strong {
-  font-weight: 700;
-}
-.mdi a {
-  color: var(--primary);
-}
-.callout .md,
+.callout .md:not(.example-text),
 .answer .md,
 .feedback .md,
 .guide .md {
@@ -476,57 +699,419 @@
   line-height: 1.6;
 }
 
-/* callouts */
+/* ---------- boxes, form 1: panels for study content */
 .callout {
-  border: 1px solid var(--rule);
-  border-inline-start: 4px solid var(--primary);
+  --hue: var(--primary);
+  --soft: var(--primary-soft);
+  background: var(--soft);
+  border-inline-start: 3px solid var(--hue);
   border-radius: var(--r-sm);
-  background: var(--surface);
-  padding: var(--s-3) var(--s-4);
+  padding: 12px var(--s-4) 14px;
 }
 .callout-h {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-weight: 700;
+  gap: 2px 8px;
+  color: var(--hue);
   font-size: var(--t-sm);
-  color: var(--primary);
+  font-weight: 700;
   margin-block-end: 4px;
 }
-/* discrepancy: two sources disagree */
-.callout-discrepancy {
-  border-inline-start-color: var(--warn);
+.callout-h .icon {
+  flex: none;
 }
-.callout-discrepancy .callout-h {
-  color: var(--warn);
+.callout-t {
+  color: var(--ink);
 }
-/* exam_tip */
-.callout-exam_tip {
-  border-inline-start-color: var(--danger);
+.callout-t::before {
+  content: '';
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 0.9em;
+  background: var(--hue);
+  opacity: 0.5;
+  margin-inline-end: 8px;
+  vertical-align: -0.08em;
 }
-.callout-exam_tip .callout-h {
-  color: var(--danger);
+.callout-foot {
+  margin-block-start: 8px;
 }
-/* fact_check: not verified yet. Reads as a caution: filled, with a full border */
-.callout-fact_check {
-  border: 1.5px solid var(--warn);
-  border-inline-start-width: 4px;
-  background: var(--warn-soft);
+.callout-exam_tip,
+.callout-remember {
+  --hue: var(--h-exam);
+  --soft: var(--h-exam-soft);
 }
-.callout-fact_check .callout-h {
-  color: var(--warn);
+.callout-lecturer_view {
+  --hue: var(--h-lect);
+  --soft: var(--h-lect-soft);
 }
-/* unrecorded: something is missing from the recording */
-.callout-unrecorded {
-  border-style: dashed;
-  border-inline-start-style: solid;
-  border-inline-start-color: var(--ink-3);
+.callout-example {
+  --hue: var(--h-example);
+  --soft: var(--h-example-soft);
 }
-.callout-unrecorded .callout-h {
-  color: var(--ink-2);
+.md.example-text {
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+/* the checklist is a card of its own: framed all round, with ticks */
+.callout-remember {
+  border: 1.5px solid color-mix(in srgb, var(--hue) 45%, transparent);
+  border-radius: var(--r-md);
+}
+.remember {
+  display: grid;
+  gap: 8px;
+  line-height: 1.5;
+}
+.remember li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.remember .icon {
+  color: var(--hue);
+  margin-block-start: 4px;
+  stroke-width: 2.5;
 }
 
-/* data tables -> stacked cards under 600px */
+/* ---------- boxes, form 2: quiet notes about the sources */
+.callout.is-note {
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--hue) 45%, var(--rule));
+  padding: 10px 14px 12px;
+  color: var(--ink-2);
+}
+.callout.is-note .md {
+  font-size: var(--t-sm);
+}
+.callout-discrepancy {
+  --hue: var(--h-clash);
+}
+.callout-fact_check {
+  --hue: var(--h-check);
+  border-style: dashed;
+}
+.callout-unrecorded {
+  --hue: var(--h-gap);
+  border-style: dotted;
+  border-width: 1.5px;
+}
+
+/* ---------- key point: not a box. The one sentence of the section, set large beside an accent bar */
+.keypoint {
+  border-inline-start: 5px solid var(--accent);
+  padding-block: 2px 4px;
+  padding-inline-start: var(--s-4);
+}
+.keypoint-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  margin-block-end: 2px;
+}
+.md.keypoint-text {
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ---------- definition: a dictionary entry */
+.defbox {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-block-start: 3px solid var(--ink);
+  border-end-start-radius: var(--r-sm);
+  border-end-end-radius: var(--r-sm);
+  padding: 10px var(--s-4) 14px;
+}
+.defbox-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.defbox-term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  font-family: var(--font-read);
+  font-size: 1.4375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-block: 2px 4px;
+}
+.defbox-term dfn {
+  font-style: normal;
+}
+.md.defbox-text {
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+.defbox-by {
+  margin-block-start: 8px;
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+}
+.alias {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+
+/* ---------- comparison cards */
+.compare-cap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-block-end: var(--s-2);
+}
+.compare-cap .icon {
+  flex: none;
+  color: var(--accent);
+  margin-block-start: 2px;
+}
+.compare-grid {
+  display: grid;
+  gap: var(--s-2);
+}
+.compare-card {
+  min-inline-size: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-block-start: 3px solid var(--accent);
+  border-radius: var(--r-sm);
+  padding: 10px 14px 14px;
+}
+.compare-t {
+  font-family: var(--font-read);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-block-end: 8px;
+}
+.compare-pts {
+  display: grid;
+  gap: 10px;
+  line-height: 1.5;
+}
+.compare-pts li {
+  display: grid;
+  gap: 1px;
+  align-content: start;
+}
+.compare-axis {
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+}
+.compare:not(.has-axis) .compare-pts li {
+  position: relative;
+  padding-inline-start: 16px;
+}
+.compare:not(.has-axis) .compare-pts li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: 0.62em;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (min-width: 600px) {
+  .compare-grid {
+    grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  }
+  @supports (grid-template-rows: subgrid) {
+    /* the same criterion sits on the same line in every card */
+    .compare.has-axis .compare-card {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span calc(var(--rows, 1) + 1);
+      row-gap: 10px;
+    }
+    .compare.has-axis .compare-t {
+      margin-block-end: 0;
+    }
+    .compare.has-axis .compare-pts {
+      display: contents;
+    }
+  }
+}
+
+/* ---------- figures (ui/figures.tsx). Drawn at their real width, so the type keeps its size */
+.fig {
+  margin: 0;
+}
+.fig-canvas {
+  inline-size: 100%;
+}
+.fig-svg {
+  display: block;
+  max-inline-size: 100%;
+  overflow: visible;
+}
+.fig-cap {
+  margin-block-start: 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--accent);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+.fig-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s-4);
+  margin-block-start: 6px;
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+}
+.fig-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ft {
+  font-family: var(--font-ui);
+  fill: var(--ink);
+}
+.ft-b {
+  font-weight: 700;
+}
+.ft-soft {
+  fill: var(--ink-2);
+}
+.ft-faint {
+  fill: var(--ink-3);
+}
+.ft-accent {
+  fill: var(--accent);
+}
+.ft-on {
+  fill: var(--paper);
+}
+/* a rim of paper keeps a label readable where it crosses a line */
+.ft-halo {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.fg-band {
+  fill: color-mix(in srgb, var(--accent) var(--t, 12%), var(--surface));
+  stroke: color-mix(in srgb, var(--accent) 45%, var(--rule));
+}
+.fg-badge {
+  fill: var(--accent);
+}
+.fg-box {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+}
+.fg-arrow {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.fg-arrow.is-dashed {
+  stroke-dasharray: 5 4;
+}
+.fg-arrowhead {
+  fill: var(--ink-3);
+}
+.fg-head {
+  fill: var(--sunken);
+  stroke: var(--rule-strong);
+}
+.fg-cell {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+}
+.fg-cell.is-on {
+  fill: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.fg-cell-on {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.fg-mark {
+  fill: var(--accent);
+}
+.fg-frame {
+  fill: none;
+  stroke: var(--ink-3);
+}
+.fg-leader {
+  stroke: var(--rule-strong);
+}
+.fg-dot {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.fg-rail {
+  stroke: var(--rule-strong);
+  stroke-width: 2;
+}
+.fg-ring {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.fg-bar {
+  fill: var(--accent);
+}
+.fg-axis {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+.fg-grid {
+  stroke: var(--rule);
+}
+.fg-guide {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-dasharray: 3 3;
+}
+/* lines of a chart differ in dash pattern as well as in colour */
+.fg-s {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fg-s0 {
+  stroke: var(--accent);
+}
+.fg-s1 {
+  stroke: var(--ink-2);
+  stroke-dasharray: 7 6;
+}
+.fg-s2 {
+  stroke: var(--h-example);
+  stroke-dasharray: 1 6;
+}
+.fg-pt {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+/* ---------- tables: a book table (rule above, rule below, hairlines between rows) */
 .tbl-wrap {
   overflow-x: auto;
 }
@@ -534,31 +1119,45 @@
   inline-size: 100%;
   border-collapse: collapse;
   font-size: var(--t-sm);
-  background: var(--surface);
+  line-height: 1.5;
 }
 .tbl caption {
   caption-side: top;
   text-align: start;
   font-weight: 700;
   font-size: var(--t-md);
+  line-height: 1.4;
   padding-block-end: var(--s-2);
-  background: var(--paper);
 }
 .tbl th,
 .tbl td {
-  border: 1px solid var(--rule);
-  padding: 8px 10px;
+  padding: 10px 12px;
   text-align: start;
   vertical-align: top;
+  border-block-end: 1px solid var(--rule);
 }
 .tbl thead th {
-  background: var(--sunken);
+  border-block-start: 2px solid var(--ink);
+  border-block-end: 1px solid var(--ink-3);
+  color: var(--ink-2);
+  font-size: var(--t-xs);
   font-weight: 700;
+  vertical-align: bottom;
 }
 .tbl tbody th {
   font-weight: 700;
 }
+.tbl tbody tr:last-child > * {
+  border-block-end: 1.5px solid var(--ink);
+}
+@media (min-width: 600px) {
+  .tbl th:first-child,
+  .tbl td:first-child {
+    padding-inline-start: 2px;
+  }
+}
 @media (max-width: 599px) {
+  /* one card per row; the first cell is the card's heading, every other cell carries its column title */
   .tbl,
   .tbl tbody,
   .tbl tr,
@@ -566,9 +1165,6 @@
   .tbl td,
   .tbl caption {
     display: block;
-  }
-  .tbl {
-    background: none;
   }
   .tbl thead {
     position: absolute;
@@ -579,61 +1175,106 @@
   }
   .tbl tr {
     border: 1px solid var(--rule);
+    border-inline-start: 3px solid var(--accent);
     border-radius: var(--r-sm);
     background: var(--surface);
     margin-block-end: var(--s-2);
+    padding-block: 4px 6px;
     overflow: hidden;
   }
+  .tbl tr:last-child {
+    margin-block-end: 0;
+  }
   .tbl th,
-  .tbl td {
+  .tbl td,
+  .tbl tbody tr:last-child > * {
     border: 0;
-    padding: 6px 12px;
+    padding: 5px 12px;
   }
   .tbl tbody th {
-    background: var(--sunken);
-    padding-block: 8px;
+    font-size: var(--t-md);
+    padding-block: 6px 4px;
   }
   .tbl td::before {
     content: attr(data-label);
     display: block;
     color: var(--ink-3);
     font-size: var(--t-xs);
+    line-height: 1.4;
   }
   .tbl td:empty {
     display: none;
   }
 }
 
-/* concepts, thinker card */
+/* ---------- glossary */
 .concepts {
   display: grid;
-  border-block-start: 1px solid var(--rule);
+  border-block-start: 2px solid var(--ink);
 }
 .concepts > div {
-  padding-block: var(--s-3);
+  padding-block: 10px 12px;
   border-block-end: 1px solid var(--rule);
 }
+.concepts > div:last-child {
+  border-block-end: 1.5px solid var(--ink);
+}
 .concepts dt {
-  font-weight: 700;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: 0 10px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
-.alias {
-  font-weight: 400;
-  color: var(--ink-3);
-  font-size: var(--t-sm);
+.concepts dd {
+  font-family: var(--font-read);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--ink);
 }
 .concept-by {
   display: block;
+  font-family: var(--font-ui);
   color: var(--ink-3);
   font-size: var(--t-xs);
   margin-block-start: 2px;
 }
+.concepts-more {
+  inline-size: 100%;
+  margin-block-start: var(--s-2);
+}
+.concepts-more .icon.is-up {
+  transform: rotate(180deg);
+}
+@media (max-width: 899px) {
+  .concepts.is-folded .concept-extra {
+    display: none;
+  }
+  .concepts.is-folded > div:nth-child(6) {
+    border-block-end: 1px dashed var(--rule-strong);
+  }
+}
+@media (min-width: 900px) {
+  /* a dictionary column: the term on the start side, what it means beside it */
+  .concepts > div {
+    display: grid;
+    grid-template-columns: 11.5em minmax(0, 1fr);
+    column-gap: var(--s-4);
+  }
+  .concepts dt {
+    display: grid;
+    gap: 0;
+    align-content: start;
+  }
+  .concepts-more {
+    display: none;
+  }
+}
 .thinker {
   border: 1px solid var(--rule);
-  border-block-start: 4px solid var(--accent);
+  border-block-start: 3px solid var(--accent);
   border-radius: var(--r-sm);
   background: var(--surface);
   padding: var(--s-4);
@@ -656,41 +1297,108 @@
   padding-block-start: 2px;
 }
 
-/* questions inside the reader */
+/* ---------- questions: cards in the interface face, clearly not part of the explanation */
 .q {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--r-md);
   background: var(--surface);
-  padding: var(--s-4);
-  display: grid;
-  gap: var(--s-2);
+  overflow: hidden;
+}
+.q > * {
+  margin-inline: var(--s-4);
+}
+.q > .q-top {
+  margin: 0;
+  padding: 8px var(--s-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  background: var(--sunken);
+  border-block-end: 1px solid var(--rule);
+}
+.q .q-kicker {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.q .q-kicker .icon {
+  flex: none;
+  margin-block-start: 1px;
+}
+/* gold is the exam: a question that was really asked */
+.q-exam > .q-top {
+  background: var(--h-exam-soft);
+  border-block-end-color: color-mix(in srgb, var(--h-exam) 22%, transparent);
+}
+.q-exam .q-kicker {
+  color: var(--h-exam);
 }
 .q .q-stem {
   font-weight: 500;
   font-size: var(--t-lg);
   line-height: 1.45;
+  margin-block: 14px 10px;
 }
 .q-limit {
   color: var(--ink-3);
   font-size: var(--t-sm);
+  margin-block-end: 10px;
 }
 .opts {
   display: grid;
-  gap: 4px;
+  gap: 8px;
+  margin-block-end: 12px;
+  line-height: 1.5;
 }
 .opts li {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
 }
 .opt-l {
-  color: var(--ink-3);
-  flex: none;
-  inline-size: 1.4em;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  line-height: 1;
+  margin-block-start: -1px;
+}
+/* what is known about the answer: said plainly, not shouted */
+.q .badges {
+  margin: 0;
+  gap: 6px;
+}
+.q .badge,
+.qcard .badge {
+  background: none;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  padding: 2px 8px;
+}
+.q .badge-danger,
+.qcard .badge-danger {
+  border-color: color-mix(in srgb, var(--h-clash) 55%, transparent);
+  color: var(--h-clash);
+}
+.q-exam .badge-warn {
+  border-color: color-mix(in srgb, var(--h-exam) 45%, transparent);
+  color: var(--h-exam);
 }
 .answer {
   border-block-start: 1px solid var(--rule);
-  margin-block-start: var(--s-1);
 }
 .answer > summary {
   min-block-size: var(--tap);
@@ -717,38 +1425,60 @@
   transform: rotate(-135deg);
 }
 .answer > :not(summary) {
-  margin-block-end: var(--s-2);
+  margin-block-end: var(--s-3);
 }
+/* states: decided and right is green with a tick; undecided is slate with a question mark */
 .answer-main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--ok-soft);
+  color: var(--ink);
   font-weight: 500;
+  line-height: 1.5;
+}
+.answer-main .icon {
+  color: var(--ok);
+  margin-block-start: 3px;
+  stroke-width: 2.5;
 }
 .open-key {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   gap: 8px;
-  align-items: flex-start;
-  font-weight: 700;
-  color: var(--warn);
-  background: var(--warn-soft);
-  border-radius: var(--r-sm);
+  align-items: start;
   padding: 10px 12px;
+  border: 1px dashed var(--h-gap);
+  border-radius: var(--r-sm);
+  background: var(--h-gap-soft);
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.5;
 }
 .open-key .icon {
-  flex: none;
-  margin-block-start: 2px;
-}
-.q .badges {
-  margin-block-end: 0;
+  color: var(--h-gap);
+  margin-block-start: 3px;
 }
 .answer-h {
   font-weight: 700;
   font-size: var(--t-sm);
   margin-block-start: var(--s-2);
 }
+.answer > .answer-h {
+  margin-block-end: 4px;
+}
 .must {
   list-style: disc;
   padding-inline-start: 1.2em;
   display: grid;
-  gap: 2px;
+  gap: 4px;
+  line-height: 1.5;
+}
+.must li::marker {
+  color: var(--ok);
 }
 .quick {
   border-block-end: 1px solid var(--rule);
@@ -763,8 +1493,9 @@
   color: var(--primary);
 }
 .quick .answer-main {
-  padding-inline-start: 23px;
-  color: var(--ink-2);
+  display: block;
+  margin-inline-start: 23px;
+  color: var(--ink);
   font-weight: 400;
 }
 .guide {
@@ -792,24 +1523,100 @@
 .blk-sources .fold {
   margin-block: 0;
 }
+
+/* ---------- the end of the lesson: what was covered, where am I, what next */
 .lesson-end {
   display: grid;
+  gap: var(--s-5);
+  margin-block-start: var(--s-5);
+  padding-block-start: var(--s-5);
+  border-block-start: 2px solid var(--ink);
+}
+.end-h {
+  font-family: var(--font-read);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.end-part {
+  display: grid;
   gap: var(--s-2);
-  padding-block-start: var(--s-2);
-  border-block-start: 1px solid var(--rule);
+}
+.end-label {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.recap {
+  display: grid;
+  gap: 4px 20px;
+  line-height: 1.45;
+}
+.recap li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr;
+  gap: 4px;
+  align-items: baseline;
+  break-inside: avoid;
+}
+.recap-n {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+.end-hint {
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+.end-next {
+  display: grid;
+  gap: var(--s-2);
+}
+/* the status control is on the page here, so the bar that floats over the page steps aside */
+.lesson-end-seen .foot {
+  visibility: hidden;
+}
+@media (min-width: 600px) {
+  .recap {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (min-width: 900px) {
   .lesson {
-    --gutter: 48px;
+    --gutter: 54px;
+    --gap: 24px;
+  }
+  .lesson-title {
+    font-size: var(--t-3xl);
+  }
+  .unit-badge {
+    inline-size: 52px;
+    block-size: 52px;
+    font-size: 1.875rem;
+  }
+  .glance li {
+    padding-inline: 14px 10px;
+  }
+  .sec-h {
+    font-size: 1.875rem;
+  }
+  .sec-h-sub {
+    font-size: 1.25rem;
+  }
+  .sec-n {
+    inline-size: 32px;
+    block-size: 32px;
+    inset-inline-start: calc(-1 * var(--gap) - 15.25px);
+    font-size: 0.9375rem;
+  }
+  .blk-section:not(.blk-sub) .blk-report {
+    inset-block-start: 26px;
   }
   .toc-bar {
     inline-size: 100%;
     margin-inline: 0;
     padding-inline: var(--s-2);
-  }
-  .blk-report {
-    inset-inline-start: calc(-1 * (var(--gutter) + 12px) + 2px);
   }
 }
 @media (min-width: 1240px) {
@@ -832,10 +1639,13 @@
     grid-row: 1 / span 12;
     position: sticky;
     inset-block-start: calc(var(--top-h) + var(--s-5));
+    max-block-size: calc(100vh - var(--top-h) - var(--s-7));
+    overflow-y: auto;
     font-size: var(--t-sm);
   }
   .toc-h {
     color: var(--ink-3);
+    font-weight: 700;
     margin-block-end: var(--s-2);
   }
   .toc-side ol {
@@ -848,6 +1658,7 @@
     text-decoration: none;
     margin-inline-start: -1.5px;
     border-inline-start: 1.5px solid transparent;
+    line-height: 1.4;
   }
   .toc-side a.is-on {
     color: var(--accent);
@@ -861,5 +1672,22 @@
     padding-block: 4px;
     padding-inline-start: calc(var(--s-3) + 12px);
     font-size: var(--t-xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer > summary::before {
+    transition: none;
+  }
+}
+@media print {
+  .blk-report,
+  .toc-bar,
+  .toc-side,
+  .concepts-more {
+    display: none !important;
+  }
+  .concepts.is-folded .concept-extra {
+    display: block;
   }
 }

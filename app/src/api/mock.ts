@@ -176,6 +176,10 @@ export const mockApi: Api = {
     await net();
     return clone(db.materials.find((m) => m.id === id) || null);
   },
+  async listRecordings(courseSlug) {
+    await net();
+    return clone(fx.recordings.filter((r) => r.course_slug === courseSlug)).sort((a, b) => String(a.rec_date || '9').localeCompare(String(b.rec_date || '9')));
+  },
   async listExamEvents() {
     await net();
     return clone(fx.examEvents);

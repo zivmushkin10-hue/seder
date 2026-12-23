@@ -1,24 +1,31 @@
-import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import { CALLOUT_LABEL, ERROR_TEXT, LESSON_STATUS_HELP, LESSON_STATUS_LABEL, LESSON_STATUS_ORDER, ORIGIN_LABEL, ORIGIN_SOFT } from '../copy';
+import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, LESSON_STATUS_HELP, LESSON_STATUS_LABEL, LESSON_STATUS_ORDER, ORIGIN_LABEL, RECORDINGS_HELP } from '../copy';
 import { fmtDate } from '../lib/dates';
+import { figureHasData } from '../lib/figures';
 import { useLoad } from '../lib/hooks';
-import { groupByRec, groupRefs, recLabel } from '../lib/labels';
+import { groupByRec, groupRefs, recLabel, recUrl } from '../lib/labels';
+import { estimateMinutes } from '../lib/lessonStats';
 import { loadLesson, saveLesson } from '../lib/offline';
 import { answerIndex, isUndecided, openAnswer, questionsOfLesson } from '../lib/questions';
 import { loc } from '../lib/router';
 import { courseBySlug, lessonIndex, online, positions, savePosition, unitById, unitsByCourse } from '../state';
-import { ApiError, type Block, type CalloutKind, type Lesson as LessonT, type Origin, type SectionBlock } from '../types';
+import { ApiError, type Block, type Lesson as LessonT, type ListenBlock, type Recording, type SectionBlock } from '../types';
 import { Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
+import { Callout, Compare, Concepts, Definition, Example, KeyPoint, OriginBadge, Remember } from '../ui/blocks';
 import { ExamBadges, ExamKicker, OpenKeyNote } from '../ui/exam';
-import { Icon, type IconName } from '../ui/icons';
+import { FigureView } from '../ui/figures';
+import { Icon } from '../ui/icons';
 import { Md, MdInline } from '../ui/Md';
 import { ReportSheet, takeSelection, type ReportTarget } from '../ui/ReportSheet';
 import { Page } from '../ui/Shell';
 import { Sheet } from '../ui/Sheet';
 import { StatusPicker } from '../ui/StatusPicker';
 import { MaterialRow } from './Course';
+
+/** The course's recordings (table `recordings`), for turning a recording id of the lesson into a link. */
+const Recordings = createContext<Recording[]>([]);
 
 /** Network first; falls back to the copy saved in this device when offline or failing. */
 async function fetchLesson(unitId: string): Promise<{ lesson: LessonT | null; saved: boolean }> {
@@ -59,6 +66,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   const { data, error, loading, reload } = useLoad(() => fetchLesson(unitId), [unitId]);
   const changelog = useLoad(() => api.listChangelog(unitId).catch(() => []), [unitId]);
   const mats = useLoad(() => api.listMaterials(slug).then((m) => m.filter((x) => x.unit_id === unitId)).catch(() => []), [slug, unitId]);
+  const recordings = useLoad(() => api.listRecordings(slug).catch(() => [] as Recording[]), [slug]);
   const [report, setReport] = useState<ReportTarget | null>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
@@ -79,6 +87,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     return out;
   }, [lesson]);
   const qCount = useMemo(() => (lesson ? questionsOfLesson(lesson).length : 0), [lesson]);
+  const minutes = useMemo(() => (lesson ? Number(lesson.meta?.est_minutes) || estimateMinutes(lesson.blocks) : 0), [lesson]);
   const siblings = unitsByCourse.value[slug] || [];
   const idx = siblings.findIndex((u) => u.id === unitId);
   const nextUnit = idx >= 0 ? siblings[idx + 1] : null;
@@ -129,6 +138,19 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     };
   }, [lesson]);
 
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = endRef.current;
+    const root = document.documentElement;
+    if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(([e]) => root.classList.toggle('lesson-end-seen', e.isIntersecting), { rootMargin: '0px 0px -120px 0px' });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      root.classList.remove('lesson-end-seen');
+    };
+  }, [lesson]);
+
   const openReport = (b: Block | null, label: string) =>
     lesson && setReport({ unitId, blockId: b?.id || null, lessonVersion: lesson.version, selectedText: takeSelection(b?.id || null), label });
 
@@ -174,41 +196,82 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       {lesson && (
         <article class="lesson">
           <header class="lesson-head">
-            <p class="lesson-course">
-              <Link to={back}>{course?.title}</Link>
+            <div class="lesson-kicker">
               {unit && (
-                <>
-                  {' '}
-                  · יחידה <L>{unit.n}</L>
-                </>
+                <span class="unit-badge" aria-hidden="true">
+                  <L>{unit.n}</L>
+                </span>
               )}
-            </p>
+              <p class="lesson-course">
+                <Link to={back}>{course?.title}</Link>
+                {unit && (
+                  <span>
+                    יחידה <L>{unit.n}</L>
+                    {siblings.length > 1 && (
+                      <>
+                        {' '}
+                        מתוך <L>{siblings.length}</L>
+                      </>
+                    )}
+                  </span>
+                )}
+              </p>
+            </div>
             <h2 class="lesson-title">{title}</h2>
             {lesson.meta?.subtitle && (
               <p class="lesson-sub">
                 <T>{String(lesson.meta.subtitle)}</T>
               </p>
             )}
-            <ol class="ladder" aria-label="מצב הבדיקה של השיעור">
-              {LESSON_STATUS_ORDER.map((s, i) => {
-                const cur = LESSON_STATUS_ORDER.indexOf(lesson.status);
-                return (
-                  <li class={i < cur ? 'is-done' : i === cur ? 'is-cur' : ''} aria-current={i === cur ? 'step' : undefined}>
-                    <span class="ladder-dot" aria-hidden="true" />
-                    {LESSON_STATUS_LABEL[s]}
-                  </li>
-                );
-              })}
-            </ol>
-            <p class="lesson-meta">
-              {LESSON_STATUS_HELP[lesson.status]} גרסה <L>{lesson.version}</L>, עודכן <L>{fmtDate(lesson.updated_at)}</L>
-              {lesson.meta?.est_minutes ? (
-                <>
-                  , כ-<L>{Number(lesson.meta.est_minutes)}</L> דקות קריאה
-                </>
-              ) : null}
-              .
-            </p>
+            <ul class="glance" aria-label="השיעור במבט אחד">
+              <li>
+                <Icon name="clock" size={18} />
+                <span>
+                  <strong>
+                    כ-<L>{minutes}</L> דקות
+                  </strong>
+                  <small>קריאה</small>
+                </span>
+              </li>
+              <li>
+                <Icon name="practice" size={18} />
+                <span>
+                  <strong>
+                    <L>{qCount}</L> שאלות
+                  </strong>
+                  <small>לתרגול</small>
+                </span>
+              </li>
+              <li>
+                <Icon name="refresh" size={18} />
+                <span>
+                  <strong>
+                    <L>{fmtDate(lesson.updated_at)}</L>
+                  </strong>
+                  <small>
+                    עדכון אחרון, גרסה <L>{lesson.version}</L>
+                  </small>
+                </span>
+              </li>
+            </ul>
+            <div class="lesson-status">
+              <div class="ladder-track" aria-hidden="true">
+                {LESSON_STATUS_ORDER.map((_, i) => (
+                  <span class={i <= LESSON_STATUS_ORDER.indexOf(lesson.status) ? 'is-on' : ''} />
+                ))}
+              </div>
+              <ol class="ladder" aria-label="מצב הבדיקה של השיעור">
+                {LESSON_STATUS_ORDER.map((st, i) => {
+                  const cur = LESSON_STATUS_ORDER.indexOf(lesson.status);
+                  return (
+                    <li class={i < cur ? 'is-done' : i === cur ? 'is-cur' : ''} aria-current={i === cur ? 'step' : undefined}>
+                      {LESSON_STATUS_LABEL[st]}
+                    </li>
+                  );
+                })}
+              </ol>
+              <p class="lesson-meta">{LESSON_STATUS_HELP[lesson.status]}</p>
+            </div>
             {data?.saved && (
               <p class="note">
                 <Icon name="offline" size={18} /> מוצג העותק שנשמר במכשיר. ייתכן שיש גרסה חדשה יותר.
@@ -325,18 +388,73 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             </>
           )}
 
-          <div class="lesson-body">
-            {blocks.map((b) => (
-              <BlockView b={b} key={b.id} onReport={() => openReport(b, blockLabel(b))} />
-            ))}
-          </div>
+          <Recordings.Provider value={recordings.data || []}>
+            <div class="lesson-body">
+              {blocks.map((b) => (
+                <BlockView b={b} key={b.id} onReport={() => openReport(b, blockLabel(b))} />
+              ))}
+            </div>
+          </Recordings.Provider>
 
           <footer class="lesson-end">
+            <h3 class="end-h">סוף השיעור</h3>
+            {toc.length > 0 && (
+              <section class="end-part" aria-labelledby="end-recap-h">
+                <h4 class="end-label" id="end-recap-h">
+                  מה היה בשיעור
+                </h4>
+                <ol class="recap">
+                  {toc.map((t) => (
+                    <li>
+                      <span class="recap-n">{t.n != null && <L>{t.n}</L>}</span>
+                      <span>{t.title}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p class="end-hint">אם על כל שורה אפשר להגיד משפט בלי להציץ בשיעור, היחידה נלמדה.</p>
+              </section>
+            )}
+            {unit && (
+              <section class="end-part" aria-labelledby="end-status-h" ref={endRef}>
+                <h4 class="end-label" id="end-status-h">
+                  איפה אני עם היחידה הזאת
+                </h4>
+                <StatusPicker unitId={unitId} />
+              </section>
+            )}
+            <div class="end-next">
+              {qCount > 0 && (
+                <Link to={`/c/${slug}/u/${unitId}/practice`} class="cta">
+                  <Icon name="practice" />
+                  <span>
+                    <strong>לתרגל את היחידה</strong>
+                    <small>{qCount} שאלות, שאלה אחת בכל מסך</small>
+                  </span>
+                  <Icon name="forward" />
+                </Link>
+              )}
+              {nextUnit && lessonIndex.value[nextUnit.id] ? (
+                <Link to={`/c/${slug}/u/${nextUnit.id}`} class="cta cta-quiet">
+                  <Icon name="book" />
+                  <span>
+                    <strong>היחידה הבאה</strong>
+                    <small>
+                      {nextUnit.n}. {nextUnit.title}
+                    </small>
+                  </span>
+                  <Icon name="forward" />
+                </Link>
+              ) : (
+                <Link to={back} class="more">
+                  חזרה לרשימת היחידות
+                </Link>
+              )}
+            </div>
             {(mats.data?.length || 0) > 0 && (
-              <section aria-labelledby="lm-h">
-                <h3 class="h-sec" id="lm-h">
+              <section class="end-part" aria-labelledby="lm-h">
+                <h4 class="end-label" id="lm-h">
                   חומרי היחידה
-                </h3>
+                </h4>
                 <ul class="ruled files">
                   {mats.data!.map((m) => (
                     <li>
@@ -345,32 +463,6 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                   ))}
                 </ul>
               </section>
-            )}
-            {qCount > 0 && (
-              <Link to={`/c/${slug}/u/${unitId}/practice`} class="cta">
-                <Icon name="practice" />
-                <span>
-                  <strong>לתרגל את היחידה</strong>
-                  <small>{qCount} שאלות, שאלה אחת בכל מסך</small>
-                </span>
-                <Icon name="forward" />
-              </Link>
-            )}
-            {nextUnit && lessonIndex.value[nextUnit.id] ? (
-              <Link to={`/c/${slug}/u/${nextUnit.id}`} class="cta cta-quiet">
-                <Icon name="book" />
-                <span>
-                  <strong>היחידה הבאה</strong>
-                  <small>
-                    {nextUnit.n}. {nextUnit.title}
-                  </small>
-                </span>
-                <Icon name="forward" />
-              </Link>
-            ) : (
-              <Link to={back} class="more">
-                חזרה לרשימת היחידות
-              </Link>
             )}
           </footer>
         </article>
@@ -394,6 +486,18 @@ function blockLabel(b: Block): string {
       return 'הקלטות לשיעור';
     case 'callout':
       return CALLOUT_LABEL[b.kind] || 'הערה';
+    case 'key_point':
+      return BOX_LABEL.key_point;
+    case 'definition':
+      return `${BOX_LABEL.definition}: ${b.term}`;
+    case 'example':
+      return b.title || BOX_LABEL.example;
+    case 'remember':
+      return BOX_LABEL.remember;
+    case 'compare':
+      return b.caption || 'השוואה';
+    case 'figure':
+      return b.caption || 'תרשים';
     case 'table':
       return b.caption || 'טבלה';
     case 'concepts':
@@ -417,43 +521,60 @@ function blockLabel(b: Block): string {
   }
 }
 
-function OriginBadge({ origin }: { origin?: Origin | null }) {
-  if (!origin || !ORIGIN_LABEL[origin]) return null;
-  return <span class={'origin' + (ORIGIN_SOFT.includes(origin) ? ' origin-soft' : '')}>{ORIGIN_LABEL[origin]}</span>;
-}
+/** A link that leaves the site for a recording. */
+const recLinkProps = (url: string, label: string) => ({ href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${label}, לצפייה בהקלטה (נפתח בלשונית חדשה)` });
 
-/** Which recording a section comes from. The date only: students are not sent to a minute. */
-function FromRec({ rec }: { rec?: string | null }) {
+/**
+ * Which recording a section comes from. The date only: students are not sent to a minute.
+ * It is a link when the lesson gives one for this recording, or when the course's recordings have that day.
+ */
+function FromRec({ rec, own }: { rec?: string | null; own?: string | null }) {
+  const list = useContext(Recordings);
   const label = recLabel(rec);
   if (!label) return null;
-  return (
-    <span class="listen-chip">
+  const url = recUrl(list, rec, own);
+  const inner = (
+    <span class="chip-face">
       <Icon name="headphones" size={16} />
       <span>מתוך {label}</span>
+      {url && <Icon name="external" size={14} />}
     </span>
+  );
+  return url ? (
+    <a class="listen-chip is-link" {...recLinkProps(url, label)}>
+      {inner}
+    </a>
+  ) : (
+    <span class="listen-chip">{inner}</span>
   );
 }
 
-/** References as small chips: one per recording (a link when it has a url), slides as "שקף N". */
-function Refs({ refs }: { refs?: unknown }) {
+/**
+ * References as small chips: one per recording (a link when it resolves to one), slides as "שקף N".
+ * `skipRec`: the recording that the section already names under its heading is not repeated here.
+ */
+function Refs({ refs, skipRec }: { refs?: unknown; skipRec?: string | null }) {
+  const list = useContext(Recordings);
   const g = groupRefs(refs);
-  if (!g.recs.length && !g.slides.length && !g.texts.length) return null;
+  const recs = g.recs.filter((r) => !skipRec || r.rec !== skipRec);
+  if (!recs.length && !g.slides.length && !g.texts.length) return null;
   return (
     <ul class="refs" aria-label="הפניות למקורות">
-      {g.recs.map((r) => {
+      {recs.map((r) => {
         const label = recLabel(r.rec) || 'הקלטה';
+        const url = recUrl(list, r.rec, r.url);
         const inner = (
-          <>
+          <span class="chip-face">
             <Icon name="headphones" size={14} />
             <span>{label}</span>
-          </>
+            {url && <Icon name="external" size={14} />}
+          </span>
         );
         return (
           <li>
-            {r.url ? (
-              <a class="rchip rchip-link" href={r.url} target="_blank" rel="noopener noreferrer" aria-label={`${label}, לצפייה בהקלטה (נפתח בלשונית חדשה)`}>
+            {url ? (
+              <a class="rchip rchip-link" {...recLinkProps(url, label)}>
                 {inner}
-                <Icon name="external" size={14} />
               </a>
             ) : (
               <span class="rchip">{inner}</span>
@@ -464,19 +585,69 @@ function Refs({ refs }: { refs?: unknown }) {
       {g.slides.map((n) => (
         <li>
           <span class="rchip">
-            <Icon name="slides" size={14} />
-            <span>שקף {n}</span>
+            <span class="chip-face">
+              <Icon name="slides" size={14} />
+              <span>שקף {n}</span>
+            </span>
           </span>
         </li>
       ))}
       {g.texts.map((t) => (
         <li>
           <span class="rchip rchip-text">
-            <T>{t}</T>
+            <span class="chip-face">
+              <T>{t}</T>
+            </span>
           </span>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The recordings of the lesson: one entry per recording, with its date, a link, and what to listen for. */
+function Listen({ b }: { b: ListenBlock }) {
+  const list = useContext(Recordings);
+  const groups = groupByRec(b.rows);
+  const links = groups.map((g) => recUrl(list, g.rec, g.url));
+  return (
+    <>
+      <h3 class="blk-h">
+        <Icon name="headphones" size={18} /> הקלטות לשיעור הזה
+      </h3>
+      {b.note && <Md src={b.note} class="listen-note" />}
+      <ul class="recs">
+        {groups.map((g, i) => {
+          const label = recLabel(g.rec);
+          const url = links[i];
+          return (
+            <li class="rec">
+              {(label || url) && (
+                <p class="rec-head">
+                  <span class="rec-name">{label || 'הקלטה'}</span>
+                  {url && (
+                    <a class="btn btn-small rec-link" href={url} target="_blank" rel="noopener noreferrer">
+                      לצפייה בהקלטה <Icon name="external" size={16} />
+                    </a>
+                  )}
+                </p>
+              )}
+              <ul class="rec-topics">
+                {g.rows.map((r) => (
+                  <li>
+                    <span class={'req' + (r.required ? ' is-req' : '')}>{r.required ? 'חובה' : 'רשות'}</span>
+                    <span class="listen-topic">
+                      <T>{r.topic}</T>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+      {links.some(Boolean) && <p class="rec-help">{RECORDINGS_HELP}</p>}
+    </>
   );
 }
 
@@ -513,20 +684,29 @@ function DataTable({ caption, cols, rows }: { caption?: string | null; cols: str
   );
 }
 
-const CALLOUT_ICON: Record<CalloutKind, IconName> = { discrepancy: 'swap', lecturer_view: 'megaphone', fact_check: 'alert', exam_tip: 'bulb', unrecorded: 'micOff' };
-
 function Options({ options }: { options: string[] }) {
   return (
     <ol class="opts">
       {options.map((o, i) => (
         <li>
-          <span class="opt-l">{optLetter(i)}.</span>
+          <span class="opt-l">{optLetter(i)}</span>
           <span>
             <T>{o}</T>
           </span>
         </li>
       ))}
     </ol>
+  );
+}
+/** The decided answer of a choice question, shown once the student opens it. */
+function AnswerMain({ letter, text }: { letter: string; text: string }) {
+  return (
+    <p class="answer-main">
+      <Icon name="check" size={18} />
+      <span>
+        התשובה: {letter}. <T>{text}</T>
+      </span>
+    </p>
   );
 }
 function MustInclude({ items }: { items?: string[] | null }) {
@@ -544,8 +724,21 @@ function MustInclude({ items }: { items?: string[] | null }) {
     </>
   );
 }
+function QKicker({ icon, children }: { icon: 'practice' | 'edit'; children: ComponentChildren }) {
+  return (
+    <p class="q-kicker">
+      <Icon name={icon} size={16} />
+      <span>{children}</span>
+    </p>
+  );
+}
 
-function BlockView({ b, onReport }: { b: Block; onReport: () => void }) {
+/** A block whose data cannot be drawn is left out; the rest of the lesson stays readable. */
+function BlockView(props: { b: Block; onReport: () => void }) {
+  const [failed] = useErrorBoundary();
+  return failed ? null : <BlockBody {...props} />;
+}
+function BlockBody({ b, onReport }: { b: Block; onReport: () => void }) {
   const body = renderBlock(b);
   if (!body) return null;
   const sub = b.type === 'section' && isSub(b);
@@ -564,17 +757,22 @@ function renderBlock(b: Block): ComponentChildren {
   switch (b.type) {
     case 'summary':
       return (
-        <>
+        <div class="abstract">
+          <p class="abstract-h">{BOX_LABEL.summary}</p>
           <p class="lead">
-            <T>{b.text}</T>
+            <MdInline src={b.text} />
           </p>
           {b.exam_relevance && (
-            <p class="exam-rel">
-              <strong>למבחן: </strong>
-              <T>{b.exam_relevance}</T>
-            </p>
+            <div class="exam-rel">
+              <p class="exam-rel-h">
+                <Icon name="target" size={18} /> {BOX_LABEL.exam_relevance}
+              </p>
+              <p>
+                <MdInline src={b.exam_relevance} />
+              </p>
+            </div>
           )}
-        </>
+        </div>
       );
     case 'sources':
       return (
@@ -583,50 +781,13 @@ function renderBlock(b: Block): ComponentChildren {
           <DataTable cols={['מקור', 'מה נלקח ממנו', 'סימון בשיעור']} rows={b.rows.map((r) => [r.src, r.gives, r.marked_as || ''])} />
         </details>
       );
-    case 'listen': {
-      // one entry per recording: its date, a link when there is one, and the topics to listen for
-      const groups = groupByRec(b.rows);
-      return (
-        <>
-          <h3 class="blk-h">
-            <Icon name="headphones" size={18} /> הקלטות לשיעור הזה
-          </h3>
-          {b.note && <Md src={b.note} class="listen-note" />}
-          <ul class="recs">
-            {groups.map((g) => {
-              const label = recLabel(g.rec);
-              return (
-                <li class="rec">
-                  {(label || g.url) && (
-                    <p class="rec-head">
-                      <span class="rec-name">{label || 'הקלטה'}</span>
-                      {g.url && (
-                        <a class="btn btn-small rec-link" href={g.url} target="_blank" rel="noopener noreferrer">
-                          לצפייה בהקלטה <Icon name="external" size={16} />
-                        </a>
-                      )}
-                    </p>
-                  )}
-                  <ul class="rec-topics">
-                    {g.rows.map((r) => (
-                      <li>
-                        <span class={'req' + (r.required ? ' is-req' : '')}>{r.required ? 'חובה' : 'רשות'}</span>
-                        <span class="listen-topic">
-                          <T>{r.topic}</T>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      );
-    }
+    case 'listen':
+      return <Listen b={b} />;
     case 'section': {
       const sub = isSub(b);
       const H = sub ? 'h4' : 'h3';
+      // the link written in the lesson for this recording, if any (it wins over the course's list)
+      const own = b.rec ? groupRefs(b.refs).recs.find((r) => r.rec === b.rec)?.url : null;
       return (
         <>
           <H class={'sec-h' + (sub ? ' sec-h-sub' : '')}>
@@ -639,10 +800,10 @@ function renderBlock(b: Block): ComponentChildren {
           </H>
           <p class="sec-meta">
             <OriginBadge origin={b.origin} />
-            <FromRec rec={b.rec} />
+            <FromRec rec={b.rec} own={own} />
           </p>
           <Md src={b.body_md} />
-          <Refs refs={b.refs} />
+          <Refs refs={b.refs} skipRec={b.rec} />
         </>
       );
     }
@@ -659,47 +820,23 @@ function renderBlock(b: Block): ComponentChildren {
         </>
       );
     case 'callout':
-      return (
-        <div class={`callout callout-${b.kind}`}>
-          <p class="callout-h">
-            <Icon name={CALLOUT_ICON[b.kind] || 'info'} size={18} /> {CALLOUT_LABEL[b.kind] || 'הערה'}
-          </p>
-          <Md src={b.text} />
-        </div>
-      );
+      return <Callout b={b} />;
+    case 'key_point':
+      return b.text ? <KeyPoint b={b} /> : null;
+    case 'definition':
+      return b.term && b.text ? <Definition b={b} /> : null;
+    case 'example':
+      return b.text ? <Example b={b} /> : null;
+    case 'remember':
+      return b.items?.length ? <Remember b={b} /> : null;
+    case 'compare':
+      return b.items?.length ? <Compare b={b} /> : null;
+    case 'figure':
+      return figureHasData(b) ? <FigureView fig={b} /> : null;
     case 'table':
       return <DataTable caption={b.caption} cols={b.cols || []} rows={b.rows || []} />;
     case 'concepts':
-      return (
-        <>
-          <h3 class="blk-h">מושגים</h3>
-          <dl class="concepts">
-            {b.rows.map((r) => {
-              const by = r.by || recLabel(r.rec);
-              return (
-                <div>
-                  <dt>
-                    <T>{r.term}</T>
-                    {r.aliases?.map((a) => (
-                      <span class="alias">
-                        <L>{a}</L>
-                      </span>
-                    ))}
-                  </dt>
-                  <dd>
-                    <T>{r.def}</T>
-                    {by && (
-                      <span class="concept-by">
-                        <T>{by}</T>
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-        </>
-      );
+      return <Concepts b={b} />;
     case 'thinker_card':
       return (
         <div class="thinker">
@@ -722,9 +859,11 @@ function renderBlock(b: Block): ComponentChildren {
       const undecided = isUndecided(b);
       const model = openAnswer(b);
       return (
-        <div class="q">
-          <ExamKicker qid={b.qid} alsoIn={b.also_in} />
-          <ExamBadges official={!!b.official_key} confidence={b.confidence} />
+        <div class="q q-exam">
+          <div class="q-top">
+            <ExamKicker qid={b.qid} alsoIn={b.also_in} />
+            <ExamBadges official={!!b.official_key} confidence={b.confidence} />
+          </div>
           <p class="q-stem">
             <T>{b.stem}</T>
           </p>
@@ -739,9 +878,7 @@ function renderBlock(b: Block): ComponentChildren {
             {undecided ? (
               <OpenKeyNote />
             ) : choice ? (
-              <p class="answer-main">
-                התשובה: {optLetter(correct)}. <T>{b.options![correct]}</T>
-              </p>
+              <AnswerMain letter={optLetter(correct)} text={b.options![correct]} />
             ) : (
               <>
                 {model && <Md src={model} class="answer-model" />}
@@ -757,19 +894,17 @@ function renderBlock(b: Block): ComponentChildren {
     case 'mcq': {
       const correct = answerIndex(b.options, b.answer);
       return (
-        <div class="q">
-          <p class="q-kicker">שאלת תרגול{b.tags?.length ? ` · ${b.tags.join(', ')}` : ''}</p>
+        <div class="q q-practice">
+          <div class="q-top">
+            <QKicker icon="practice">שאלת תרגול{b.tags?.length ? ` · ${b.tags.join(', ')}` : ''}</QKicker>
+          </div>
           <p class="q-stem">
             <T>{b.stem}</T>
           </p>
           <Options options={b.options || []} />
           <details class="answer">
             <summary>הצגת התשובה</summary>
-            {correct >= 0 && (
-              <p class="answer-main">
-                התשובה: {optLetter(correct)}. <T>{b.options[correct]}</T>
-              </p>
-            )}
+            {correct >= 0 && <AnswerMain letter={optLetter(correct)} text={b.options[correct]} />}
             {b.explanation && <Md src={b.explanation} />}
           </details>
         </div>
@@ -777,8 +912,10 @@ function renderBlock(b: Block): ComponentChildren {
     }
     case 'written':
       return (
-        <div class="q">
-          <p class="q-kicker">שאלה פתוחה{b.limit ? ` · ${b.limit}` : ''}</p>
+        <div class="q q-written">
+          <div class="q-top">
+            <QKicker icon="edit">שאלה פתוחה{b.limit ? ` · ${b.limit}` : ''}</QKicker>
+          </div>
           <p class="q-stem">
             <T>{b.stem}</T>
           </p>

@@ -36,3 +36,10 @@ export function hereOn(slug: string): Here | null {
 export function hereNow(slugs: string[]): Here | null {
   return slugs.map(hereOn).reduce<Here | null>((best, h) => (h && (!best || h.at > best.at) ? h : best), null);
 }
+
+/** The next stop on the line that has a lesson. */
+export function nextLesson(slug: string, unitId: string): Unit | null {
+  const list = unitsByCourse.value[slug] || [];
+  const i = list.findIndex((u) => u.id === unitId);
+  return (i >= 0 && list.slice(i + 1).find((u) => lessonIndex.value[u.id])) || null;
+}

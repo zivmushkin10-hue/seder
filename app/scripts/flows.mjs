@@ -211,9 +211,10 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   ok('lesson: callout labels', ['שתי גרסאות', 'עמדת המרצה', 'הערה', 'טיפ למבחן', 'שימו לב'].every((l) => r.callouts.includes(l)), r.callouts.join('|'));
   ok('lesson: past-exam ids shown as labels', r.kicker.includes('2026 מועד א, שאלה 7') && r.kicker.includes('2025 מועד ב, שאלה 11'), r.kicker);
   ok('lesson: unofficial + disputed badges', r.badges.includes('תשובה לא רשמית') && r.badges.includes('שנוי במחלוקת'), r.badges);
-  await page.evaluate(() => document.querySelectorAll('#b-pe2 details, #b-pe3 details').forEach((d) => (d.open = true)));
+  await page.evaluate(() => document.querySelectorAll('#b-pe2 .ask-check, #b-pe3 .ask-check').forEach((b) => b.click()));
+  await sleep(300);
   const a = await page.evaluate(() => ({ pe2: document.querySelector('#b-pe2').innerText, pe3: document.querySelector('#b-pe3').innerText, marked: !!document.querySelector('#b-pe3 .is-right') }));
-  ok('lesson: open past-exam question shows model answer and must-include', a.pe2.includes('תשובה לדוגמה: כאשר') && a.pe2.includes('מה חייב להופיע'));
+  ok('lesson: open past-exam question shows model answer and must-include', a.pe2.includes('תשובה לדוגמה: כאשר') && a.pe2.includes('סמנו מה הופיע'));
   ok('lesson: undecided question shows the open-key notice and no answer', a.pe3.includes('שאלה פתוחה: אין מפתח רשמי, התשובה לא הוכרעה') && !a.pe3.includes('התשובה:') && !a.marked);
   ok('no page errors (lesson format)', errors.length === 0, errors.join(';'));
   await ctx.close();

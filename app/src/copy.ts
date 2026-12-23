@@ -2,7 +2,7 @@
 // NOTE: the long texts (first-run notice, upload rules) are placeholders written by the
 // frontend agent; replace them with the approved wording from the project brief.
 import type { GroupId } from './lib/search';
-import type { CalloutKind, ApiErrorCode, MaterialCategory, ProgressStatus, ReportCategory, ReportStatus, SummaryKind, UnitKind, UnitState } from './types';
+import type { CalloutKind, ApiErrorCode, MaterialCategory, PracticeResult, ProgressStatus, ReportCategory, ReportStatus, SummaryKind, UnitKind, UnitState } from './types';
 
 export const STATUS_ORDER: ProgressStatus[] = ['not_started', 'learned', 'practiced', 'ready'];
 export const STATUS_LABEL: Record<ProgressStatus, string> = {
@@ -33,6 +33,14 @@ export const BOX_LABEL = {
   remember: 'לזכור למבחן',
   concepts: 'מושגים',
 } as const;
+
+/** The short self-check between two sections of a lesson. */
+export const CHECK_LABEL = 'בדיקה קצרה';
+export const NEED_LABEL = 'מה צריך לדעת';
+/** The parts after the last section, as the contents list calls them. */
+export const TAIL_LABEL = { remember: BOX_LABEL.remember, concepts: BOX_LABEL.concepts, questions: 'שאלות' } as const;
+/** How the student grades an answer to an open question. */
+export const GRADE_LABEL: Record<PracticeResult, string> = { right: 'ידעתי', partial: 'חלקית', wrong: 'לא ידעתי' };
 
 /** Shown wherever a link leads to a recording. */
 export const RECORDINGS_HELP = 'ההקלטות נפתחות באתר המכללה, וייתכן שתתבקשו להתחבר שם.';

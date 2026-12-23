@@ -37,6 +37,7 @@ import {
   wrapLines,
   ysWithin,
 } from '../src/lib/figures.ts';
+import { lessonTail, secTarget, shortChecks } from '../src/lib/lessonPlan.ts';
 import { estimateMinutes, lessonWords } from '../src/lib/lessonStats.ts';
 
 test('guessCategory: Hebrew folder and file names', () => {
@@ -903,4 +904,29 @@ test('file types come from the extension, and invisible characters do not distur
   assert.equal(mimeFor({ name: 'a.pdf', type: 'application/x-pdf' }), 'application/pdf');
   assert.equal(mimeFor({ name: 'a.docx', type: '' }), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   assert.equal(norm('\u200fקאנט\u200e \u202bתבונה\u202c'), 'קאנט תבונה');
+});
+
+// ---- what is put into a lesson
+const sec = (id, n = null) => ({ id, type: 'section', n, title: id, body_md: '' });
+const ask = (id, at, more = {}) => ({ id, type: 'mcq', qid: id, stem: id, options: ['א', 'ב'], answer: 0, sec: at, ...more });
+const placed = (blocks, unit = 'ir-05') => [...shortChecks(blocks, unit)].map(([after, q]) => `${after}>${q.id}`);
+test('short checks: after the sub-sections, at least two sections apart, none after the last section', () => {
+  const body = [sec('s1', 1), sec('s1a'), sec('s2', 2), sec('s3', 3), { id: 'k3', type: 'key_point', text: 'x' }, sec('s4', 4), sec('s5', 5), sec('s6', 6)];
+  assert.deepEqual(placed([...body, ask('q1', 's1a'), ask('q2', 's2'), ask('q3', 's3'), ask('q3b', 's3'), ask('q5', 's5'), ask('q6', 's6')]), ['s1a>q1', 'k3>q3', 's5>q5']);
+  // a question that is explained in another lesson, that belongs to an exam or has no section is not a check
+  assert.deepEqual(placed([...body, ask('a', 'ir-01.s1'), ask('b', 's2', { exam: 1, exam_n: 1 }), ask('c', null), ask('d', 's4', { answer: null })]), []);
+  assert.deepEqual(placed([...body, { ...ask('p', 's1'), type: 'past_exam', kind: 'mcq' }]), []);
+});
+test('short checks: written questions only where a lesson has no choice questions, and never in revision units', () => {
+  const body = [sec('s1', 1), sec('s2', 2), sec('s3', 3), sec('s4', 4)];
+  const w = { id: 'w1', type: 'written', qid: 'w1', stem: 'w1', model_answer: 'x', sec: 's1' };
+  assert.deepEqual(placed([...body, w]), ['s1>w1']);
+  assert.deepEqual(placed([...body, w, ask('q3', 's3')]), ['s3>q3']);
+  for (const u of ['ir-14', 'ir-15', 'ir-16', 'phil-12', 'phil-13']) assert.deepEqual(placed([...body, w], u), []);
+});
+test('contents: the parts after the last section, and where a question is explained', () => {
+  const t = lessonTail([{ id: 'c0', type: 'concepts', rows: [] }, sec('s1', 1), sec('s1a'), { id: 'r', type: 'remember', items: ['x'] }, { id: 'c', type: 'concepts', rows: [] }, { id: 'i', type: 'text', body_md: '' }, ask('q', 's1'), ask('q2', 's1')]);
+  assert.deepEqual(t.map((x) => [x.id, x.kind]), [['r', 'remember'], ['c', 'concepts'], ['i', 'questions']]);
+  assert.deepEqual(lessonTail([ask('q', null), sec('s1', 1)]), []);
+  assert.deepEqual([secTarget('ir-10.s9b', 'ir-01').unitId, secTarget('b-s1', 'ir-04').unitId], ['ir-10', 'ir-04']);
 });

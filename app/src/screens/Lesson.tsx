@@ -1,21 +1,24 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, RECORDINGS_HELP, STATUS_LABEL } from '../copy';
+import { BOX_LABEL, CALLOUT_LABEL, CHECK_LABEL, ERROR_TEXT, NEED_LABEL, RECORDINGS_HELP, STATUS_LABEL, TAIL_LABEL } from '../copy';
 import { fmtDate } from '../lib/dates';
 import { figureHasData } from '../lib/figures';
+import { nextLesson } from '../lib/here';
 import { useLoad } from '../lib/hooks';
 import { groupByRec, lineName, questionsWord, recLabel, recUrl } from '../lib/labels';
+import { isSub, lessonTail, shortChecks, type CheckBlock } from '../lib/lessonPlan';
 import { estimateMinutes } from '../lib/lessonStats';
 import { fetchLesson } from '../lib/lessons';
-import { answerIndex, isUndecided, mockExams, openAnswer, questionsOfLesson } from '../lib/questions';
+import { mockExams, questionsOfBlock, questionsOfLesson } from '../lib/questions';
 import { loc, navigate } from '../lib/router';
 import { norm } from '../lib/text';
-import { courseBySlug, lessonIndex, online, positions, savePosition, setStatus, statusOf, unitById, unitsByCourse } from '../state';
-import { type Block, type ListenBlock, type Recording, type SectionBlock } from '../types';
+import { courseBySlug, online, positions, practice, savePosition, savePractice, setStatus, statusOf, unitById } from '../state';
+import type { Block, Lesson as LessonData, ListenBlock, McqBlock, PastExamBlock, Recording, SectionBlock, WrittenBlock } from '../types';
+import { Ask, DoneMark, doneLabel, ExplainLink } from '../ui/ask';
 import { Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
 import { Callout, Compare, Concepts, Definition, Example, KeyPoint, isExtra, OriginBadge, Remember } from '../ui/blocks';
-import { ExamBadges, ExamKicker, OpenKeyNote } from '../ui/exam';
+import { ExamBadges, ExamKicker } from '../ui/exam';
 import { MockLinks } from '../ui/ExamLinks';
 import { FigureView } from '../ui/figures';
 import { Icon } from '../ui/icons';
@@ -29,12 +32,6 @@ import { MaterialRow } from './Course';
 
 /** The course's recordings (table `recordings`), for turning a recording id of the lesson into a link. */
 const Recordings = createContext<Recording[]>([]);
-
-const HEB = 'אבגדהוזחטי';
-const optLetter = (i: number) => HEB[i] || String(i + 1);
-
-/** A section without a number is a sub-section, unless `level` says otherwise. */
-const isSub = (b: SectionBlock) => (b.level != null ? b.level === 2 : b.n == null);
 
 interface TocItem {
   id: string;
@@ -144,9 +141,9 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   const hasMocks = useMemo(() => !!lesson && mockExams(lesson).length > 0, [lesson]);
   const qCount = useMemo(() => (lesson ? questionsOfLesson(lesson).length : 0), [lesson]);
   const minutes = useMemo(() => (lesson ? Number(lesson.meta?.est_minutes) || estimateMinutes(lesson.blocks) : 0), [lesson]);
-  const siblings = unitsByCourse.value[slug] || [];
-  const idx = siblings.findIndex((u) => u.id === unitId);
-  const nextStop = idx >= 0 ? siblings.slice(idx + 1).find((u) => lessonIndex.value[u.id]) : null;
+  const nextStop = nextLesson(slug, unitId);
+  const tail = useMemo(() => lessonTail(blocks), [lesson]);
+  const practicePath = `/c/${slug}/u/${unitId}/practice`;
 
   // deep link to a block (#id), once the blocks are on the page
   useEffect(() => {
@@ -155,7 +152,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     if (!h) return;
     setResumeDismissed(true);
     return showTarget(h, loc.value.query.get('term'));
-  }, [lesson, loc.value.hash, loc.value.query.get('term')]);
+  }, [lesson, loc.value.hash, loc.value.query.get('term'), loc.value.key]);
 
   // current section (for the mini table of contents) and reading position
   useEffect(() => {
@@ -176,7 +173,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
         const id = firstVisible.dataset.block!;
         const i = blocks.findIndex((b) => b.id === id);
         let sec: string | null = null;
-        for (let j = i; j >= 0; j--) if (blocks[j].type === 'section') { sec = blocks[j].id; break; }
+        for (let j = i; j >= 0; j--) if (blocks[j].type === 'section' || tail.some((t) => t.id === blocks[j].id)) { sec = blocks[j].id; break; }
         setCurrent(sec);
         clearTimeout(timer);
         timer = window.setTimeout(() => {
@@ -218,9 +215,20 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   const openReport = (b: Block | null, label: string) =>
     lesson && setReport({ unitId, blockId: b?.id || null, lessonVersion: lesson.version, selectedText: takeSelection(b?.id || null), label });
 
+  // drawn once: a long lesson must not be compared again each time the section under the reader changes
+  const body = useMemo(() => {
+    if (!lesson) return null;
+    const checks = shortChecks(blocks, unitId);
+    return blocks.flatMap((b) => {
+      const c = checks.get(b.id);
+      return [<BlockView b={b} lesson={lesson} key={b.id} onReport={() => openReport(b, blockLabel(b))} />, c && <ShortCheck b={c} lesson={lesson} key={'check-' + c.id} />];
+    });
+  }, [lesson]);
+
   const title = lesson?.meta?.title || unit?.title || 'שיעור';
   const resumeBlock = startPos.current && blocks.findIndex((b) => b.id === startPos.current) > 1 ? blocks.find((b) => b.id === startPos.current) : null;
-  const currentTitle = toc.flatMap((t) => [t, ...t.subs]).find((t) => t.id === current)?.title;
+  const tailItems = tail.map((t) => ({ id: t.id, title: TAIL_LABEL[t.kind] }));
+  const currentTitle = [...toc.flatMap((t) => [t, ...t.subs]), ...tailItems].find((t) => t.id === current)?.title;
 
   const jump = (id: string) => {
     setTocOpen(false);
@@ -240,6 +248,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
           <div class="lesson-bar">
             {(files.length > 0 || recs.length > 0) && <button onClick={() => setPanel('files')}>חומרים</button>}
             {terms.length > 0 && <button onClick={() => setPanel('terms')}>מושגים</button>}
+            {qCount > 0 && <Link to={practicePath}>תרגול</Link>}
             <button onClick={() => setPanel('status')} aria-label={`הסטטוס שלי: ${STATUS_LABEL[statusOf(unitId)]}. שינוי`}>
               <Ring status={statusOf(unitId)} size={20} /> {STATUS_LABEL[statusOf(unitId)]}
             </button>
@@ -278,7 +287,13 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             {lesson && (
               <>
                 <p class="glance">
-                  כ-<L>{minutes}</L> דקות קריאה{qCount > 0 && `, ${questionsWord(qCount)}`}. עודכן ב-<L>{fmtDate(lesson.updated_at)}</L>
+                  כ-<L>{minutes}</L> דקות קריאה
+                  {qCount > 0 && (
+                    <>
+                      , <Link to={practicePath}>{questionsWord(qCount)}</Link>
+                    </>
+                  )}
+                  . עודכן ב-<L>{fmtDate(lesson.updated_at)}</L>
                 </p>
                 <div class="cover-actions">
                   {resumeBlock && !resumeDismissed ? (
@@ -328,6 +343,14 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       {lesson && (
         <article class="lesson">
           <header class="lesson-head">
+            {unit?.need_to_know && (
+              <section class="need" aria-labelledby="need-h">
+                <h3 id="need-h">{NEED_LABEL}</h3>
+                <p>
+                  <T>{unit.need_to_know}</T>
+                </p>
+              </section>
+            )}
             {lesson.status === 'draft' && <p class="note">טיוטה. השיעור עוד לא פורסם.</p>}
             {data?.saved && (
               <p class="note">
@@ -388,6 +411,13 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                       )}
                     </li>
                   ))}
+                  {tailItems.map((t) => (
+                    <li class="toc-tail">
+                      <a href={'#' + t.id} class={current === t.id ? 'is-on' : ''} onClick={(e) => (e.preventDefault(), jump(t.id))}>
+                        {t.title}
+                      </a>
+                    </li>
+                  ))}
                 </ol>
               </nav>
               <Sheet open={tocOpen} onClose={() => setTocOpen(false)} title="תוכן השיעור">
@@ -412,6 +442,14 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                       )}
                     </li>
                   ))}
+                  {tailItems.map((t) => (
+                    <li class="toc-tail">
+                      <button class={current === t.id ? 'is-on' : ''} data-autofocus={current === t.id || undefined} aria-current={current === t.id || undefined} onClick={() => jump(t.id)}>
+                        <span class="toc-n" />
+                        <span>{t.title}</span>
+                      </button>
+                    </li>
+                  ))}
                 </ol>
               </Sheet>
             </>
@@ -422,9 +460,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
               <div class="train-track" aria-hidden="true">
                 <span class="train" />
               </div>
-              {blocks.map((b) => (
-                <BlockView b={b} key={b.id} onReport={() => openReport(b, blockLabel(b))} />
-              ))}
+              {body}
             </div>
           </Recordings.Provider>
 
@@ -458,7 +494,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             )}
             <div class="end-next">
               {qCount > 0 && (
-                <Link to={`/c/${slug}/u/${unitId}/practice`} class="cta">
+                <Link to={practicePath} class="cta">
                   <Icon name="practice" />
                   <span>
                     <strong>לתרגל את היחידה</strong>
@@ -738,46 +774,6 @@ function DataTable({ caption, cols, rows }: { caption?: string | null; cols: str
   );
 }
 
-function Options({ options }: { options: string[] }) {
-  return (
-    <ol class="opts">
-      {options.map((o, i) => (
-        <li>
-          <span class="opt-l">{optLetter(i)}</span>
-          <span>
-            <T>{o}</T>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-/** The decided answer of a choice question, shown once the student opens it. */
-function AnswerMain({ letter, text }: { letter: string; text: string }) {
-  return (
-    <p class="answer-main">
-      <Icon name="check" size={18} />
-      <span>
-        התשובה: {letter}. <T>{text}</T>
-      </span>
-    </p>
-  );
-}
-function MustInclude({ items }: { items?: string[] | null }) {
-  if (!items?.length) return null;
-  return (
-    <>
-      <p class="answer-h">מה חייב להופיע בתשובה</p>
-      <ul class="must">
-        {items.map((m) => (
-          <li>
-            <T>{m}</T>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
 function QKicker({ icon, children }: { icon: 'practice' | 'edit'; children: ComponentChildren }) {
   return (
     <p class="q-kicker">
@@ -787,13 +783,76 @@ function QKicker({ icon, children }: { icon: 'practice' | 'edit'; children: Comp
   );
 }
 
+type AskBlock = PastExamBlock | McqBlock | WrittenBlock;
+const questionOf = (b: AskBlock, lesson: LessonData) => questionsOfBlock(b, lesson.unit_id, lesson.version)[0];
+
+/** A question in its place in the lesson. It is answered here, and the result is the one that Practice keeps. */
+function LessonQuestion({ b, lesson }: { b: AskBlock; lesson: LessonData }) {
+  const q = useMemo(() => questionOf(b, lesson), [b]);
+  const mock = b.type === 'past_exam' ? null : inMock(b);
+  const later = mock ? ' (עדיף אחרי המבחן)' : '';
+  return (
+    <div class={'q ' + (b.type === 'past_exam' ? 'q-exam' : b.type === 'mcq' ? 'q-practice' : 'q-written')}>
+      <div class="q-top">
+        {b.type === 'past_exam' ? (
+          <>
+            <ExamKicker qid={b.qid} alsoIn={b.also_in} />
+            <ExamBadges official={!!b.official_key} confidence={b.confidence} />
+          </>
+        ) : b.type === 'mcq' ? (
+          <QKicker icon="practice">
+            {mock || 'שאלת תרגול'}
+            {!mock && b.tags?.length ? ` · ${b.tags.join(', ')}` : ''}
+          </QKicker>
+        ) : (
+          <QKicker icon="edit">{mock || 'שאלה פתוחה'}</QKicker>
+        )}
+        <DoneMark q={q} />
+      </div>
+      <div class="q-ask">
+        <Ask q={q} name={b.id} onResult={(r) => savePractice(q.qid, r)} peek revealLabel={'הצגת תשובה לדוגמה' + later}>
+          <ExplainLink q={q} inLesson />
+        </Ask>
+      </div>
+    </div>
+  );
+}
+
+/** One question between two sections: lighter than the lesson, and easy to pass by. */
+function ShortCheck({ b, lesson }: { b: CheckBlock; lesson: LessonData }) {
+  const q = useMemo(() => questionOf(b, lesson), [b]);
+  // answered on an earlier visit: one line, not the whole question again
+  const [before] = useState(() => practice.peek()[q.qid]);
+  const [open, setOpen] = useState(!before);
+  const answered = practice.value[q.qid];
+  const box = useRef<HTMLElement>(null);
+  const toggle = (v: boolean) => {
+    setOpen(v);
+    setTimeout(() => box.current?.querySelector<HTMLElement>('.check-toggle')?.focus({ preventScroll: true }), 0);
+  };
+  return (
+    <aside class={'blk check-in' + (open ? '' : ' is-shut')} aria-label={CHECK_LABEL} ref={box}>
+      <div class="check-top">
+        <p class="check-h">
+          {CHECK_LABEL}
+          {!open && <span>{answered ? doneLabel(q, answered) : 'דילגתם'}</span>}
+        </p>
+        <button type="button" class="linkbtn check-toggle" onClick={() => toggle(!open)}>
+          {open ? (answered ? 'סגירה' : 'דילוג') : answered ? 'לענות שוב' : 'לענות'}
+        </button>
+      </div>
+      {open && <Ask q={q} name={'check-' + b.id} onResult={(r) => savePractice(q.qid, r)} revealLabel="הצגת התשובה" brief />}
+    </aside>
+  );
+}
+
 /** A block whose data cannot be drawn is left out; the rest of the lesson stays readable. */
-function BlockView(props: { b: Block; onReport: () => void }) {
+function BlockView(props: { b: Block; lesson: LessonData; onReport: () => void }) {
   const [failed] = useErrorBoundary();
   return failed ? null : <BlockBody {...props} />;
 }
-function BlockBody({ b, onReport }: { b: Block; onReport: () => void }) {
-  const body = renderBlock(b);
+function BlockBody({ b, lesson, onReport }: { b: Block; lesson: LessonData; onReport: () => void }) {
+  const body = renderBlock(b, lesson);
   if (!body) return null;
   const sub = b.type === 'section' && isSub(b);
   return (
@@ -807,7 +866,7 @@ function BlockBody({ b, onReport }: { b: Block; onReport: () => void }) {
   );
 }
 
-function renderBlock(b: Block): ComponentChildren {
+function renderBlock(b: Block, lesson: LessonData): ComponentChildren {
   switch (b.type) {
     case 'summary':
       return (
@@ -899,78 +958,10 @@ function renderBlock(b: Block): ComponentChildren {
           </dl>
         </div>
       );
-    case 'past_exam': {
-      const choice = b.kind === 'mcq' && !!b.options?.length;
-      const correct = choice ? answerIndex(b.options!, b.answer) : -1;
-      const undecided = isUndecided(b);
-      const model = openAnswer(b);
-      return (
-        <div class="q q-exam">
-          <div class="q-top">
-            <ExamKicker qid={b.qid} alsoIn={b.also_in} />
-            <ExamBadges official={!!b.official_key} confidence={b.confidence} />
-          </div>
-          <p class="q-stem">
-            <T>{b.stem}</T>
-          </p>
-          {!choice && b.limit != null && b.limit !== '' && (
-            <p class="q-limit">
-              היקף: <T>{String(b.limit)}</T>
-            </p>
-          )}
-          {choice && <Options options={b.options!} />}
-          <details class="answer">
-            <summary>{undecided ? 'הצגת ההסבר' : choice ? 'הצגת התשובה' : 'הצגת תשובה לדוגמה'}</summary>
-            {undecided ? (
-              <OpenKeyNote />
-            ) : choice ? (
-              <AnswerMain letter={optLetter(correct)} text={b.options![correct]} />
-            ) : (
-              <>
-                {model && <Md src={model} class="answer-model" />}
-                <MustInclude items={b.must_include} />
-              </>
-            )}
-            {b.explanation && <Md src={b.explanation} />}
-          </details>
-        </div>
-      );
-    }
-    case 'mcq': {
-      const correct = answerIndex(b.options, b.answer);
-      return (
-        <div class="q q-practice">
-          <div class="q-top">
-            <QKicker icon="practice">{inMock(b) || 'שאלת תרגול'}{!inMock(b) && b.tags?.length ? ` · ${b.tags.join(', ')}` : ''}</QKicker>
-          </div>
-          <p class="q-stem">
-            <T>{b.stem}</T>
-          </p>
-          <Options options={b.options || []} />
-          <details class="answer">
-            <summary>{inMock(b) ? 'הצגת התשובה (עדיף אחרי המבחן)' : 'הצגת התשובה'}</summary>
-            {correct >= 0 && <AnswerMain letter={optLetter(correct)} text={b.options[correct]} />}
-            {b.explanation && <Md src={b.explanation} />}
-          </details>
-        </div>
-      );
-    }
+    case 'past_exam':
+    case 'mcq':
     case 'written':
-      return (
-        <div class="q q-written">
-          <div class="q-top">
-            <QKicker icon="edit">{inMock(b) || 'שאלה פתוחה'}{b.limit ? ` · ${b.limit}` : ''}</QKicker>
-          </div>
-          <p class="q-stem">
-            <T>{b.stem}</T>
-          </p>
-          <details class="answer">
-            <summary>{inMock(b) ? 'הצגת תשובה לדוגמה (עדיף אחרי המבחן)' : 'הצגת תשובה לדוגמה'}</summary>
-            <Md src={b.model_answer} class="answer-model" />
-            <MustInclude items={b.must_include} />
-          </details>
-        </div>
-      );
+      return <LessonQuestion b={b} lesson={lesson} />;
     case 'reading_guide':
       return (
         <div class="guide">

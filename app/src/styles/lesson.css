@@ -125,7 +125,6 @@
 .blk {
   position: relative;
   margin-block-end: var(--s-5);
-  scroll-margin-block-start: calc(var(--top-h) + var(--safe-t) + 52px);
 }
 .blk:last-child {
   margin-block-end: 0;
@@ -1105,9 +1104,6 @@
   background: var(--surface);
   overflow: hidden;
 }
-.q > * {
-  margin-inline: var(--s-4);
-}
 .q > .q-top {
   margin: 0;
   padding: 8px var(--s-4);
@@ -1151,31 +1147,6 @@
   color: var(--ink-3);
   font-size: var(--t-sm);
   margin-block-end: 10px;
-}
-.opts {
-  display: grid;
-  gap: 8px;
-  margin-block-end: 12px;
-  line-height: 1.5;
-}
-.opts li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
-  align-items: start;
-}
-.opt-l {
-  display: grid;
-  place-items: center;
-  inline-size: 26px;
-  block-size: 26px;
-  border: 1.5px solid var(--rule-strong);
-  border-radius: 50%;
-  color: var(--ink-2);
-  font-size: var(--t-sm);
-  font-weight: 700;
-  line-height: 1;
-  margin-block-start: -1px;
 }
 /* what is known about the answer: said plainly, not shouted */
 .q .badges {
@@ -1271,16 +1242,6 @@
 }
 .answer > .answer-h {
   margin-block-end: 4px;
-}
-.must {
-  list-style: disc;
-  padding-inline-start: 1.2em;
-  display: grid;
-  gap: 4px;
-  line-height: 1.5;
-}
-.must li::marker {
-  color: var(--ok);
 }
 .quick {
   border-block-end: 1px solid var(--rule);
@@ -1670,5 +1631,167 @@ html:fullscreen {
   .is-target {
     animation: none;
     box-shadow: 0 0 0 3px var(--accent);
+  }
+}
+
+/* ---------- questions that are answered where they stand */
+.q > .q-ask {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: var(--s-4);
+}
+.q-ask .q-stem,
+.q-ask .q-limit {
+  margin: 0;
+}
+.q-ask .choices,
+.check-in .choices {
+  gap: 6px;
+}
+.q-ask .choice,
+.check-in .choice {
+  min-block-size: 48px;
+  padding: 9px 12px;
+  border-width: 1.5px;
+}
+.ask-go {
+  display: grid;
+  gap: var(--s-1);
+  justify-items: start;
+}
+.ask-peek {
+  min-block-size: var(--tap);
+}
+.explain {
+  justify-self: start;
+  min-block-size: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}
+.done-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.done-mark.is-right {
+  color: var(--ok);
+}
+.done-mark.is-wrong {
+  color: var(--danger);
+}
+.done-mark.is-partial {
+  color: var(--warn);
+}
+
+/* a short check between two sections: thin lines and small type, so the lesson stays the main thing */
+.check-in {
+  display: grid;
+  gap: var(--s-3);
+  padding-block: var(--s-2) var(--s-4);
+  border-block: 1.5px solid var(--rule);
+  font-size: var(--t-sm);
+}
+.check-in.is-shut {
+  padding-block: 0;
+}
+.check-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.check-h {
+  color: var(--accent);
+  font-weight: 700;
+}
+.check-h span {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.check-h span::before {
+  content: '· ';
+}
+.check-toggle {
+  min-block-size: var(--tap);
+  padding-inline: var(--s-2);
+  margin-inline-end: calc(-1 * var(--s-2));
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+.check-in .q-stem {
+  font-size: var(--t-md);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.check-in .choice {
+  border-color: var(--rule);
+  font-weight: 400;
+}
+.check-in .choice.is-picked {
+  border-color: var(--primary);
+}
+.check-in .choice.is-right {
+  border-color: var(--ok);
+}
+.check-in .choice.is-wrong {
+  border-color: var(--danger);
+}
+.check-in .choice-l,
+.q-ask .choice-l {
+  inline-size: 26px;
+  block-size: 26px;
+  border-width: 1.5px;
+}
+.check-in .ask-check {
+  inline-size: auto;
+  border-width: 1.5px;
+  background: none;
+  color: var(--primary);
+}
+.check-in .ask-check:disabled {
+  border-color: var(--rule);
+  color: var(--ink-3);
+}
+.check-in .feedback {
+  border-width: 0;
+  border-inline-start-width: 4px;
+  padding-block: 0;
+}
+.check-in .feedback-h,
+.q-ask .feedback-h {
+  font-size: var(--t-md);
+}
+.check-in .md {
+  font-size: var(--t-sm);
+}
+
+/* what the unit asks for, before the first section */
+.need {
+  padding: 10px 14px 12px;
+  background: var(--sunken);
+}
+.need h3 {
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.need p {
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+.toc-list .toc-tail button {
+  font-weight: 700;
+}
+.toc-list .toc-tail button:not(.is-on),
+.toc-side .toc-tail a:not(.is-on) {
+  color: var(--ink);
+}
+@media print {
+  .check-in,
+  .ask-go {
+    display: none;
   }
 }

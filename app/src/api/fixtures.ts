@@ -37,7 +37,7 @@ const U = (course: string, titles: [string, Unit['kind']?, Unit['state']?][]): U
     title,
     kind: kind || 'content',
     state: state || 'ready',
-    need_to_know: i === 0 ? 'דוגמה: מה צריך לדעת מהיחידה הזאת למבחן, בשתי שורות.' : null,
+    need_to_know: i < 2 ? 'דוגמה: מה צריך לדעת מהיחידה הזאת למבחן, בשתי שורות.' : null,
     sort: i + 1,
   }));
 
@@ -187,6 +187,34 @@ const mockBlocks: Block[] = [
   examMcq(2, 2, 'מבחן לדוגמה 2, שאלה 2: איזו אפשרות היא השנייה?', 1),
   examMcq(2, 3, 'מבחן לדוגמה 2, שאלה 3: איזו אפשרות היא השלישית?', 2),
 ];
+/** A lesson with many sections whose questions say which section explains them (`sec`). Invented text. */
+const filler = (n: number) => `פסקה לדוגמה של סעיף ${n}. היא הומצאה כדי שיהיה מה לקרוא בין בדיקה לבדיקה, ואינה חומר של הקורס.\n\nעוד פסקה לדוגמה, עם **מונח מודגש** אחד ועם שורה ארוכה מספיק כדי להישבר במסך של טלפון.`;
+const longLesson = (id: string, questions: Block[]): Block[] => [
+  { id: `${id}.sum`, type: 'summary', text: 'שיעור לדוגמה עם שמונה סעיפים. הטקסט הומצא לבדיקת האתר.', exam_relevance: 'דוגמה: למה היחידה חשובה למבחן.' },
+  ...Array.from({ length: 8 }, (_, i): Block[] => [
+    { id: `${id}.s${i + 1}`, type: 'section', n: i + 1, title: `סעיף לדוגמה ${i + 1}`, body_md: filler(i + 1) },
+    ...(i === 2 ? [{ id: `${id}.s3a`, type: 'section' as const, n: null, title: 'תת-סעיף לדוגמה', body_md: filler(3) }, { id: `${id}.kp`, type: 'key_point' as const, text: 'נקודת מפתח לדוגמה, עם **מונח מודגש**.' }] : []),
+  ]).flat(),
+  { id: `${id}.rem`, type: 'remember', items: ['פריט לדוגמה ראשון.', 'פריט לדוגמה שני, עם **מונח מודגש**.'] },
+  { id: `${id}.con`, type: 'concepts', rows: [{ term: 'מונח לדוגמה', def: 'הגדרה לדוגמה בשורה אחת.' }, { term: 'מונח שני לדוגמה', def: 'עוד הגדרה לדוגמה.' }] },
+  { id: `${id}.q-intro`, type: 'text', body_md: 'כמה מילים לדוגמה לפני השאלות.' },
+  ...questions,
+];
+const secMcq = (n: number, sec: string | null): Block => ({ id: `micro-02.q${n}`, type: 'mcq', qid: `micro-02.q${n}`, stem: `שאלה לדוגמה ${n} על סעיף: איזו אפשרות היא השנייה?`, options: ['הראשונה', 'השנייה', 'השלישית', 'הרביעית'], answer: 1, explanation: 'הסבר לדוגמה: השנייה באה אחרי הראשונה.', ...(sec ? { sec } : {}) });
+const microBlocks = longLesson('micro-02', [
+  { id: 'micro-02.pe1', type: 'past_exam', qid: 'micro-2025A-4', kind: 'mcq', stem: 'שאלה לדוגמה ממבחן: איזו אפשרות היא הראשונה?', options: ['הראשונה', 'השנייה'], answer: 0, official_key: false, confidence: 'high', explanation: 'הסבר לדוגמה.', sec: 'micro-02.s1' },
+  secMcq(1, 'micro-02.s3a'),
+  secMcq(2, 'micro-02.s2'),
+  secMcq(3, 'micro-02.s4'),
+  secMcq(4, 'micro-02.s6'),
+  secMcq(5, 'micro-01-s1'), // no unit in it
+  secMcq(6, 'micro-03.s1'), // explained in another lesson
+  secMcq(7, null),
+]);
+const philBlocks = longLesson(
+  'phil-02',
+  [1, 5, 8].map((n) => ({ id: `phil-02.w${n}`, type: 'written', qid: `phil-02.w${n}`, stem: `שאלה פתוחה לדוגמה: מה נאמר בסעיף ${n}?`, limit: 'עד 5 שורות', model_answer: `תשובה לדוגמה: בסעיף ${n} יש **פסקה לדוגמה**.`, must_include: ['פסקה', 'מונח מודגש'], sec: `phil-02.s${n}` })),
+);
 /** Enough choice questions for a quick exam of 25. */
 const bankBlocks: Block[] = Array.from({ length: 26 }, (_, i) => ({
   id: `ir-03-b${i + 1}`, type: 'mcq', qid: `ir-03-b${i + 1}`, stem: `שאלת מאגר לדוגמה ${i + 1}: איזו אפשרות היא ${HE[i % 4]}?`, options: HE, answer: i % 4, explanation: 'הסבר לדוגמה.',
@@ -208,7 +236,7 @@ export const lessons: Lesson[] = [
     // three lessons of one course on one day, the others spread out
     published_at: daysAgo(i < 3 ? 2 : 3 + i * 2),
     meta: { subtitle: 'שיעור לדוגמה', est_minutes: 20 + (i % 4) * 5 },
-    blocks: [
+    blocks: id === 'micro-02' ? microBlocks : id === 'phil-02' ? philBlocks : [
       { id: `${id}-sum`, type: 'summary', text: 'שיעור לדוגמה קצר. הטקסט הומצא לצורך בדיקת האתר.' },
       { id: `${id}-s1`, type: 'section', n: 1, title: 'סעיף לדוגמה', origin: 'lecture', body_md: 'פסקה לדוגמה אחת.' },
       { id: `${id}-q1`, type: 'mcq', qid: `${id}-q1`, stem: 'שאלה לדוגמה: איזו תשובה היא השנייה?', options: ['הראשונה', 'השנייה', 'השלישית', 'הרביעית'], answer: 1, explanation: 'הסבר לדוגמה.' },

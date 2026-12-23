@@ -33,7 +33,7 @@ const scenes = [
   { name: 'lesson-top', path: '/c/ir/u/ir-04' },
   { name: 'lesson-table', path: '/c/ir/u/ir-04#b-t1' },
   { name: 'lesson-concepts', path: '/c/ir/u/ir-04#b-con' },
-  { name: 'lesson-answer', path: '/c/ir/u/ir-04#b-pe1', run: async (p) => { await p.evaluate(() => document.querySelectorAll('#b-pe1 details, #b-pe2 details').forEach((d) => (d.open = true))); } },
+  { name: 'lesson-answer', path: '/c/ir/u/ir-04#b-pe1', run: async (p) => { await p.evaluate(() => document.querySelectorAll('#b-pe1 .choice:first-child, #b-pe1 .ask-check, #b-pe2 .ask-check').forEach((b) => b.click())); } },
   { name: 'lesson-report', path: '/c/ir/u/ir-04#b-s2', run: async (p) => { await click(p, '#b-s2 .blk-report'); await click(p, '.sheet .chip', 'סותר'); } },
   { name: 'lesson-math', path: '/c/math/u/math-03', run: async () => sleep(900) },
   { name: 'practice-question', path: '/c/ir/u/ir-04/practice', run: async (p) => { await click(p, '.grade-btn, .btn-primary', 'הצגת התשובה').catch(() => {}); } },

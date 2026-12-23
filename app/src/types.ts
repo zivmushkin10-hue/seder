@@ -161,6 +161,10 @@ export interface ThinkerCardBlock extends B<'thinker_card'> {
   objection: string;
 }
 export type Confidence = 'high' | 'disputed' | 'open';
+/** The section that explains the answer, for example "ir-10.s9b". The part before the dot is its unit, which may be another one. */
+export interface Explained {
+  sec?: string | null;
+}
 /** A question of a mock exam, and a figure that belongs to it, carry the same two fields. */
 export interface InExam {
   /** which mock exam of the lesson (1 or 2) */
@@ -168,7 +172,7 @@ export interface InExam {
   /** its place in that exam */
   exam_n?: number | null;
 }
-export interface PastExamBlock extends B<'past_exam'> {
+export interface PastExamBlock extends B<'past_exam'>, Explained {
   /** e.g. "ir-2025A-9"; shown to students through lib/labels.ts */
   qid: string;
   also_in?: string[] | null;
@@ -187,7 +191,7 @@ export interface PastExamBlock extends B<'past_exam'> {
   must_include?: string[] | null;
   limit?: string | number | null;
 }
-export interface McqBlock extends B<'mcq'>, InExam {
+export interface McqBlock extends B<'mcq'>, InExam, Explained {
   qid: string;
   author?: string | null;
   stem: string;
@@ -196,7 +200,7 @@ export interface McqBlock extends B<'mcq'>, InExam {
   explanation?: string | null;
   tags?: string[] | null;
 }
-export interface WrittenBlock extends B<'written'>, InExam {
+export interface WrittenBlock extends B<'written'>, InExam, Explained {
   qid: string;
   stem: string;
   limit?: string | number | null;

@@ -26,6 +26,8 @@ export interface Question {
   /** a question of a mock exam: which exam of the lesson, and its place in it */
   exam?: number;
   examN?: number;
+  /** the section that explains the answer; it may be in another lesson */
+  sec?: string;
   /** the figure that belongs to the question */
   figure?: FigureBlock;
 }
@@ -57,7 +59,8 @@ export function openAnswer(b: PastExamBlock): string {
 }
 
 export function questionsOfBlock(b: Block, unitId: string, version: number): Question[] {
-  const base = { unitId, blockId: b.id, lessonVersion: version };
+  const sec = 'sec' in b && typeof b.sec === 'string' && b.sec ? { sec: b.sec } : {};
+  const base = { unitId, blockId: b.id, lessonVersion: version, ...sec };
   switch (b.type) {
     case 'mcq':
       return [{ ...base, qid: b.qid, kind: 'choice', source: 'mcq', stem: b.stem, options: b.options, correct: answerIndex(b.options, b.answer), explanation: b.explanation || undefined }];

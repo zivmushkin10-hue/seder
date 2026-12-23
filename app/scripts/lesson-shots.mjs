@@ -146,7 +146,10 @@ for (const vp of viewports) {
     await page.evaluate(
       (id, inner, reveal) => {
         const el = document.getElementById(id);
-        if (reveal) el.querySelectorAll('details').forEach((d) => (d.open = true));
+        if (reveal) {
+          el.querySelectorAll('details').forEach((d) => (d.open = true));
+          (el.querySelector('.ask-peek') || el.querySelector('.ask-check'))?.click();
+        }
         ((inner && el.querySelector(inner)) || el).scrollIntoView({ block: 'start' });
         window.scrollBy(0, -16);
       },
@@ -214,9 +217,9 @@ const SHOWN = {
   table: ['caption', 'cols', 'rows'],
   concepts: ['rows'],
   thinker_card: ['thinker', 'question', 'answer', 'argument', 'objection'],
-  past_exam: ['qid', 'also_in', 'kind', 'stem', 'options', 'answer', 'official_key', 'confidence', 'explanation', 'refs', 'model_answer', 'must_include', 'limit'],
-  mcq: ['stem', 'options', 'answer', 'explanation', 'tags'],
-  written: ['stem', 'limit', 'model_answer', 'must_include'],
+  past_exam: ['qid', 'also_in', 'kind', 'stem', 'options', 'answer', 'official_key', 'confidence', 'explanation', 'refs', 'model_answer', 'must_include', 'limit', 'sec'],
+  mcq: ['stem', 'options', 'answer', 'explanation', 'tags', 'sec'],
+  written: ['stem', 'limit', 'model_answer', 'must_include', 'sec'],
   reading_guide: ['text', 'questions'],
   quick_check: ['items'],
   not_covered: ['items'],

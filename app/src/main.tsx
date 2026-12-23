@@ -45,6 +45,7 @@ const Practice = lazy(() => import('./screens/Practice').then((m) => ({ default:
 const MockExam = lazy(() => import('./screens/Exam').then((m) => ({ default: m.MockExam })));
 const QuickExam = lazy(() => import('./screens/Exam').then((m) => ({ default: m.QuickExam })));
 const Cards = lazy(() => import('./screens/Cards').then((m) => ({ default: m.Cards })));
+const Review = lazy(() => import('./screens/Review').then((m) => ({ default: m.Review })));
 const wait = (back: string) => (
   <Page title="טוען…" back={back} inner>
     <Loading />
@@ -83,6 +84,12 @@ function Routes() {
     return (
       <Suspense fallback={wait(`/c/${m.slug}?tab=practice`)}>
         <Cards slug={m.slug} key={p} />
+      </Suspense>
+    );
+  if ((m = match('/c/:slug/review', p)))
+    return (
+      <Suspense fallback={wait(`/c/${m.slug}`)}>
+        <Review slug={m.slug} key={p} />
       </Suspense>
     );
   if ((m = match('/exam/:unit/:n', p)) && Number(m.n) > 0)

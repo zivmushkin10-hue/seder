@@ -3,7 +3,8 @@ import { cardsOfLesson } from '../lib/cards';
 import { parseAttempt } from '../lib/examRun';
 import { MIN_QUICK, mockExams, openPool, quickExamPool } from '../lib/questions';
 import { questionsWord } from '../lib/labels';
-import { readMine, unitById } from '../state';
+import { REVIEW_TEXT } from '../copy';
+import { lessonIndex, readMine, unitById, unitsByCourse } from '../state';
 import type { Lesson } from '../types';
 import { Link } from './basics';
 import { Icon } from './icons';
@@ -78,6 +79,23 @@ export function CardsLink({ slug, lessons }: { slug: string; lessons: Lesson[] }
       <span>
         <strong>כרטיסיות</strong>
         <small>{n === 1 ? 'מושג אחד' : `${n} מושגים והגדרות`} מהשיעורים</small>
+      </span>
+      <Icon name="forward" />
+    </Link>
+  );
+}
+
+/** There is something to go over: at least one published lesson that is not a mock exam. */
+export const canReview = (slug: string) => (unitsByCourse.value[slug] || []).some((u) => u.kind !== 'mock' && lessonIndex.value[u.id]?.published);
+/** `near`: the exam is close, and this is the first thing to offer. */
+export function ReviewLink({ slug, near }: { slug: string; near?: boolean }) {
+  if (!canReview(slug)) return null;
+  return (
+    <Link to={`/c/${slug}/review`} class={'cta ' + (near ? 'cta-exam' : 'cta-quiet')}>
+      <Icon name="checklist" />
+      <span>
+        <strong>{REVIEW_TEXT.title}</strong>
+        <small>{REVIEW_TEXT.link}</small>
       </span>
       <Icon name="forward" />
     </Link>

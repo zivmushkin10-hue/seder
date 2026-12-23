@@ -2143,3 +2143,140 @@ div.adm-form {
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+
+/* ---------- review before an exam */
+.review {
+  display: grid;
+  gap: var(--s-3);
+}
+.review-when {
+  font-size: var(--t-lg);
+  font-weight: 700;
+}
+.review-unit > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 60px;
+  padding-block: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.review-unit > summary::-webkit-details-marker {
+  display: none;
+}
+.review-unit h2 {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.review-unit > summary > .icon {
+  flex: none;
+  transition: transform 0.15s;
+}
+.review-unit[open] > summary > .icon {
+  transform: rotate(180deg);
+}
+.review-status {
+  flex: none;
+  display: inline-flex;
+}
+.review-body {
+  display: grid;
+  gap: var(--s-4);
+  padding-block-end: var(--s-4);
+}
+.review-sum {
+  line-height: 1.65;
+}
+.review-list {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 1.2em;
+  list-style: disc;
+  line-height: 1.6;
+}
+.review-list li::marker {
+  color: var(--accent);
+}
+.review-list .md {
+  font-size: inherit;
+  line-height: inherit;
+}
+.review-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+}
+.review-go .more,
+.exam-review.more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+}
+.exam-review {
+  justify-self: start;
+}
+.exam-review.is-near {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.stops + .cta,
+.cta + .stops {
+  margin-block-start: var(--s-4);
+}
+@media print {
+  .rail,
+  .tabbar,
+  .top .iconbtn,
+  .top-actions,
+  .foot,
+  .toasts,
+  .offbar,
+  .skip,
+  .review-tools,
+  .review-go,
+  .review-status,
+  .review-unit > summary > .icon {
+    display: none !important;
+  }
+  .screen,
+  .page {
+    padding: 0 !important;
+  }
+  .top {
+    position: static;
+    background: none !important;
+    color: #000 !important;
+  }
+  .review {
+    color: #000;
+    font-size: 11pt;
+  }
+  .review-unit > summary {
+    min-block-size: 0;
+    break-after: avoid;
+  }
+  .review-list li,
+  .review-sum {
+    break-inside: avoid;
+  }
+}
+/* paper is white, also for someone who reads in the dark */
+@media print {
+  :root {
+    --paper: #fff !important;
+    --surface: #fff !important;
+    --sunken: #f2f4f8 !important;
+    --ink: #000 !important;
+    --ink-2: #222 !important;
+    --ink-3: #444 !important;
+    --rule: #bbb !important;
+    --rule-strong: #333 !important;
+  }
+}
+.exam-review.is-near {
+  margin-block: var(--s-2);
+}

@@ -38,7 +38,7 @@ import {
   wrapLines,
   ysWithin,
 } from '../src/lib/figures.ts';
-import { lessonTail, secTarget, shortChecks } from '../src/lib/lessonPlan.ts';
+import { digestOf, lessonTail, secTarget, shortChecks } from '../src/lib/lessonPlan.ts';
 import { estimateMinutes, lessonWords } from '../src/lib/lessonStats.ts';
 
 test('guessCategory: Hebrew folder and file names', () => {
@@ -968,4 +968,11 @@ test('the place in a round survives leaving, and questions that are gone', () =>
   assert.equal(packRound(newRound(qs), ''), null);
   assert.equal(packRound({ ...r, at: 3 }, ''), null);
   for (const x of [null, 'x', {}, { v: 1, tag: '', qids: 'a' }]) assert.equal(unpackRound(x, '', qs), null);
+});
+
+test('review: what a lesson leaves for the days before the exam', () => {
+  const d = digestOf([{ id: 'a', type: 'summary', text: 'תקציר' }, { id: 'k', type: 'key_point', text: 'נקודה', title: ' הכלל ' }, { id: 'r', type: 'remember', items: ['אחד', ' ', null, 'שניים'] }, { id: 'k2', type: 'key_point', text: '' }]);
+  assert.deepEqual(d, { summary: 'תקציר', remember: ['אחד', 'שניים'], points: [{ title: 'הכלל', text: 'נקודה' }] });
+  assert.equal(digestOf([{ id: 'a', type: 'summary', text: 'תקציר' }]), null);
+  assert.equal(digestOf(null), null);
 });

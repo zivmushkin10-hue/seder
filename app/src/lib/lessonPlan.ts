@@ -62,3 +62,21 @@ export function secTarget(sec: string, unitId: string): { unitId: string; blockI
   const dot = sec.indexOf('.');
   return { unitId: dot > 0 ? sec.slice(0, dot) : unitId, blockId: sec };
 }
+
+export interface Digest {
+  summary: string;
+  remember: string[];
+  /** key points: Markdown, with the title the author gave */
+  points: { title: string | null; text: string }[];
+}
+/** What a lesson leaves for the days before the exam; null when it has nothing of that kind. */
+export function digestOf(blocks: Block[]): Digest | null {
+  const text = (x: unknown): x is string => typeof x === 'string' && !!x.trim();
+  const d: Digest = { summary: '', remember: [], points: [] };
+  for (const b of blocks || []) {
+    if (b?.type === 'summary' && text(b.text)) d.summary ||= b.text;
+    else if (b?.type === 'remember') d.remember.push(...(b.items || []).filter(text));
+    else if (b?.type === 'key_point' && text(b.text)) d.points.push({ title: b.title?.trim() || null, text: b.text });
+  }
+  return d.remember.length || d.points.length ? d : null;
+}

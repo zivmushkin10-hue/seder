@@ -207,6 +207,48 @@ await section('card rounds', async () => {
   await ctx.close();
 });
 
+await section('review before an exam', async () => {
+  const near = await fresh({ date: '2027-02-02T10:00:00Z' });
+  await open(near.page, '/c/ir');
+  ok('review: the first thing on the course page when the exam is near', await near.page.evaluate(() => document.querySelector('.stops').previousElementSibling?.getAttribute('href') === '/c/ir/review'));
+  await open(near.page, '/exams');
+  ok('review: prominent beside a near exam, a plain link beside a far one', await near.page.evaluate(() => document.querySelector('.exam-review[href="/c/ir/review"]').classList.contains('is-near') && !document.querySelector('.exam-review[href="/c/micro/review"]').classList.contains('is-near')) && (await near.page.$$('.exam-review[href="/c/ir/review"]')).length === 1);
+  await near.ctx.close();
+  const { ctx, page, errors } = await fresh();
+  await open(page, '/c/micro');
+  ok('review: after the last stop when the exam is far', await page.evaluate(() => document.querySelector('.stops').nextElementSibling?.getAttribute('href') === '/c/micro/review'));
+  await open(page, '/c/micro/review');
+  ok('review: folded, only lessons with something to remember', (await page.$$('.review-unit')).length === 1 && !(await has(page, '.review-body')));
+  await click(page, '.review-unit summary');
+  const body = await text(page, '.review-body');
+  ok('review: summary, what to remember and key points of the lesson', body.includes('שמונה סעיפים') && body.includes('פריט לדוגמה שני') && body.includes('נקודת מפתח לדוגמה'), body);
+  ok('review: links to the lesson and to practising it', (await has(page, '.review-body a[href="/c/micro/u/micro-02"]')) && (await has(page, '.review-body a[href="/c/micro/u/micro-02/practice"]')));
+  await click(page, '.review-unit summary');
+  ok('review: folds again', !(await has(page, '.review-body')));
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await sleep(200);
+  await page.emulateMediaType('print');
+  ok('review: printing opens every lesson and leaves the buttons out', (await has(page, '.review-body')) && (await page.evaluate(() => getComputedStyle(document.querySelector('.review-tools')).display === 'none')));
+  await page.emulateMediaType('screen');
+  await open(page, '/c/stat/review');
+  ok('review: a course with nothing to go over says so', (await text(page, '.empty-title')).includes('עוד אין'));
+  // the copies on the device are enough
+  await open(page, '/c/micro/review');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await sleep(1200);
+  await page.setOfflineMode(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await sleep(1800);
+  ok('review: works without a connection', (await page.$$('.review-unit')).length === 1, await text(page, '#main'));
+  await open(page, '/c/micro/practice').catch(() => {});
+  await sleep(1200);
+  await answer(page);
+  ok('practice: answered without a connection, waiting on the device', Object.keys((await stored(page, 'q.practice')) || {}).length === 1);
+  await page.setOfflineMode(false);
+  ok('no page errors (review)', !errors.length, errors);
+  await ctx.close();
+});
+
 await browser.close();
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

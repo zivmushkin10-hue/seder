@@ -1,14 +1,15 @@
 import { useMemo } from 'preact/hooks';
 import { offerOf, useBank } from '../lib/bank';
 import { fmtDate, fmtWeekday, inDays } from '../lib/dates';
-import { EVENT_KIND_LABEL, examRows, otherEvents, type ExamRow } from '../lib/exams';
+import { EVENT_KIND_LABEL, examIsNear, examRows, nextExamOf, otherEvents, type ExamRow } from '../lib/exams';
+import { REVIEW_TEXT } from '../copy';
 import { buildIcs, downloadBlob } from '../lib/ics';
 import { useLoad } from '../lib/hooks';
 import { fetchLessons } from '../lib/lessons';
 import { courses, hideCountdown, lessonIndex, units } from '../state';
 import { daysUntil } from '../lib/dates';
 import { Empty, L, Link } from '../ui/basics';
-import { MockLinks } from '../ui/ExamLinks';
+import { canReview, MockLinks } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
 import { shortTitle } from '../lib/labels';
 import { Page } from '../ui/Shell';
@@ -45,6 +46,11 @@ export function Exams() {
           </h3>
           {!hide && <p class="exam-left">{r.days < 0 ? 'המועד עבר' : r.days === 0 ? 'היום' : `${inDays(r.days)}`}</p>}
           {r.note && <p class="muted">{r.note}</p>}
+          {canReview(r.course.slug) && nextExamOf(r.course.slug)?.kind === r.kind && (
+            <Link to={`/c/${r.course.slug}/review`} class={examIsNear(r) ? 'btn exam-review is-near' : 'more exam-review'} aria-label={`${REVIEW_TEXT.title}: ${r.course.title}`}>
+              {REVIEW_TEXT.title}
+            </Link>
+          )}
           {r.days >= 0 && (
             <button class="linkbtn exam-cal" onClick={() => addToCalendar(`מבחן ${label}: ${r.course.title}`, `${r.kind}-${r.course.slug}`, r.date, r.time, r.note)} aria-label={`הוספה ליומן: מבחן ${label}, ${r.course.title}`}>
               <Icon name="calendar" size={18} /> המבחן ליומן

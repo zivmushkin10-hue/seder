@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, RECORDING_KIND_LABEL, RECORDINGS_HELP, STATUS_LABEL, UNIT_KIND_LABEL, UNIT_STATE_LABEL } from '../copy';
 import { fmtDate, inDays } from '../lib/dates';
-import { examRows, type ExamRow } from '../lib/exams';
+import { examIsNear, examRows, nextExamOf, type ExamRow } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
 import { fetchLessons } from '../lib/lessons';
@@ -14,7 +14,7 @@ import { loc } from '../lib/router';
 import { courseBySlug, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
 import type { Material, Recording, Unit } from '../types';
 import { Empty, ErrorBox, L, Link, Loading } from '../ui/basics';
-import { CardsLink, ExamLinks } from '../ui/ExamLinks';
+import { CardsLink, ExamLinks, ReviewLink } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
 import { Ring } from '../ui/Ring';
 import { shortDay } from '../ui/LineMap';
@@ -127,6 +127,7 @@ const trainWas = new Map<string, number>();
 function LessonsTab({ slug, materialsOnly, exam }: { slug: string; materialsOnly: boolean; exam: ExamRow | null }) {
   const list = unitsByCourse.value[slug] || [];
   const [open, setOpen] = useState<Unit | null>(null);
+  const near = examIsNear(nextExamOf(slug));
   const here = hereOn(slug);
   const hide = hideCountdown.s.value === '1';
   const line = useRef<HTMLOListElement>(null);
@@ -159,6 +160,7 @@ function LessonsTab({ slug, materialsOnly, exam }: { slug: string; materialsOnly
   return (
     <>
       {materialsOnly && <p class="muted stops-note">בקורס הזה אין שיעורים כתובים. בכל תחנה מחכים הקבצים והתרגולים שלה.</p>}
+      {near && <ReviewLink slug={slug} near />}
       <ol class="stops" ref={line}>
         {here && (
           <li class="train stop-train" ref={train as never} aria-hidden="true">
@@ -189,6 +191,7 @@ function LessonsTab({ slug, materialsOnly, exam }: { slug: string; materialsOnly
           </li>
         )}
       </ol>
+      {!near && <ReviewLink slug={slug} />}
       <UnitSheet slug={slug} unit={open} onClose={() => setOpen(null)} />
     </>
   );
@@ -265,7 +268,14 @@ function UnitSheet({ slug, unit, onClose }: { slug: string; unit: Unit | null; o
                 ))}
               </ul>
             ) : (
-              <p class="muted">עוד לא הועלו קבצים ליחידה הזאת.</p>
+              <>
+                <p class="muted">עוד לא הועלו קבצים ליחידה הזאת.</p>
+                {(mats.data?.length || 0) > 0 && (
+                  <Link to={`/c/${slug}?tab=materials`} class="more">
+                    לכל חומרי הקורס
+                  </Link>
+                )}
+              </>
             )}
           </section>
         </div>

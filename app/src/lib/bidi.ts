@@ -7,6 +7,8 @@ const END = 'A-Za-z0-9)²³%∞!';
 const RUN = new RegExp(`[${START}][${MID}]*[${END}]`, 'g');
 // worth isolating only if the run has something that can be reordered
 const NEEDS = /[()+\-−–*/^=<>≤≥≠±×÷:]|[A-Za-z] +[A-Za-z0-9]|[A-Za-z0-9] +[A-Za-z]/;
+// a phrase in brackets: "(proxy war)". See peelBrackets().
+const PHRASE = /[A-Za-z]{2}/;
 const HEBREW = /[\u0590-\u05FF]/;
 
 export interface Piece {
@@ -45,15 +47,35 @@ function balancedParts(run: string): [number, number][] {
   return parts;
 }
 
+/**
+ * "(proxy war)" inside a Hebrew sentence: the brackets belong to the Hebrew sentence, only the words
+ * between them are left to right. If the brackets were isolated together with the words, a line break
+ * inside the phrase would leave "(proxy" with its bracket on the left and "war)" with its bracket on the right.
+ * Outside the isolate the page's direction mirrors them, so both lines are right. Formulas, years and
+ * numbers in brackets ("(1)", "(x²-9)/(x-3)") stay as they are.
+ * Returns how many characters to leave out at each end (0 or 1).
+ */
+function peelBrackets(run: string): 0 | 1 {
+  if (run[0] !== '(' || run[run.length - 1] !== ')' || !PHRASE.test(run)) return 0;
+  let depth = 0;
+  for (let i = 0; i < run.length; i++) {
+    if (run[i] === '(') depth++;
+    else if (run[i] === ')' && --depth === 0) return i === run.length - 1 ? 1 : 0;
+  }
+  return 0;
+}
+
 export function splitBidi(text: string): Piece[] {
   if (!text || !HEBREW.test(text)) return [{ text, ltr: false }];
   const out: Piece[] = [];
   let last = 0;
   for (const m of text.matchAll(RUN)) {
     for (const [a, b] of balancedParts(m[0])) {
-      const run = m[0].slice(a, b);
-      if (!NEEDS.test(run)) continue;
-      const i = m.index! + a;
+      const whole = m[0].slice(a, b);
+      if (!NEEDS.test(whole)) continue;
+      const peel = peelBrackets(whole);
+      const run = peel ? whole.slice(1, -1) : whole;
+      const i = m.index! + a + peel;
       if (i > last) out.push({ text: text.slice(last, i), ltr: false });
       out.push({ text: run, ltr: true });
       last = i + run.length;

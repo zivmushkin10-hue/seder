@@ -1,12 +1,14 @@
 // Admin area (lazy-loaded). RLS is what actually protects the data; this UI is only shown
 // to members.role = 'admin'.
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { MAX_MATERIAL_BYTES } from '../config';
 import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, REPORT_CATEGORY_LABEL, REPORT_STATUS_LABEL, SUMMARY_KIND_LABEL } from '../copy';
-import { ago, fmtDate } from '../lib/dates';
+import { BACKUP_TABLES, backupName, backupRows, buildBackup, type BackupTable } from '../lib/backup';
+import { ago, fmtDate, todayIL } from '../lib/dates';
 import { formatBytes, guessCategory, guessCourse, mimeFor, safeName, stripExt } from '../lib/files';
 import { useLoad } from '../lib/hooks';
+import { downloadBlob } from '../lib/ics';
 import { announcements, courseBySlug, courses, errText, toast, unitById, unitsByCourse } from '../state';
 import type { ErrorReport, Material, MaterialCategory, Member, ReportStatus } from '../types';
 import { Chips, Empty, ErrorBox, L, Link, Loading } from '../ui/basics';
@@ -20,15 +22,19 @@ const TABS = [
   { id: 'summaries', label: 'סיכומים' },
   { id: 'members', label: 'חברים' },
   { id: 'news', label: 'הודעות' },
+  { id: 'backup', label: 'גיבוי' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 const errOf = (code: string | null) => ERROR_TEXT[(code || 'unknown') as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown;
 
 export default function Admin({ tab }: { tab?: string }) {
   const cur: TabId = TABS.some((t) => t.id === tab) ? (tab as TabId) : 'reports';
+  const tabs = useRef<HTMLElement>(null);
+  // on a phone the last tabs are outside the strip
+  useEffect(() => tabs.current?.querySelector('.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), [cur]);
   return (
     <Page title="ניהול" back="/me" wide>
-      <nav class="tabs" aria-label="אזורי הניהול">
+      <nav class="tabs" aria-label="אזורי הניהול" ref={tabs}>
         {TABS.map((t) => (
           <Link to={`/admin/${t.id}`} replace class={'tabs-item' + (cur === t.id ? ' is-on' : '')} aria-current={cur === t.id ? 'page' : undefined}>
             {t.label}
@@ -40,6 +46,7 @@ export default function Admin({ tab }: { tab?: string }) {
       {cur === 'summaries' && <SummariesAdmin />}
       {cur === 'members' && <Members />}
       {cur === 'news' && <News />}
+      {cur === 'backup' && <Backup />}
     </Page>
   );
 }
@@ -862,5 +869,101 @@ function LinkSheet({ open, onClose, onSaved, nextSort }: { open: boolean; onClos
         </label>
       </div>
     </Sheet>
+  );
+}
+
+// ---------------- backup
+
+const BACKUP_LABEL: Record<BackupTable, string> = {
+  courses: 'קורסים',
+  units: 'יחידות',
+  lessons: 'שיעורים, כולל טיוטות',
+  materials: 'רשימת החומרים',
+  recordings: 'קישורים להקלטות',
+  exam_events: 'מועדי מבחנים ותגבורים',
+  announcements: 'הודעות',
+  lesson_changelog: 'תיקונים בשיעורים',
+  summaries: 'רשימת הסיכומים, בלי שמות המעלים',
+};
+
+/** One JSON file with the content rows. Nothing is downloaded unless every table was read. */
+function Backup() {
+  const [busy, setBusy] = useState(false);
+  const [counts, setCounts] = useState<Partial<Record<BackupTable, number>>>({});
+  const [done, setDone] = useState<BackupTable[]>([]);
+  const [failed, setFailed] = useState<{ table: BackupTable; text: string } | null>(null);
+  const [file, setFile] = useState<{ name: string; size: number } | null>(null);
+
+  async function run() {
+    setBusy(true);
+    setFailed(null);
+    setFile(null);
+    setCounts({});
+    setDone([]);
+    const tables: Record<string, unknown[]> = {};
+    for (const t of BACKUP_TABLES) {
+      try {
+        tables[t] = backupRows(t, await api.admin.readTable(t, (n) => setCounts((c) => ({ ...c, [t]: n }))));
+        setDone((d) => [...d, t]);
+      } catch (e) {
+        setFailed({ table: t, text: errText(e, ERROR_TEXT) });
+        setBusy(false);
+        return;
+      }
+    }
+    const blob = new Blob([buildBackup(tables, new Date())], { type: 'application/json' });
+    const name = backupName(todayIL());
+    downloadBlob(blob, name);
+    setFile({ name, size: blob.size });
+    setBusy(false);
+  }
+  const started = busy || failed || file;
+
+  return (
+    <div class="adm-form">
+      <h2 class="h-sec">גיבוי של תוכן האתר</h2>
+      <p>קובץ JSON אחד עם כל מה שכתוב באתר: קורסים, יחידות, שיעורים, רשימות של חומרים, הקלטות, מועדים, הודעות, תיקונים וסיכומים.</p>
+      <p class="note note-warn">
+        <Icon name="alert" size={18} />
+        <span>
+          <strong>הקבצים עצמם לא נכללים.</strong> מצגות, מבחנים וסיכומים שהועלו מופיעים בגיבוי רק כשורה עם שם ונתיב. כדי לשמור אותם צריך להוריד אותם בנפרד.
+        </span>
+      </p>
+      <p class="muted">גם פרטים של חברים, כתובות מייל, מעקב אישי ותוצאות תרגול לא נכללים. הקובץ מכיל את תוכן השיעורים, ולכן אל תפרסמו אותו.</p>
+      <button class="btn btn-primary" onClick={run} disabled={busy}>
+        <Icon name="download" size={18} /> {busy ? 'מכין את הגיבוי…' : file ? 'הורדת גיבוי נוסף' : 'הורדת גיבוי'}
+      </button>
+      {started && (
+        <ul class="backup-list" aria-label="מה נכנס לגיבוי">
+          {BACKUP_TABLES.map((t) => {
+            const ok = done.includes(t);
+            const bad = failed?.table === t;
+            return (
+              <li class={ok ? 'is-ok' : bad ? 'is-bad' : ''}>
+                <Icon name={ok ? 'check' : bad ? 'x' : 'more'} size={18} />
+                <span>{BACKUP_LABEL[t]}</span>
+                {counts[t] != null && <L>{counts[t]}</L>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div role="status">
+        {busy && (
+          <p class="muted">
+            {done.length} מתוך {BACKUP_TABLES.length}
+          </p>
+        )}
+        {file && (
+          <p class="note">
+            <Icon name="check" size={18} />
+            <span>
+              הגיבוי מוכן: <L>{file.name}</L> (<L>{formatBytes(file.size)}</L>). הוא נשמר בתיקיית ההורדות.
+            </span>
+          </p>
+        )}
+      </div>
+      {failed && <ErrorBox text={`הגיבוי נעצר ב"${BACKUP_LABEL[failed.table]}" ולא ירד קובץ. ${failed.text}`} onRetry={run} />}
+    </div>
   );
 }

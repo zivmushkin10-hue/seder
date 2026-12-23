@@ -66,7 +66,7 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   await fill('OKCODE');
   await clickText(page, 'button[type=submit]');
   await sleep(2500);
-  ok('join success lands on home', await page.evaluate(() => !!document.querySelector('.next')) && page.url().replace(BASE, '') === '/');
+  ok('join success lands on home', await page.evaluate(() => !!document.querySelector('.map')) && page.url().replace(BASE, '') === '/');
   await ctx.close();
 }
 // 3. sheet + back button, report submit, status + offline queue
@@ -91,7 +91,9 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   // status offline -> queued -> online -> flushed
   await page.setOfflineMode(true);
   await sleep(200);
-  await clickText(page, '.foot .status-opt', 'למדתי');
+  await clickText(page, '.lesson-bar button', 'לא התחלתי');
+  await sleep(300);
+  await clickText(page, '.sheet .status-opt', 'למדתי');
   await sleep(500);
   const q1 = await page.evaluate(() => localStorage.getItem('seder.progressQueue.v1'));
   ok('offline status change is queued', q1.includes('ir-04') && (await page.evaluate(() => !!document.querySelector('.status-wait'))), q1);
@@ -256,7 +258,7 @@ for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, {
       conceptsBtn: !!document.querySelector('#b-con .concepts-more') && getComputedStyle(document.querySelector('#b-con .concepts-more')).display !== 'none',
     };
   });
-  ok(`design [${tag}]: header strip shows reading time, questions and last update`, /35/.test(d.glance) && d.glance.includes('דקות') && d.glance.includes('שאלות') && d.glance.includes('עדכון אחרון') && d.ladderCur === 'נבדק מול המקורות', d.glance.replace(/\n/g, ' '));
+  ok(`design [${tag}]: header strip shows reading time, questions and last update`, /35/.test(d.glance) && d.glance.includes('דקות') && d.glance.includes('שאלות') && d.glance.includes('עודכן') && d.ladderCur === 'נבדק מול המקורות', d.glance.replace(/\n/g, ' '));
   ok(`design [${tag}]: summary panel separates the exam relevance`, d.abstract.includes('בשתי שורות') && d.abstract.includes('למה זה חשוב למבחן'));
   ok(`design [${tag}]: ==highlight== becomes a mark, a quotation gets its source line`, d.mark === 'הדגשה במרקר' && d.quoteBy === 'כותב לדוגמה, עמוד 12', `${d.mark} | ${d.quoteBy}`);
   ok(`design [${tag}]: key point, definition, example, remember`, d.key.includes('נקודת מפתח') && d.def.includes('הגדרה') && d.def.includes('אנרכיה') && d.def.includes('anarchy') && d.ex.includes('דוגמה') && d.ex.includes('שתי שכנות מתחמשות') && d.remember === 3);
@@ -279,7 +281,7 @@ for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, {
   ok(`design [${tag}]: floating status bar hides at the end of the lesson`, before && !(await footShown()));
   await page.evaluate(() => [...document.querySelectorAll('.lesson-end .status-opt')].find((b) => b.textContent.includes('תרגלתי')).click());
   await sleep(200);
-  ok(`design [${tag}]: status can be set from the end of the lesson`, await page.evaluate(() => document.querySelector('.lesson-end .status-opt.is-on')?.textContent.includes('תרגלתי') && document.querySelector('.foot .status-opt.is-on')?.textContent.includes('תרגלתי')));
+  ok(`design [${tag}]: status can be set from the end of the lesson`, await page.evaluate(() => document.querySelector('.lesson-end .status-opt.is-on')?.textContent.includes('תרגלתי') && document.querySelector('.lesson-bar')?.textContent.includes('תרגלתי')));
   ok(`no page errors (design, ${tag})`, errors.length === 0, errors.join(';'));
   await ctx.close();
 }

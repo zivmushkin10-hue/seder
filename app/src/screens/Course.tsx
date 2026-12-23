@@ -1,25 +1,28 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, LESSON_STATUS_LABEL, RECORDING_KIND_LABEL, RECORDINGS_HELP, STATUS_LABEL, UNIT_KIND_LABEL, UNIT_STATE_LABEL } from '../copy';
+import { CATEGORY_LABEL, CATEGORY_ORDER, ERROR_TEXT, RECORDING_KIND_LABEL, RECORDINGS_HELP, STATUS_LABEL, UNIT_KIND_LABEL, UNIT_STATE_LABEL } from '../copy';
 import { fmtDate, inDays } from '../lib/dates';
-import { examRows } from '../lib/exams';
+import { examRows, type ExamRow } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
-import { httpUrl } from '../lib/labels';
+import { hereOn } from '../lib/here';
+import { httpUrl, shortTitle } from '../lib/labels';
 import { outsideMocks, questionsOfLesson } from '../lib/questions';
 import { loc } from '../lib/router';
-import { courseBySlug, courseCounts, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
+import { courseBySlug, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
 import type { Material, Recording, Unit } from '../types';
 import { Empty, ErrorBox, L, Link, Loading } from '../ui/basics';
 import { CardsLink, ExamLinks } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
 import { Ring } from '../ui/Ring';
-import { Page } from '../ui/Shell';
+import { shortDay } from '../ui/LineMap';
+import { Page, SearchButton } from '../ui/Shell';
+import { Sheet } from '../ui/Sheet';
 import { StatusPicker } from '../ui/StatusPicker';
 
 type Tab = 'lessons' | 'materials' | 'practice' | 'past';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'lessons', label: 'שיעורים' },
+  { id: 'lessons', label: 'תחנות' },
   { id: 'materials', label: 'חומרים' },
   { id: 'practice', label: 'תרגול' },
   { id: 'past', label: 'מבחני עבר' },
@@ -29,28 +32,36 @@ export function Course({ slug }: { slug: string }) {
   const course = courseBySlug.value[slug];
   if (!course)
     return (
-      <Page title="קורס" back="/courses">
-        <Empty title="הקורס לא נמצא" action={<Link to="/courses" class="btn">לרשימת הקורסים</Link>} />
+      <Page title="קורס" back="/">
+        <Empty title="הקורס לא נמצא" action={<Link to="/" class="btn">למפה</Link>} />
       </Page>
     );
   const q = loc.value.query.get('tab') as Tab | null;
-  const tab: Tab = q && TABS.some((t) => t.id === q) ? q : course.mode === 'materials' ? 'materials' : 'lessons';
+  const tab: Tab = q && TABS.some((t) => t.id === q) ? q : 'lessons';
   const exam = examRows('exam_a').find((r) => r.course.slug === slug);
-  const c = courseCounts(slug);
   const hide = hideCountdown.s.value === '1';
 
   return (
-    <Page title={course.title} back="/courses" accent={`var(--c-${slug})`}>
-      <div class="course-head">
-        {exam && (
-          <p class="course-when">
-            מבחן מועד א: <L>{fmtDate(exam.date)}</L>
-            {!hide && exam.days >= 0 && <strong> · {inDays(exam.days)}</strong>}
-          </p>
+    <Page title={course.title} back="/" backLabel="חזרה למפה" accent={`var(--c-${slug})`} actions={<SearchButton />}>
+      <div class="line-head">
+        {exam && exam.days >= 0 && (
+          <span class={'roundel roundel-inv' + (hide ? ' is-long' : '')} data-head-stop aria-hidden="true">
+            <L>{hide ? shortDay(exam.date) : exam.days}</L>
+          </span>
         )}
-        <p class="course-count">
-          {c.ready} מתוך {c.total} יחידות מוכנות
-        </p>
+        <div>
+          <p class="line-title" aria-hidden="true">
+            {shortTitle(course.title)}
+          </p>
+          {exam && (
+            <p>
+              המבחן ב-<L>{fmtDate(exam.date)}</L>
+              {!hide && exam.days >= 0 && <>, {inDays(exam.days)}</>}
+            </p>
+          )}
+        </div>
+      </div>
+      <div class="course-head">
         {(course.exam_format || course.grade_rules || course.lecturer) && (
           <details class="fold">
             <summary>פרטי הקורס והמבחן</summary>
@@ -94,7 +105,7 @@ export function Course({ slug }: { slug: string }) {
         ))}
       </nav>
 
-      {tab === 'lessons' && <LessonsTab slug={slug} materialsOnly={course.mode === 'materials'} />}
+      {tab === 'lessons' && <LessonsTab slug={slug} materialsOnly={course.mode === 'materials'} exam={exam || null} />}
       {tab === 'materials' && <MaterialsTab slug={slug} />}
       {tab === 'practice' && <PracticeTab slug={slug} />}
       {tab === 'past' && <MaterialsTab slug={slug} pastOnly />}
@@ -102,61 +113,156 @@ export function Course({ slug }: { slug: string }) {
   );
 }
 
-function LessonsTab({ slug, materialsOnly }: { slug: string; materialsOnly: boolean }) {
+// where the train stood when this line was last on the screen, so that it can be seen moving on
+const trainWas = new Map<string, number>();
+
+function LessonsTab({ slug, materialsOnly, exam }: { slug: string; materialsOnly: boolean; exam: ExamRow | null }) {
   const list = unitsByCourse.value[slug] || [];
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Unit | null>(null);
+  const here = hereOn(slug);
+  const hide = hideCountdown.s.value === '1';
+  const line = useRef<HTMLOListElement>(null);
+  const train = useRef<HTMLSpanElement>(null);
+
+  // the train stands on its stop; when that changed since the last visit it travels there
+  useLayoutEffect(() => {
+    const el = train.current;
+    const stops = line.current?.querySelectorAll<HTMLElement>('.stop-n');
+    if (!el || !here || !stops?.[here.index]) return;
+    const topOf = (i: number) => {
+      const s = stops[i].getBoundingClientRect();
+      return s.top + s.height / 2 - line.current!.getBoundingClientRect().top - el.offsetHeight / 2;
+    };
+    const place = () => (el.style.insetBlockStart = `${topOf(here.index)}px`);
+    place();
+    const from = trainWas.get(slug);
+    trainWas.set(slug, here.index);
+    if (from != null && from !== here.index && stops[from] && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const dy = topOf(from) - topOf(here.index);
+      stops[here.index].scrollIntoView({ block: 'center' });
+      el.animate?.([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 900, delay: 450, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' });
+    }
+    const ro = new ResizeObserver(place);
+    ro.observe(line.current!);
+    return () => ro.disconnect();
+  }, [slug, here?.index, list.length]);
+
   if (!list.length) return <Empty icon="book" title="עוד אין יחידות בקורס הזה" />;
   return (
     <>
-      {materialsOnly && <p class="note">בקורס הזה אין שיעורים כתובים. היחידות כאן משמשות למעקב, והחומרים נמצאים בלשונית "חומרים".</p>}
-      <ol class="units">
+      {materialsOnly && <p class="muted stops-note">בקורס הזה אין שיעורים כתובים. בכל תחנה מחכים הקבצים והתרגולים שלה.</p>}
+      <ol class="stops" ref={line}>
+        {here && (
+          <li class="train stop-train" ref={train as never} aria-hidden="true">
+            <L>{here.unit.n}</L>
+          </li>
+        )}
         {list.map((u) => (
-          <UnitRow u={u} open={open === u.id} onToggle={() => setOpen(open === u.id ? null : u.id)} />
+          <Stop u={u} here={here?.unit.id === u.id ? (here.block ? 'read' : 'next') : null} materialsOnly={materialsOnly} onOpen={() => setOpen(u)} />
         ))}
+        {exam && (
+          <li class="stop stop-last">
+            <Link to="/exams" class="stop-link">
+              <span class={'roundel' + (hide || exam.days < 0 ? ' is-long' : '')} aria-hidden="true">
+                <L>{exam.days < 0 ? '✓' : hide ? shortDay(exam.date) : exam.days}</L>
+              </span>
+              <span class="stop-main">
+                <strong>תחנה אחרונה: המבחן</strong>
+                <span>
+                  <L>{fmtDate(exam.date)}</L>
+                  {exam.time && (
+                    <>
+                      , <L>{exam.time}</L>
+                    </>
+                  )}
+                </span>
+              </span>
+            </Link>
+          </li>
+        )}
       </ol>
+      <UnitSheet slug={slug} unit={open} onClose={() => setOpen(null)} />
     </>
   );
 }
 
-export function UnitRow({ u, open, onToggle }: { u: Unit; open: boolean; onToggle: () => void }) {
+/** One stop: its number is the lesson, the ring beside it is where I stand with it. */
+function Stop({ u, here, materialsOnly, onOpen }: { u: Unit; here: 'read' | 'next' | null; materialsOnly: boolean; onOpen: () => void }) {
   const st = statusOf(u.id);
   const lesson = lessonIndex.value[u.id];
+  const done = st !== 'not_started';
+  const note = here ? (here === 'read' ? 'כאן עצרת' : 'התחנה הבאה') : lesson ? (done ? STATUS_LABEL[st] : 'שיעור מוכן') : materialsOnly || u.state === 'ready' ? 'קבצים ותרגולים' : UNIT_STATE_LABEL[u.state];
   const body = (
     <>
-      <span class="unit-n">
+      <span class="stop-n" data-stop aria-hidden="true">
         <L>{u.n}</L>
       </span>
-      <span class="unit-main">
-        <span class="unit-title">{u.title}</span>
-        <span class="unit-sub">
-          {u.kind !== 'content' && <span class="tag">{UNIT_KIND_LABEL[u.kind]}</span>}
-          {lesson ? <span>{LESSON_STATUS_LABEL[lesson.status]}</span> : <span class={'tag tag-' + u.state}>{u.state === 'ready' ? 'בלי שיעור כתוב' : UNIT_STATE_LABEL[u.state]}</span>}
+      <span class="stop-main">
+        <strong>{u.title}</strong>
+        <span>
+          {u.kind !== 'content' && !here && UNIT_KIND_LABEL[u.kind] ? `${UNIT_KIND_LABEL[u.kind]}, ` : ''}
+          {note}
         </span>
       </span>
     </>
   );
   return (
-    <li class={'unit' + (open ? ' is-open' : '')}>
-      <div class="unit-row">
-        <button class="unit-ring" onClick={onToggle} aria-expanded={open} aria-label={`הסטטוס שלי: ${STATUS_LABEL[st]}. שינוי`}>
-          <Ring status={st} size={26} />
+    <li class={'stop' + (done ? ' is-done' : '') + (lesson || materialsOnly ? '' : ' is-open') + (here ? ' is-here' : '')}>
+      {lesson ? (
+        <Link to={`/c/${u.course_slug}/u/${u.id}`} class="stop-link">
+          {body}
+        </Link>
+      ) : (
+        <button class="stop-link" onClick={onOpen} aria-haspopup="dialog">
+          {body}
         </button>
-        {lesson ? (
-          <Link to={`/c/${u.course_slug}/u/${u.id}`} class="unit-link">
-            {body}
-            <Icon name="forward" />
-          </Link>
-        ) : (
-          <div class="unit-link is-off">{body}</div>
-        )}
-      </div>
-      {open && (
-        <div class="unit-pick">
-          <StatusPicker unitId={u.id} onPicked={onToggle} />
-          {u.need_to_know && <p class="unit-need">{u.need_to_know}</p>}
+      )}
+      <button class="stop-ring" onClick={onOpen} aria-haspopup="dialog" aria-label={`${u.title}: ${STATUS_LABEL[st]}. פרטים ושינוי סטטוס`}>
+        <Ring status={st} size={26} />
+      </button>
+    </li>
+  );
+}
+
+/** A stop up close: my status, what to know for the exam, and its files. */
+function UnitSheet({ slug, unit, onClose }: { slug: string; unit: Unit | null; onClose: () => void }) {
+  const mats = useLoad(() => (unit ? api.listMaterials(slug).catch(() => [] as Material[]) : Promise.resolve([] as Material[])), [slug, unit?.id]);
+  const files = (mats.data || []).filter((m) => m.unit_id === unit?.id).sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.sort - b.sort);
+  return (
+    <Sheet open={!!unit} onClose={onClose} title={unit ? `${unit.n}. ${unit.title}` : ''}>
+      {unit && (
+        <div class="unit-sheet">
+          <StatusPicker unitId={unit.id} />
+          {unit.need_to_know && (
+            <section>
+              <h3 class="h-cat">מה צריך לדעת</h3>
+              <p>{unit.need_to_know}</p>
+            </section>
+          )}
+          {lessonIndex.value[unit.id] && (
+            <Link to={`/c/${slug}/u/${unit.id}`} class="btn btn-primary btn-block">
+              לפתוח את השיעור
+            </Link>
+          )}
+          <section>
+            <h3 class="h-cat">קבצים</h3>
+            {mats.loading ? (
+              <Loading />
+            ) : files.length ? (
+              <ul class="ruled files">
+                {files.map((m) => (
+                  <li>
+                    <MaterialRow m={m} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="muted">עוד לא הועלו קבצים ליחידה הזאת.</p>
+            )}
+          </section>
         </div>
       )}
-    </li>
+    </Sheet>
   );
 }
 

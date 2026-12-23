@@ -16,6 +16,8 @@ import {
   layoutMatrix,
   layoutSpectrum,
   layoutTimeline,
+  payoffs,
+  switchGain,
   type Arrow,
   type Measure,
   type TextBlock,
@@ -23,7 +25,7 @@ import {
 import type { BarsFigure, CurveFigure, Figure, FigureBlock, FigureKind, FlowFigure, LevelsFigure, MatrixFigure, SpectrumFigure, TimelineFigure } from '../types';
 import { T } from './basics';
 
-const FONT = "Heebo, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
+const FONT = "'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
 let ctx: CanvasRenderingContext2D | null | undefined;
 /** Real text widths from the browser; the estimate of lib/figures.ts when there is no canvas. */
 const measure: Measure = (text, size, bold) => {
@@ -69,7 +71,7 @@ function useFontsReady(): number {
     const fonts = document.fonts;
     if (!fonts) return;
     // ask for both weights by name: text inside a drawing may be the first on the page to need one of them
-    Promise.all([fonts.load(`400 14px Heebo`, 'אa1'), fonts.load(`700 14px Heebo`, 'אa1'), fonts.ready]).then(() => live && setN(1), () => {});
+    Promise.all([fonts.load(`400 14px 'IBM Plex Sans Hebrew'`, 'אa1'), fonts.load(`700 14px 'IBM Plex Sans Hebrew'`, 'אa1'), fonts.ready]).then(() => live && setN(1), () => {});
     return () => {
       live = false;
     };
@@ -213,6 +215,53 @@ function Matrix({ fig, w }: { fig: MatrixFigure; w: number }) {
         ))}
       <rect class="fg-frame" x="0.5" y={top + 0.5} width={L.width - 1} height={L.height - top - 1} />
     </Svg>
+  );
+}
+
+/** Cells of a game that can be tapped: does either side gain by moving out of this cell alone? */
+function GameCells({ fig, w }: { fig: MatrixFigure & { exam?: number | null }; w: number }) {
+  const p = useMemo(() => payoffs(fig), [fig]);
+  const [at, setAt] = useState<[number, number] | null>(null);
+  if (!p) return null;
+  const L = layoutMatrix(fig, w, measure);
+  const [a, b] = [fig.row_title?.trim() || 'מי שבוחר שורה', fig.col_title?.trim() || 'מי שבוחר עמודה'];
+  const say = (who: 0 | 1, r: number, c: number) => {
+    const g = switchGain(p, r, c, who);
+    const now = p.v[r][c][who];
+    const then = who === 0 ? p.v[1 - r][c][0] : p.v[r][1 - c][1];
+    const to = who === 0 ? fig.rows[1 - r] : fig.cols[1 - c];
+    return `${who === 0 ? a : b}: מעבר לבד ל"${to}" ישנה ${now} ל-${then}, ${g > 0 ? 'וזה כדאי' : g < 0 ? 'וזה לא כדאי' : 'וזה לא משנה'}.`;
+  };
+  const stable = at && switchGain(p, at[0], at[1], 0) <= 0 && switchGain(p, at[0], at[1], 1) <= 0;
+  return (
+    <>
+      <div class="game" style={{ inlineSize: `${L.width}px`, blockSize: `${L.height}px` }}>
+        {L.cells.map((c) => {
+          const on = !!at && at[0] === c.r && at[1] === c.c;
+          return (
+            <button
+              type="button"
+              class={'game-cell' + (on ? ' is-on' : '')}
+              aria-pressed={on}
+              aria-label={`${fig.rows[c.r]}, ${fig.cols[c.c]}: ${fig.cells[c.r][c.c]}`}
+              style={{ left: `${c.rect.x}px`, top: `${c.rect.y}px`, width: `${c.rect.w}px`, height: `${c.rect.h}px` }}
+              onClick={() => setAt([c.r, c.c])}
+            />
+          );
+        })}
+      </div>
+      <div class="game-say" aria-live="polite">
+        {at ? (
+          <>
+            <strong>{stable ? 'יציב: לאף אחד לא כדאי לזוז לבד.' : 'לא יציב: יש מי שכדאי לו לזוז.'}</strong>
+            <span>{say(0, at[0], at[1])}</span>
+            <span>{say(1, at[0], at[1])}</span>
+          </>
+        ) : (
+          <span>לחצו על משבצת כדי לבדוק אם היא יציבה.</span>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -375,6 +424,7 @@ export function FigureView({ fig }: { fig: FigureBlock }) {
     <figure class={`fig fig-${fig.kind}`}>
       <div class="fig-canvas" ref={ref}>
         {body}
+        {fig.kind === 'matrix' && <GameCells fig={fig} w={w} key={fonts} />}
       </div>
       {fig.caption && (
         <figcaption class="fig-cap">

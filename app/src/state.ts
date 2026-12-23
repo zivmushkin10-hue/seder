@@ -78,7 +78,7 @@ export function applyTheme() {
   if (t === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
   const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12161d' : '#f7f8f5');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e1628' : '#ffffff');
 }
 
 // ---- bootstrap

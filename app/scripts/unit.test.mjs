@@ -28,6 +28,8 @@ import {
   layoutSpectrum,
   layoutTimeline,
   linePath,
+  payoffs,
+  switchGain,
   niceTicks,
   smoothPath,
   wrapLines,
@@ -689,4 +691,18 @@ test('backup: rows as they are, summaries without anything about the uploader', 
   assert.deepEqual([b.counts, b.created_at], [{ units: 2 }, '1970-01-01T00:00:00.000Z']);
   assert.equal(backupName('2026-12-23'), 'pachmist-backup-2026-12-23.json');
   assert.ok(!BACKUP_TABLES.some((t) => /member|progress|practice|position|report/.test(t)));
+});
+
+test('payoffs of a 2x2 game: only when the figure says how to read them, and never for an exam question', () => {
+  const g = (cells, caption, more = {}) => ({ rows: ['a', 'b'], cols: ['c', 'd'], cells, caption, ...more });
+  const arms = [['3, 3', '1, 4'], ['4, 1', '2, 2']];
+  assert.equal(payoffs(g(arms, 'בלי הסבר')), null);
+  assert.equal(payoffs(g(arms, 'מספר גבוה טוב יותר', { exam: 1 })), null);
+  const p = payoffs(g(arms, 'מספר גבוה טוב יותר'));
+  assert.deepEqual([0, 1].map((w) => switchGain(p, 1, 1, w)), [-1, -1]); // stable
+  assert.deepEqual([0, 1].map((w) => switchGain(p, 0, 0, w)), [1, 1]);
+  const years = payoffs(g([['א: 1, ב: 1', 'א: 3, ב: 0*'], ['א: 0*, ב: 3', 'א: 2*, ב: 2*']], 'קטן יותר טוב יותר'));
+  assert.equal(years.low, true);
+  assert.equal(payoffs(g([['3*, 3', '1, 4'], ['4, 1', '2, 2']], 'מספר גבוה טוב יותר')), null); // stars that contradict the numbers
+  assert.equal(payoffs(g([['5, 5', '1, X'], ['X, 1', '3, 3']], 'מספר גבוה טוב יותר')), null);
 });

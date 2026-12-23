@@ -681,3 +681,45 @@ export function figureHasData(fig: Figure): boolean {
       return false;
   }
 }
+
+// ---------------------------------------------------------------- payoffs of a 2x2 game
+export interface Payoffs {
+  /** [row][column] = [who chooses the row, who chooses the column] */
+  v: [number, number][][];
+  /** true when a small number is the good one (years in prison) */
+  low: boolean;
+}
+/**
+ * The numbers of a 2x2 game, when the figure leaves no doubt how to read them: two numbers in every cell, and either
+ * a caption that says which numbers are better or stars that mark the best responses. When there are stars they must
+ * agree with the numbers. Anything else, and every figure of an exam question, gives null.
+ */
+export function payoffs(fig: Pick<MatrixFigure, 'cells' | 'rows' | 'cols' | 'caption'> & { exam?: number | null }): Payoffs | null {
+  if (fig.exam != null || arr(fig.rows).length !== 2 || arr(fig.cols).length !== 2 || arr(fig.cells).length !== 2) return null;
+  const stars: boolean[][][] = [];
+  const v: Payoffs['v'] = [];
+  for (const row of arr(fig.cells)) {
+    if (arr(row).length !== 2) return null;
+    v.push([]);
+    stars.push([]);
+    for (const c of arr(row)) {
+      const m = /^(?:[א-תA-Z]\s*:\s*)?(-?\d+)(\*?)\s*,\s*(?:[א-תA-Z]\s*:\s*)?(-?\d+)(\*?)$/.exec(str(c).trim());
+      if (!m) return null;
+      v[v.length - 1].push([Number(m[1]), Number(m[3])]);
+      stars[stars.length - 1].push([!!m[2], !!m[4]]);
+    }
+  }
+  const cap = str(fig.caption);
+  const low = /(קטן|נמוך) יותר טוב/.test(cap);
+  const starred = stars.flat(2).some(Boolean);
+  if (!low && !starred && !/(גדול|גבוה) (יותר )?טוב/.test(cap)) return null;
+  const p: Payoffs = { v, low };
+  if (starred) for (const r of [0, 1]) for (const c of [0, 1]) for (const who of [0, 1] as const) if (stars[r][c][who] !== (switchGain(p, r, c, who) <= 0)) return null;
+  return p;
+}
+/** What the player gains by changing only their own choice; above 0 means it pays to switch. */
+export function switchGain(p: Payoffs, r: number, c: number, who: 0 | 1): number {
+  const now = p.v[r][c][who];
+  const then = who === 0 ? p.v[1 - r][c][0] : p.v[r][1 - c][1];
+  return p.low ? now - then : then - now;
+}

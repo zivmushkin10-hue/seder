@@ -10,7 +10,7 @@ const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome
 const page = await browser.newPage();
 async function shot(name, size, markup, pad = 0) {
   await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
-  await page.setContent(`<body style="margin:0;background:${pad ? '#f7f8f5' : 'transparent'}"><div style="width:${size}px;height:${size}px;padding:${pad}px;box-sizing:border-box">${markup}</div>`);
+  await page.setContent(`<body style="margin:0;background:${pad ? '#14213d' : 'transparent'}"><div style="width:${size}px;height:${size}px;padding:${pad}px;box-sizing:border-box">${markup}</div>`);
   await page.screenshot({ path: dir + name, omitBackground: !pad, clip: { x: 0, y: 0, width: size, height: size } });
 }
 await shot('icon-192.png', 192, svg);

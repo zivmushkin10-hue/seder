@@ -1,7 +1,7 @@
 // Bottom sheet on phones, centred dialog on wide screens. Opening pushes a history entry so
 // the Android back button (and browser back) closes the sheet instead of leaving the page.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
 
 let openCount = 0;
@@ -10,6 +10,21 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  // while the sheet slides out it keeps showing what it had, even if the caller already cleared it
+  const kept = useRef<{ title: string; children: ComponentChildren; footer?: ComponentChildren }>({ title, children, footer });
+  if (open) kept.current = { title, children, footer };
+  const [leaving, setLeaving] = useState(false);
+  const was = useRef(open);
+  if (was.current !== open) {
+    was.current = open;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setLeaving(!open && !still);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(false), 220);
+    return () => clearTimeout(t);
+  }, [leaving]);
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +53,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     document.addEventListener('keydown', onKey, true);
     openCount++;
     document.documentElement.classList.add('sheet-open');
-    const t = setTimeout(() => (ref.current?.querySelector<HTMLElement>('[data-autofocus]') || ref.current?.querySelector<HTMLElement>('.sheet-body button, .sheet-body textarea, .sheet-body input'))?.focus({ preventScroll: true }), 30);
+    const t = setTimeout(() => (ref.current?.querySelector<HTMLElement>('[data-autofocus]') || ref.current?.querySelector<HTMLElement>('.sheet-body [aria-checked="true"]') || ref.current?.querySelector<HTMLElement>('.sheet-body button, .sheet-body textarea, .sheet-body input'))?.focus({ preventScroll: true }), 30);
     return () => {
       clearTimeout(t);
       window.removeEventListener('popstate', onPop);
@@ -50,9 +65,10 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open && !leaving) return null;
+  if (!open) ({ title, children, footer } = kept.current);
   return (
-    <div class="sheet-wrap">
+    <div class={'sheet-wrap' + (open ? '' : ' is-leaving')} inert={!open}>
       <div class="sheet-backdrop" onClick={() => onClose()} />
       <div class="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div class="sheet-head">

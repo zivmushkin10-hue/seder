@@ -1,17 +1,17 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, LESSON_STATUS_HELP, LESSON_STATUS_LABEL, LESSON_STATUS_ORDER, ORIGIN_LABEL, RECORDINGS_HELP } from '../copy';
+import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, LESSON_STATUS_HELP, LESSON_STATUS_LABEL, LESSON_STATUS_ORDER, ORIGIN_LABEL, RECORDINGS_HELP, STATUS_LABEL } from '../copy';
 import { fmtDate } from '../lib/dates';
 import { figureHasData } from '../lib/figures';
 import { useLoad } from '../lib/hooks';
-import { groupByRec, groupRefs, recLabel, recUrl } from '../lib/labels';
+import { groupByRec, groupRefs, lineName, recLabel, recUrl } from '../lib/labels';
 import { estimateMinutes } from '../lib/lessonStats';
 import { fetchLesson } from '../lib/lessons';
 import { answerIndex, isUndecided, mockExams, openAnswer, questionsOfLesson } from '../lib/questions';
-import { loc } from '../lib/router';
+import { loc, navigate } from '../lib/router';
 import { norm } from '../lib/text';
-import { courseBySlug, lessonIndex, online, positions, savePosition, unitById, unitsByCourse } from '../state';
+import { courseBySlug, lessonIndex, online, positions, savePosition, setStatus, statusOf, unitById, unitsByCourse } from '../state';
 import { type Block, type ListenBlock, type Recording, type SectionBlock } from '../types';
 import { Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
 import { Callout, Compare, Concepts, Definition, Example, KeyPoint, OriginBadge, Remember } from '../ui/blocks';
@@ -21,6 +21,7 @@ import { FigureView } from '../ui/figures';
 import { Icon } from '../ui/icons';
 import { Md, MdInline } from '../ui/Md';
 import { ReportSheet, takeSelection, type ReportTarget } from '../ui/ReportSheet';
+import { Ring } from '../ui/Ring';
 import { Page } from '../ui/Shell';
 import { Sheet } from '../ui/Sheet';
 import { StatusPicker } from '../ui/StatusPicker';
@@ -99,6 +100,38 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   const lesson = data?.lesson || null;
   const blocks = lesson?.blocks || [];
   const back = `/c/${slug}`;
+  const [panel, setPanel] = useState<'files' | 'terms' | 'status' | null>(null);
+  const [term, setTerm] = useState<LessonTerm | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const terms = useMemo(() => (lesson ? termsOf(lesson.blocks) : []), [lesson]);
+  const files = mats.data || [];
+  const recs = useMemo(() => {
+    const rows = blocks.flatMap((b) => (b?.type === 'listen' ? groupByRec(b.rows) : []));
+    return rows.map((g) => ({ label: recLabel(g.rec) || 'הקלטה', url: recUrl(recordings.data || [], g.rec, g.url) })).filter((r): r is { label: string; url: string } => !!r.url);
+  }, [lesson, recordings.data]);
+
+  // a term of this lesson's glossary, where the text sets it in bold, opens its definition on the spot
+  useEffect(() => {
+    if (!lesson || !bodyRef.current || !terms.length) return;
+    const byName = new Map(terms.flatMap((t) => t.names.map((n) => [n, t] as const)));
+    const seen = new Set<LessonTerm>();
+    for (const el of bodyRef.current.querySelectorAll<HTMLElement>('.blk-section .md strong, .blk-text .md strong')) {
+      const t = byName.get(norm((el.textContent || '').replace(/[.,:;?]+$/, '')));
+      if (!t || seen.has(t) || el.closest('a, button, mark')) continue;
+      seen.add(t);
+      el.classList.add('term');
+      el.dataset.gloss = String(terms.indexOf(t));
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-haspopup', 'dialog');
+    }
+  }, [lesson, terms]);
+  const onTerm = (e: Event) => {
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-gloss]') : null;
+    if (!el) return;
+    e.preventDefault();
+    setTerm(terms[Number(el.dataset.gloss)] || null);
+  };
 
   // numbered sections, each with the sub-sections that follow it
   const toc = useMemo(() => {
@@ -115,7 +148,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   const minutes = useMemo(() => (lesson ? Number(lesson.meta?.est_minutes) || estimateMinutes(lesson.blocks) : 0), [lesson]);
   const siblings = unitsByCourse.value[slug] || [];
   const idx = siblings.findIndex((u) => u.id === unitId);
-  const nextUnit = idx >= 0 ? siblings[idx + 1] : null;
+  const nextStop = idx >= 0 ? siblings.slice(idx + 1).find((u) => lessonIndex.value[u.id]) : null;
 
   // deep link to a block (#id), once the blocks are on the page
   useEffect(() => {
@@ -194,7 +227,18 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       inner
       wide
       accent={`var(--c-${slug})`}
-      footer={unit && lesson ? <StatusPicker unitId={unitId} compact /> : undefined}
+      backLabel={`חזרה לקו ${lineName(course)}`}
+      footer={
+        unit && lesson ? (
+          <div class="lesson-bar">
+            {(files.length > 0 || recs.length > 0) && <button onClick={() => setPanel('files')}>חומרים</button>}
+            {terms.length > 0 && <button onClick={() => setPanel('terms')}>מושגים</button>}
+            <button onClick={() => setPanel('status')} aria-label={`הסטטוס שלי: ${STATUS_LABEL[statusOf(unitId)]}. שינוי`}>
+              <Ring status={statusOf(unitId)} size={20} /> {STATUS_LABEL[statusOf(unitId)]}
+            </button>
+          </div>
+        ) : undefined
+      }
       actions={
         lesson && (
           <>
@@ -208,6 +252,54 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
         )
       }
     >
+      {(unit || lesson) && !(error && !data) && (
+        <div class="cover">
+          <div class="cover-in">
+            <div class="cover-top">
+              {unit && (
+                <span class="roundel roundel-inv roundel-big" data-head-stop aria-hidden="true">
+                  <L>{unit.n}</L>
+                </span>
+              )}
+              <h2 class="lesson-title">{title}</h2>
+            </div>
+            {lesson?.meta?.subtitle && (
+              <p class="lesson-sub">
+                <T>{String(lesson.meta.subtitle)}</T>
+              </p>
+            )}
+            {lesson && (
+              <>
+                <p class="glance">
+                  כ-<L>{minutes}</L> דקות קריאה, <L>{qCount}</L> שאלות. עודכן ב-<L>{fmtDate(lesson.updated_at)}</L>
+                </p>
+                <div class="cover-actions">
+                  {resumeBlock && !resumeDismissed ? (
+                    <button
+                      class="cover-start"
+                      onClick={() => {
+                        setResumeDismissed(true);
+                        jump(resumeBlock.id);
+                      }}
+                    >
+                      להמשיך מאיפה שעצרת
+                    </button>
+                  ) : (
+                    blocks.length > 0 && (
+                      <button class="cover-start" onClick={() => jump(blocks[0].id)}>
+                        להתחיל לקרוא
+                      </button>
+                    )
+                  )}
+                  <button class="read-toggle" onClick={reading ? exitReading : enterReading} aria-pressed={reading}>
+                    {reading ? 'יציאה ממסך מלא' : 'מסך מלא'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {loading && !data && <Loading label="טוען את השיעור…" />}
       {error && !data && (
         <ErrorBox
@@ -229,76 +321,6 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       {lesson && (
         <article class="lesson">
           <header class="lesson-head">
-            <div class="cover" data-n={unit ? String(unit.n) : undefined}>
-            <div class="lesson-kicker">
-              {unit && (
-                <span class="unit-badge" aria-hidden="true">
-                  <L>{unit.n}</L>
-                </span>
-              )}
-              <p class="lesson-course">
-                <Link to={back}>{course?.title}</Link>
-                {unit && (
-                  <span>
-                    יחידה <L>{unit.n}</L>
-                    {siblings.length > 1 && (
-                      <>
-                        {' '}
-                        מתוך <L>{siblings.length}</L>
-                      </>
-                    )}
-                  </span>
-                )}
-              </p>
-            </div>
-            <h2 class="lesson-title">{title}</h2>
-            {lesson.meta?.subtitle && (
-              <p class="lesson-sub">
-                <T>{String(lesson.meta.subtitle)}</T>
-              </p>
-            )}
-            <ul class="glance" aria-label="השיעור במבט אחד">
-              <li>
-                <Icon name="clock" size={18} />
-                <span>
-                  <strong>
-                    כ-<L>{minutes}</L> דקות
-                  </strong>
-                  <small>קריאה</small>
-                </span>
-              </li>
-              <li>
-                <Icon name="practice" size={18} />
-                <span>
-                  <strong>
-                    <L>{qCount}</L> שאלות
-                  </strong>
-                  <small>לתרגול</small>
-                </span>
-              </li>
-              <li>
-                <Icon name="refresh" size={18} />
-                <span>
-                  <strong>
-                    <L>{fmtDate(lesson.updated_at)}</L>
-                  </strong>
-                  <small>
-                    עדכון אחרון, גרסה <L>{lesson.version}</L>
-                  </small>
-                </span>
-              </li>
-            </ul>
-            <div class="cover-actions">
-              {blocks.length > 0 && (
-                <button class="cover-start" onClick={() => jump(blocks[0].id)}>
-                  להתחיל לקרוא <Icon name="down" size={18} />
-                </button>
-              )}
-              <button class="read-toggle" onClick={reading ? exitReading : enterReading} aria-pressed={reading}>
-                <Icon name={reading ? 'shrink' : 'expand'} size={18} /> {reading ? 'יציאה ממסך מלא' : 'מסך מלא'}
-              </button>
-            </div>
-            </div>
             <div class="lesson-status">
               <div class="ladder-track" aria-hidden="true">
                 {LESSON_STATUS_ORDER.map((_, i) => (
@@ -363,26 +385,6 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             </section>
           )}
 
-          {resumeBlock && !resumeDismissed && (
-            <div class="resume" role="status">
-              <span>
-                עצרת ב: <strong>{blockLabel(resumeBlock)}</strong>
-              </span>
-              <button
-                class="btn btn-small"
-                onClick={() => {
-                  setResumeDismissed(true);
-                  jump(resumeBlock.id);
-                }}
-              >
-                להמשיך משם
-              </button>
-              <button class="iconbtn" aria-label="סגירה" onClick={() => setResumeDismissed(true)}>
-                <Icon name="x" size={18} />
-              </button>
-            </div>
-          )}
-
           {toc.length > 1 && (
             <>
               <button class="toc-bar" onClick={() => setTocOpen(true)} aria-haspopup="dialog">
@@ -441,7 +443,10 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
           )}
 
           <Recordings.Provider value={recordings.data || []}>
-            <div class="lesson-body">
+            <div class="lesson-body" onClick={onTerm} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTerm(e)} ref={bodyRef}>
+              <div class="train-track" aria-hidden="true">
+                <span class="train" />
+              </div>
               {blocks.map((b) => (
                 <BlockView b={b} key={b.id} onReport={() => openReport(b, blockLabel(b))} />
               ))}
@@ -485,22 +490,22 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                   <Icon name="forward" />
                 </Link>
               )}
-              {nextUnit && lessonIndex.value[nextUnit.id] ? (
-                <Link to={`/c/${slug}/u/${nextUnit.id}`} class="cta cta-quiet">
-                  <Icon name="book" />
+              <button
+                class="next-stop"
+                onClick={() => {
+                  if (statusOf(unitId) === 'not_started') setStatus(unitId, 'learned');
+                  // the position decides where the train is, so it is saved even after a short visit
+                  if (blocks.length) savePosition(unitId, blocks[blocks.length - 1].id);
+                  navigate(back);
+                }}
+              >
+                <strong>{nextStop ? 'סיימתי, לתחנה הבאה' : 'סיימתי, חזרה לקו'}</strong>
+                {nextStop && (
                   <span>
-                    <strong>היחידה הבאה</strong>
-                    <small>
-                      {nextUnit.n}. {nextUnit.title}
-                    </small>
+                    <L>{nextStop.n}</L>. {nextStop.title}
                   </span>
-                  <Icon name="forward" />
-                </Link>
-              ) : (
-                <Link to={back} class="more">
-                  חזרה לרשימת היחידות
-                </Link>
-              )}
+                )}
+              </button>
             </div>
             {(mats.data?.length || 0) > 0 && (
               <section class="end-part" aria-labelledby="lm-h">
@@ -519,6 +524,54 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
           </footer>
         </article>
       )}
+      <Sheet open={panel === 'files'} onClose={() => setPanel(null)} title="חומרים לשיעור">
+        {files.length > 0 && (
+          <ul class="ruled files">
+            {files.map((m) => (
+              <li>
+                <MaterialRow m={m} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {recs.length > 0 && (
+          <>
+            <h3 class="h-cat">הקלטות</h3>
+            <ul class="ruled files">
+              {recs.map((r) => (
+                <li>
+                  <a class="file" {...recLinkProps(r.url, r.label)}>
+                    <Icon name="headphones" />
+                    <span class="file-title">{r.label}</span>
+                    <Icon name="external" size={18} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="rec-help">{RECORDINGS_HELP}</p>
+          </>
+        )}
+      </Sheet>
+      <Sheet open={panel === 'status'} onClose={() => setPanel(null)} title="איפה אני עם השיעור">
+        <StatusPicker unitId={unitId} onPicked={() => setTimeout(() => setPanel(null), 160)} />
+      </Sheet>
+      <Sheet open={panel === 'terms'} onClose={() => setPanel(null)} title="מושגים בשיעור">
+        <dl class="term-list">
+          {terms.map((t) => (
+            <div>
+              <dt>
+                <T>{t.term}</T>
+              </dt>
+              <dd>
+                <MdInline src={t.def} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Sheet>
+      <Sheet open={!!term} onClose={() => setTerm(null)} title={term?.term || ''}>
+        {term && <Md src={term.def} class="term-def" />}
+      </Sheet>
       <ReportSheet target={report} onClose={() => setReport(null)} />
     </Page>
   );
@@ -555,6 +608,23 @@ function showTarget(id: string, term: string | null): (() => void) | void {
     events.forEach((e) => window.removeEventListener(e, onMove));
     el.classList.remove('is-target');
   };
+}
+
+interface LessonTerm {
+  term: string;
+  def: string;
+  names: string[];
+}
+/** The glossary of a lesson: its definitions first, then the rows of its concept tables; each term once. */
+function termsOf(blocks: Block[]): LessonTerm[] {
+  const out: LessonTerm[] = [];
+  const add = (term: unknown, def: unknown, aliases?: unknown) => {
+    if (typeof term !== 'string' || typeof def !== 'string' || !term || !def || out.some((x) => x.names[0] === norm(term))) return;
+    out.push({ term, def, names: [term, ...(Array.isArray(aliases) ? aliases.filter((x): x is string => typeof x === 'string') : [])].map(norm).filter(Boolean) });
+  };
+  for (const b of blocks) if (b?.type === 'definition') add(b.term, b.text, b.aliases);
+  for (const b of blocks) if (b?.type === 'concepts' && Array.isArray(b.rows)) b.rows.forEach((r) => r && add(r.term, r.def, r.aliases));
+  return out;
 }
 
 /** A question of a mock exam says so, and does not offer its answer as if it were practice. */

@@ -21,12 +21,12 @@ import type {
 } from '../types';
 
 export const courses: Course[] = [
-  { slug: 'micro', title: 'מבוא למיקרו כלכלה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-22', exam_b: '2027-02-24', exam_format: 'שאלות אמריקאיות ושאלה פתוחה', grade_rules: 'מבחן 80%, תרגילים 20%', accent_light: '#8a5300', accent_dark: '#ecb967', sort: 1 },
-  { slug: 'stat', title: 'הסתברות וסטטיסטיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-27', exam_b: '2027-02-28', exam_format: 'שאלות חישוב עם דף נוסחאות', grade_rules: 'מבחן 85%, בחנים 15%', accent_light: '#6d3a8c', accent_dark: '#cfa3e2', sort: 2 },
-  { slug: 'math', title: 'מתמטיקה א', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-01', exam_b: '2027-03-03', exam_format: 'שאלות פתוחות, שלוש שעות', grade_rules: 'מבחן 90%, עבודות בית 10%', accent_light: '#1f4690', accent_dark: '#93b4ff', sort: 3 },
-  { slug: 'ir', title: 'מבוא ליחסים בינלאומיים', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-05', exam_b: '2027-03-07', exam_format: 'שאלות אמריקאיות', grade_rules: 'מבחן 100%', accent_light: '#a1322a', accent_dark: '#f29a90', sort: 4 },
-  { slug: 'ethics', title: 'אתיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-10', exam_b: '2027-03-10', exam_format: 'שאלות פתוחות', grade_rules: 'מבחן 100%', accent_light: '#2c6630', accent_dark: '#93cf90', sort: 5 },
-  { slug: 'phil', title: 'מבוא לפילוסופיה חדשה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-12', exam_b: '2027-03-12', exam_format: 'שאלות פתוחות על טקסטים', grade_rules: 'מבחן 100%', accent_light: '#8c2c5c', accent_dark: '#eb9fc4', sort: 6 },
+  { slug: 'micro', title: 'מבוא למיקרו כלכלה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-22', exam_b: '2027-02-24', exam_format: 'שאלות אמריקאיות ושאלה פתוחה', grade_rules: 'מבחן 80%, תרגילים 20%', accent_light: '#b85600', accent_dark: '#ff9a3d', sort: 1 },
+  { slug: 'stat', title: 'הסתברות וסטטיסטיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-27', exam_b: '2027-02-28', exam_format: 'שאלות חישוב עם דף נוסחאות', grade_rules: 'מבחן 85%, בחנים 15%', accent_light: '#00796f', accent_dark: '#2cc4b3', sort: 2 },
+  { slug: 'math', title: 'מתמטיקה א', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-01', exam_b: '2027-03-03', exam_format: 'שאלות פתוחות, שלוש שעות', grade_rules: 'מבחן 90%, עבודות בית 10%', accent_light: '#1f4fd8', accent_dark: '#8aa6ff', sort: 3 },
+  { slug: 'ir', title: 'מבוא ליחסים בינלאומיים', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-05', exam_b: '2027-03-07', exam_format: 'שאלות אמריקאיות', grade_rules: 'מבחן 100%', accent_light: '#c4281f', accent_dark: '#ff7f75', sort: 4 },
+  { slug: 'ethics', title: 'אתיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-10', exam_b: '2027-03-10', exam_format: 'שאלות פתוחות', grade_rules: 'מבחן 100%', accent_light: '#8a3a9e', accent_dark: '#dd96ef', sort: 5 },
+  { slug: 'phil', title: 'מבוא לפילוסופיה חדשה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-12', exam_b: '2027-03-12', exam_format: 'שאלות פתוחות על טקסטים', grade_rules: 'מבחן 100%', accent_light: '#5e6470', accent_dark: '#aeb7c7', sort: 6 },
 ];
 
 const U = (course: string, titles: [string, Unit['kind']?, Unit['state']?][]): Unit[] =>

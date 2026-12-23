@@ -1,19 +1,14 @@
-import '@fontsource/heebo/hebrew-400.css';
-import '@fontsource/heebo/latin-400.css';
-import '@fontsource/heebo/hebrew-500.css';
-import '@fontsource/heebo/latin-500.css';
-import '@fontsource/heebo/hebrew-700.css';
-import '@fontsource/heebo/latin-700.css';
-import '@fontsource/frank-ruhl-libre/hebrew-400.css';
-import '@fontsource/frank-ruhl-libre/latin-400.css';
-import '@fontsource/frank-ruhl-libre/hebrew-500.css';
-import '@fontsource/frank-ruhl-libre/latin-500.css';
-import '@fontsource/frank-ruhl-libre/hebrew-700.css';
-import '@fontsource/frank-ruhl-libre/latin-700.css';
+import '@fontsource/ibm-plex-sans-hebrew/hebrew-400.css';
+import '@fontsource/ibm-plex-sans-hebrew/latin-400.css';
+import '@fontsource/ibm-plex-sans-hebrew/hebrew-500.css';
+import '@fontsource/ibm-plex-sans-hebrew/latin-500.css';
+import '@fontsource/ibm-plex-sans-hebrew/hebrew-700.css';
+import '@fontsource/ibm-plex-sans-hebrew/latin-700.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
 import './styles/lesson.css';
+import './styles/map.css';
 
 import { render, type ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
@@ -43,6 +38,9 @@ import { Nav, Page, Toasts } from './ui/Shell';
 const Admin = lazy(() => import('./screens/Admin'));
 // the reader and the practice flow carry markdown-it + DOMPurify, so they load on first use
 const Lesson = lazy(() => import('./screens/Lesson').then((m) => ({ default: m.Lesson })));
+// fetched ahead, so that opening a lesson moves straight from its stop to its head
+const ahead = () => void import('./screens/Lesson').catch(() => {});
+setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(ahead) : ahead()), 2500);
 const Practice = lazy(() => import('./screens/Practice').then((m) => ({ default: m.Practice })));
 const MockExam = lazy(() => import('./screens/Exam').then((m) => ({ default: m.MockExam })));
 const QuickExam = lazy(() => import('./screens/Exam').then((m) => ({ default: m.QuickExam })));
@@ -58,7 +56,8 @@ function CourseColors() {
   const hex = (v: string | null) => (v && /^#[0-9a-f]{3,8}$/i.test(v) ? v : null);
   const light = courses.value.map((c) => (hex(c.accent_light) ? `--c-${c.slug}:${hex(c.accent_light)};` : '')).join('');
   const dark = courses.value.map((c) => (hex(c.accent_dark) ? `--c-${c.slug}:${hex(c.accent_dark)};` : '')).join('');
-  const css = `:root{${light}}:root[data-theme="dark"]{${dark}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${dark}}}`;
+  const block = courses.value.map((c) => (hex(c.accent_light) ? `--b-${c.slug}:${hex(c.accent_light)};` : '')).join('');
+  const css = `:root{${light}${block}}:root[data-theme="dark"]{${dark}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${dark}}}`;
   return <style>{css}</style>;
 }
 

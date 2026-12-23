@@ -113,3 +113,7 @@ export function groupByRec<R extends { rec?: string | null; url?: string | null 
 export function shortTitle(t: string) {
   return t.replace(/^מבוא ל/, '').replace(/ מתקדמים א$/, '');
 }
+
+/** The name of a course as a line on the map. */
+const LINE_NAME: Record<string, string> = { micro: 'מיקרו', stat: 'הסתברות', math: 'מתמטיקה', ir: 'יחב"ל', phil: 'פילוסופיה' };
+export const lineName = (c: { slug: string; title: string } | null | undefined) => (c ? LINE_NAME[c.slug] || shortTitle(c.title) : '');

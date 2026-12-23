@@ -1,72 +1,79 @@
-/* Direction "דף": a sheet of ruled notebook paper. Cool paper, pen-blue ink for actions,
-   pale blue ruled lines instead of card boxes, and one pink margin line in the reader.
-   NOTE: these values were chosen by the frontend agent because the project brief with the
-   exact tokens was not readable from the build session. Swap the values here; nothing else
-   in the CSS hard-codes a colour. */
+/* "Line map": the semester as a transit map. White ground, navy ink, one saturated colour per course.
+   Every course is a line, every lesson a stop, and the line ends at the exam.
+   --c-*  the course colour for lines, icons and text (brighter in dark mode)
+   --b-*  the course colour as a solid block under white text (the same in both themes) */
 :root {
   color-scheme: light;
-  --paper: #f7f8f5;
+  --paper: #ffffff;
   --surface: #ffffff;
-  --sunken: #eef0eb;
-  --ink: #16202e;
-  --ink-2: #414c5e;
-  --ink-3: #5f697a;
-  --rule: #d3dceb;
-  --rule-strong: #aebbd0;
-  --margin: #de8a94;
-  --primary: #1f4690;
-  --primary-hover: #183a79;
+  --sunken: #eef1f6;
+  --ink: #14213d;
+  --ink-2: #3a465f;
+  --ink-3: #59647c;
+  --rule: #ccd3df;
+  --rule-strong: #14213d;
+  --quiet: #8b94a7;
+  --margin: #14213d;
+  --bar: #14213d;
+  --on-bar: #ffffff;
+  --train: #ffffff;
+  --train-ink: #14213d;
+  --focus: #1f4fd8;
+  --primary: #14213d;
+  --primary-hover: #2a3a60;
   --on-primary: #ffffff;
-  --primary-soft: #e4ebf8;
-  --ok: #1c6636;
-  --ok-soft: #e1f0e4;
+  --primary-soft: #e6eaf3;
+  --ok: #0f6b3c;
+  --ok-soft: #dcf1e4;
   --warn: #7d4a00;
-  --warn-soft: #faefd8;
-  --danger: #a02e26;
-  --danger-soft: #fae8e5;
-  --shadow-sheet: 0 -8px 32px rgba(22, 32, 46, 0.18);
+  --warn-soft: #fdeecb;
+  --danger: #b0221a;
+  --danger-soft: #fbe3e0;
+  --shadow-sheet: none;
   --accent: var(--primary);
+  --block: var(--bar);
 
-  /* hues of the lesson boxes: a dark tone for the icon, the label and the edge, a pale one for the fill.
-     gold = everything about the exam, teal = examples, blue = the lecturer's view,
-     violet = sources that disagree, rust = not verified yet, slate = missing from the recording. */
-  --h-exam: #7a4d00;
-  --h-exam-soft: #fbf0d2;
-  --h-example: #0b5c63;
-  --h-example-soft: #e0f0ee;
-  --h-lect: #1f4690;
-  --h-lect-soft: #e4ebf8;
-  --h-clash: #6a3d86;
-  --h-clash-soft: #f1e8f6;
-  --h-check: #9a3324;
-  --h-check-soft: #fbe9e4;
-  --h-gap: #4a5568;
-  --h-gap-soft: #eceff3;
-  /* marker highlight (==text==) */
-  --hl: #ffe77a;
+  /* boxes inside a lesson: gold = the exam, teal = examples, blue = the lecturer's view,
+     violet = sources that disagree, rust = not verified yet, slate = missing from the recording */
+  --h-exam: #7a4a00;
+  --h-exam-soft: #ffeec2;
+  --h-example: #005f58;
+  --h-example-soft: #d9f1ee;
+  --h-lect: #1b46bf;
+  --h-lect-soft: #e2e9fc;
+  --h-clash: #6f2d80;
+  --h-clash-soft: #f4e6f8;
+  --h-check: #a3271f;
+  --h-check-soft: #fbe3e0;
+  --h-gap: #4b5568;
+  --h-gap-soft: #eceff4;
+  --hl: #ffe27a;
 
-  /* per-course accents (overridden from the courses table at runtime) */
-  --c-micro: #8a5300;
-  --c-stat: #6d3a8c;
-  --c-math: #1f4690;
-  --c-ir: #a1322a;
-  --c-ethics: #2c6630;
-  --c-phil: #8c2c5c;
+  --c-micro: #b85600;
+  --c-stat: #00796f;
+  --c-math: #1f4fd8;
+  --c-ir: #c4281f;
+  --c-ethics: #8a3a9e;
+  --c-phil: #5e6470;
+  --b-micro: #b85600;
+  --b-stat: #00796f;
+  --b-math: #1f4fd8;
+  --b-ir: #c4281f;
+  --b-ethics: #8a3a9e;
+  --b-phil: #5e6470;
 
-  --font-ui: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-  --font-read: 'Frank Ruhl Libre', 'Times New Roman', serif;
+  --font-ui: 'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --font-read: var(--font-ui);
 
-  /* type scale (1.2 minor third on 16px) */
-  --t-xs: 0.8125rem;
+  --t-xs: 0.875rem;
   --t-sm: 0.9375rem;
-  --t-md: 1rem;
-  --t-lg: 1.1875rem;
-  --t-xl: 1.4375rem;
-  --t-2xl: 1.75rem;
-  --t-3xl: 2.125rem;
-  --t-read: 1.1875rem;
+  --t-md: 1.0625rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 1.875rem;
+  --t-3xl: 2.25rem;
+  --t-read: 1.125rem;
 
-  /* spacing scale */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -75,13 +82,17 @@
   --s-6: 32px;
   --s-7: 48px;
 
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 16px;
+  /* corners are square; only stops, roundels and the train are round */
+  --r-sm: 0px;
+  --r-md: 0px;
+  --r-lg: 0px;
+  --line: 12px;
   --tap: 44px;
   --top-h: 56px;
   --tab-h: 60px;
-  --rail-w: 232px;
+  --rail-w: 0px;
+  --nav-h: 0px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-s: env(safe-area-inset-right, 0px);
@@ -90,87 +101,97 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #12161d;
-  --surface: #1a1f28;
-  --sunken: #0d1016;
-  --ink: #e8ebf1;
-  --ink-2: #bcc4d1;
-  --ink-3: #98a2b3;
-  --rule: #2a3344;
-  --rule-strong: #46536b;
-  --margin: #8f4a56;
-  --primary: #9ab8ff;
-  --primary-hover: #b4caff;
-  --on-primary: #0d1830;
-  --primary-soft: #1e2a45;
-  --ok: #86d49d;
-  --ok-soft: #162d1d;
-  --warn: #ecb967;
-  --warn-soft: #30260f;
-  --danger: #f39f95;
-  --danger-soft: #371b18;
-  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
-  --h-exam: #ecb967;
-  --h-exam-soft: #30260f;
-  --h-example: #7fd1cf;
-  --h-example-soft: #11302f;
-  --h-lect: #9ab8ff;
-  --h-lect-soft: #1e2a45;
-  --h-clash: #cfa3e2;
-  --h-clash-soft: #2b1f33;
-  --h-check: #f39f95;
-  --h-check-soft: #371b18;
-  --h-gap: #aab4c3;
-  --h-gap-soft: #1f2530;
-  --hl: #5e4e08;
-  --c-micro: #ecb967;
-  --c-stat: #cfa3e2;
-  --c-math: #93b4ff;
-  --c-ir: #f29a90;
-  --c-ethics: #93cf90;
-  --c-phil: #eb9fc4;
+  --paper: #0e1628;
+  --surface: #162037;
+  --sunken: #1d2942;
+  --ink: #f3f6fc;
+  --ink-2: #c8d0e0;
+  --ink-3: #9facc4;
+  --rule: #33415f;
+  --rule-strong: #8d9cba;
+  --quiet: #75839f;
+  --margin: #8d9cba;
+  --bar: #060b17;
+  --on-bar: #ffffff;
+  --train: #0e1628;
+  --train-ink: #ffffff;
+  --focus: #ffc61a;
+  --primary: #f3f6fc;
+  --primary-hover: #d5dcea;
+  --on-primary: #0e1628;
+  --primary-soft: #22304d;
+  --ok: #7fdca4;
+  --ok-soft: #12352a;
+  --warn: #ffc56b;
+  --warn-soft: #3a2b10;
+  --danger: #ff9d94;
+  --danger-soft: #43201f;
+  --h-exam: #ffc56b;
+  --h-exam-soft: #3a2b10;
+  --h-example: #6fdccf;
+  --h-example-soft: #0f3637;
+  --h-lect: #a3baff;
+  --h-lect-soft: #1f2f5c;
+  --h-clash: #e2a8f2;
+  --h-clash-soft: #38234a;
+  --h-check: #ff9d94;
+  --h-check-soft: #43201f;
+  --h-gap: #b4bfd3;
+  --h-gap-soft: #222e47;
+  --hl: #6b5600;
+  --c-micro: #ff9a3d;
+  --c-stat: #2cc4b3;
+  --c-math: #8aa6ff;
+  --c-ir: #ff7f75;
+  --c-ethics: #dd96ef;
+  --c-phil: #aeb7c7;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --paper: #12161d;
-    --surface: #1a1f28;
-    --sunken: #0d1016;
-    --ink: #e8ebf1;
-    --ink-2: #bcc4d1;
-    --ink-3: #98a2b3;
-    --rule: #2a3344;
-    --rule-strong: #46536b;
-    --margin: #8f4a56;
-    --primary: #9ab8ff;
-    --primary-hover: #b4caff;
-    --on-primary: #0d1830;
-    --primary-soft: #1e2a45;
-    --ok: #86d49d;
-    --ok-soft: #162d1d;
-    --warn: #ecb967;
-    --warn-soft: #30260f;
-    --danger: #f39f95;
-    --danger-soft: #371b18;
-    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
-    --h-exam: #ecb967;
-    --h-exam-soft: #30260f;
-    --h-example: #7fd1cf;
-    --h-example-soft: #11302f;
-    --h-lect: #9ab8ff;
-    --h-lect-soft: #1e2a45;
-    --h-clash: #cfa3e2;
-    --h-clash-soft: #2b1f33;
-    --h-check: #f39f95;
-    --h-check-soft: #371b18;
-    --h-gap: #aab4c3;
-    --h-gap-soft: #1f2530;
-    --hl: #5e4e08;
-    --c-micro: #ecb967;
-    --c-stat: #cfa3e2;
-    --c-math: #93b4ff;
-    --c-ir: #f29a90;
-    --c-ethics: #93cf90;
-    --c-phil: #eb9fc4;
+    --paper: #0e1628;
+    --surface: #162037;
+    --sunken: #1d2942;
+    --ink: #f3f6fc;
+    --ink-2: #c8d0e0;
+    --ink-3: #9facc4;
+    --rule: #33415f;
+    --rule-strong: #8d9cba;
+    --quiet: #75839f;
+    --margin: #8d9cba;
+    --bar: #060b17;
+    --on-bar: #ffffff;
+    --train: #0e1628;
+    --train-ink: #ffffff;
+    --focus: #ffc61a;
+    --primary: #f3f6fc;
+    --primary-hover: #d5dcea;
+    --on-primary: #0e1628;
+    --primary-soft: #22304d;
+    --ok: #7fdca4;
+    --ok-soft: #12352a;
+    --warn: #ffc56b;
+    --warn-soft: #3a2b10;
+    --danger: #ff9d94;
+    --danger-soft: #43201f;
+    --h-exam: #ffc56b;
+    --h-exam-soft: #3a2b10;
+    --h-example: #6fdccf;
+    --h-example-soft: #0f3637;
+    --h-lect: #a3baff;
+    --h-lect-soft: #1f2f5c;
+    --h-clash: #e2a8f2;
+    --h-clash-soft: #38234a;
+    --h-check: #ff9d94;
+    --h-check-soft: #43201f;
+    --h-gap: #b4bfd3;
+    --h-gap-soft: #222e47;
+    --hl: #6b5600;
+    --c-micro: #ff9a3d;
+    --c-stat: #2cc4b3;
+    --c-math: #8aa6ff;
+    --c-ir: #ff7f75;
+    --c-ethics: #dd96ef;
+    --c-phil: #aeb7c7;
   }
 }

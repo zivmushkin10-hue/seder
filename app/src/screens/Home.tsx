@@ -1,33 +1,33 @@
 import { useState } from 'preact/hooks';
 import { SITE_NAME } from '../config';
-import { ago, fmtDate, fmtWeekday, inDays } from '../lib/dates';
-import { EVENT_KIND_LABEL, examRows, nextExam } from '../lib/exams';
-import { courseBySlug, courseCounts, examEvents, hideCountdown, member, positions, unitById, unitsByCourse, statusOf } from '../state';
+import { ago, fmtDate, fmtWeekday } from '../lib/dates';
+import { EVENT_KIND_LABEL } from '../lib/exams';
+import { courseBySlug, courseCounts, courses, examEvents, statusOf, unitsByCourse } from '../state';
 import { daysUntil } from '../lib/dates';
-import { shortTitle } from '../lib/labels';
+import { hereNow } from '../lib/here';
+import { lineName } from '../lib/labels';
 import { HOME_NEWS } from '../lib/news';
 import { L, Link } from '../ui/basics';
 import { Icon } from '../ui/icons';
 import { allNews, NewsList, useLastVisit } from '../ui/news';
+import { LineMap } from '../ui/LineMap';
 import { Ring } from '../ui/Ring';
 import { Page, SearchButton } from '../ui/Shell';
 import { helpSeen, showHelpCard } from './Help';
 
 export function Home() {
-  const next = nextExam();
-  const hide = hideCountdown.s.value === '1';
-  const lastPos = Object.values(positions.value).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
-  const lastUnit = lastPos ? unitById.value[lastPos.unit_id] : null;
+  const here = hereNow(courses.value.map((c) => c.slug));
+  const hereCourse = here && courseBySlug.value[here.unit.course_slug];
   const week = examEvents.value.map((e) => ({ e, d: daysUntil(e.date) })).filter((x) => x.d >= 0 && x.d <= 7).sort((a, b) => a.d - b.d);
   const since = useLastVisit();
   const news = allNews();
   const [helpCard, setHelpCard] = useState(showHelpCard);
-  const first = (member.value?.display_name || '').split(' ')[0];
 
   return (
     <Page
       title={SITE_NAME}
-      docTitle="בית"
+      home
+      docTitle="מפה"
       actions={
         <>
           <SearchButton />
@@ -37,7 +37,23 @@ export function Home() {
         </>
       }
     >
-      <p class="hello">שלום{first ? `, ${first}` : ''}</p>
+      <LineMap />
+
+      {here && hereCourse && (
+        <Link
+          to={`/c/${hereCourse.slug}/u/${here.unit.id}${here.block ? '#' + here.block : ''}`}
+          class="go"
+          style={{ '--accent': `var(--c-${hereCourse.slug})`, '--block': `var(--b-${hereCourse.slug})` }}
+        >
+          <span class="roundel roundel-inv" data-stop aria-hidden="true">
+            <L>{here.unit.n}</L>
+          </span>
+          <span class="go-main">
+            <strong>להמשיך: {here.unit.title}</strong>
+            <span>{here.block ? `${lineName(hereCourse)}, נקרא ${ago(here.at)}` : `התחנה הבאה בקו ${lineName(hereCourse)}`}</span>
+          </span>
+        </Link>
+      )}
 
       {helpCard && (
         <aside class="welcome" aria-label="למי שהצטרף עכשיו">
@@ -61,56 +77,7 @@ export function Home() {
         </aside>
       )}
 
-      {next ? (
-        <section class="next" style={{ '--accent': `var(--c-${next.course.slug})` }} aria-labelledby="next-h">
-          <p class="next-kicker" id="next-h">
-            המבחן הבא{next.kind === 'exam_b' ? ' (מועד ב)' : ''}
-          </p>
-          <h2 class="next-title">
-            <Link to={`/c/${next.course.slug}`}>{next.course.title}</Link>
-          </h2>
-          <p class="next-when">
-            {!hide && <strong>{inDays(next.days)}</strong>}
-            <span>
-              {fmtWeekday(next.date)}, <L>{fmtDate(next.date)}</L>
-              {next.time && (
-                <>
-                  {' '}
-                  בשעה <L>{next.time}</L>
-                </>
-              )}
-            </span>
-          </p>
-          <ReadyStrip slug={next.course.slug} />
-          <Link to={`/c/${next.course.slug}`} class="btn btn-primary">
-            ללמוד ל{shortTitle(next.course.title)}
-          </Link>
-        </section>
-      ) : (
-        <section class="next">
-          <h2 class="next-title">אין מבחנים קרובים</h2>
-          <p class="muted">כל המועדים שבלוח כבר עברו.</p>
-        </section>
-      )}
-
-      {lastUnit && (
-        <section class="block" aria-labelledby="resume-h">
-          <h2 class="h-sec" id="resume-h">
-            המשך מאיפה שעצרת
-          </h2>
-          <Link to={`/c/${lastUnit.course_slug}/u/${lastUnit.id}#${lastPos.block_id}`} class="rowlink rowlink-solo" style={{ '--accent': `var(--c-${lastUnit.course_slug})` }}>
-            <span class="rowlink-bar" aria-hidden="true" />
-            <span class="rowlink-main">
-              <span class="rowlink-title">{lastUnit.title}</span>
-              <span class="rowlink-sub">
-                {courseBySlug.value[lastUnit.course_slug]?.title} · נקרא {ago(lastPos.updated_at)}
-              </span>
-            </span>
-            <Icon name="forward" />
-          </Link>
-        </section>
-      )}
-
+      <div class="home-cols">
       <section class="block" aria-labelledby="week-h">
         <h2 class="h-sec" id="week-h">
           השבוע
@@ -143,30 +110,6 @@ export function Home() {
         )}
       </section>
 
-      <section class="block" aria-labelledby="exams-h">
-        <div class="h-row">
-          <h2 class="h-sec" id="exams-h">
-            לוח המבחנים, מועד א
-          </h2>
-          <Link to="/exams" class="more">
-            כל המועדים
-          </Link>
-        </div>
-        <ul class="strip">
-          {examRows('exam_a').map((r) => (
-            <li>
-              <Link to={`/c/${r.course.slug}`} class={'strip-item' + (r.days < 0 ? ' is-past' : '')} style={{ '--accent': `var(--c-${r.course.slug})` }}>
-                <span class="strip-name">{shortTitle(r.course.title)}</span>
-                <span class="strip-date">
-                  <L>{fmtDate(r.date)}</L>
-                </span>
-                {!hide && <span class="strip-days">{r.days < 0 ? 'עבר' : inDays(r.days)}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section class="block" aria-labelledby="new-h">
         <div class="h-row">
           <h2 class="h-sec" id="new-h">
@@ -180,6 +123,7 @@ export function Home() {
         </div>
         {news.length ? <NewsList items={news.slice(0, HOME_NEWS)} since={since} /> : <p class="muted">עוד אין עדכונים.</p>}
       </section>
+      </div>
     </Page>
   );
 }

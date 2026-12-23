@@ -29,9 +29,12 @@ import { Auth } from './screens/Auth';
 import { Course } from './screens/Course';
 import { Courses } from './screens/Courses';
 import { Exams } from './screens/Exams';
+import { Help } from './screens/Help';
 import { Home } from './screens/Home';
+import { News } from './screens/News';
 import { Profile } from './screens/Profile';
 import { Progress } from './screens/Progress';
+import { Search } from './screens/Search';
 import { Summaries, SummaryUpload } from './screens/Summaries';
 import { Viewer } from './screens/Viewer';
 import { Empty, ErrorBox, Link, Loading } from './ui/basics';
@@ -41,6 +44,9 @@ const Admin = lazy(() => import('./screens/Admin'));
 // the reader and the practice flow carry markdown-it + DOMPurify, so they load on first use
 const Lesson = lazy(() => import('./screens/Lesson').then((m) => ({ default: m.Lesson })));
 const Practice = lazy(() => import('./screens/Practice').then((m) => ({ default: m.Practice })));
+const MockExam = lazy(() => import('./screens/Exam').then((m) => ({ default: m.MockExam })));
+const QuickExam = lazy(() => import('./screens/Exam').then((m) => ({ default: m.QuickExam })));
+const Cards = lazy(() => import('./screens/Cards').then((m) => ({ default: m.Cards })));
 const wait = (back: string) => (
   <Page title="טוען…" back={back} inner>
     <Loading />
@@ -68,6 +74,24 @@ function Routes() {
         <Practice slug={m.slug} key={p} />
       </Suspense>
     );
+  if ((m = match('/c/:slug/exam', p)))
+    return (
+      <Suspense fallback={wait(`/c/${m.slug}?tab=practice`)}>
+        <QuickExam slug={m.slug} key={p} />
+      </Suspense>
+    );
+  if ((m = match('/c/:slug/cards', p)))
+    return (
+      <Suspense fallback={wait(`/c/${m.slug}?tab=practice`)}>
+        <Cards slug={m.slug} key={p} />
+      </Suspense>
+    );
+  if ((m = match('/exam/:unit/:n', p)) && Number(m.n) > 0)
+    return (
+      <Suspense fallback={wait('/courses')}>
+        <MockExam unitId={m.unit} n={Number(m.n)} key={p} />
+      </Suspense>
+    );
   if ((m = match('/c/:slug/u/:unit', p)))
     return (
       <Suspense fallback={wait(`/c/${m.slug}`)}>
@@ -85,6 +109,9 @@ function Routes() {
   if (p === '/summaries') return <Summaries />;
   if (p === '/summaries/new') return <SummaryUpload />;
   if (p === '/exams') return <Exams />;
+  if (p === '/search') return <Search />;
+  if (p === '/news') return <News />;
+  if (p === '/help') return <Help />;
   if (p === '/me') return <Profile />;
   if (p === '/admin' || (m = match('/admin/:tab', p))) {
     if (!isAdmin.value)

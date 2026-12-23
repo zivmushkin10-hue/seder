@@ -1,10 +1,15 @@
+import { useMemo } from 'preact/hooks';
+import { api } from '../api';
 import { fmtDate, fmtWeekday, inDays } from '../lib/dates';
 import { EVENT_KIND_LABEL, examRows, otherEvents, type ExamRow } from '../lib/exams';
 import { buildIcs, downloadBlob } from '../lib/ics';
-import { hideCountdown } from '../state';
+import { useLoad } from '../lib/hooks';
+import { courses, hideCountdown, lessonIndex, units } from '../state';
 import { daysUntil } from '../lib/dates';
 import { Empty, L, Link } from '../ui/basics';
+import { MockLinks } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
+import { shortTitle } from '../lib/labels';
 import { Page } from '../ui/Shell';
 
 function addToCalendar(title: string, uid: string, date: string, time: string | null, note: string | null) {
@@ -116,7 +121,49 @@ export function Exams() {
           </ul>
         </section>
       )}
-      <p class="fine">התאריכים לפי לוח המבחנים של המחזור. שינויים של המכללה מתעדכנים כאן ידנית, ולכן בדקו תמיד גם מול ההודעות הרשמיות.</p>
+      <TryOut />
+      <p class="fine page-foot">התאריכים לפי לוח המבחנים של המחזור. שינויים של המכללה מתעדכנים כאן ידנית, ולכן בדקו תמיד גם מול ההודעות הרשמיות.</p>
     </Page>
+  );
+}
+
+/** Practising under exam conditions: the mock exams that were published, and a quick exam for every course with lessons. */
+function TryOut() {
+  const mockIds = useMemo(() => units.value.filter((u) => u.kind === 'mock' && lessonIndex.value[u.id]?.published).map((u) => u.id), [units.value, lessonIndex.value]);
+  const mocks = useLoad(() => api.listLessons(mockIds).catch(() => []), [mockIds.join()]);
+  const withLessons = courses.value.filter((c) => units.value.some((u) => u.course_slug === c.slug && u.kind !== 'mock' && lessonIndex.value[u.id]?.published));
+  if (!withLessons.length && !mockIds.length) return null;
+  const slugOf = (unitId: string) => units.value.find((u) => u.id === unitId)?.course_slug || '';
+  return (
+    <section aria-labelledby="ex-try">
+      <h2 class="h-sec" id="ex-try">
+        להתאמן כמו במבחן
+      </h2>
+      <p class="muted">בלי משוב עד ההגשה. התוצאה היא רק בשבילכם.</p>
+      {(mocks.data || []).map((l) => (
+        <div style={{ '--accent': `var(--c-${slugOf(l.unit_id)})` }} key={l.unit_id}>
+          <h3 class="h-cat">{shortTitle(courses.value.find((c) => c.slug === slugOf(l.unit_id))?.title || '')}</h3>
+          <MockLinks lesson={l} />
+        </div>
+      ))}
+      {withLessons.length > 0 && (
+        <>
+          <h3 class="h-cat">מבחן מהיר, 10 או 25 שאלות</h3>
+          <ul class="ruled">
+            {withLessons.map((c) => (
+              <li>
+                <Link to={`/c/${c.slug}/exam`} class="rowlink" style={{ '--accent': `var(--c-${c.slug})` }}>
+                  <span class="rowlink-bar" aria-hidden="true" />
+                  <span class="rowlink-main">
+                    <span class="rowlink-title">{shortTitle(c.title)}</span>
+                  </span>
+                  <Icon name="forward" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

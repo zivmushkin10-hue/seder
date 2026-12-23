@@ -6,11 +6,12 @@ import { examRows } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
 import { httpUrl } from '../lib/labels';
-import { questionsOfLesson } from '../lib/questions';
+import { outsideMocks, questionsOfLesson } from '../lib/questions';
 import { loc } from '../lib/router';
 import { courseBySlug, courseCounts, hideCountdown, lessonIndex, practice, statusOf, unitsByCourse } from '../state';
 import type { Material, Recording, Unit } from '../types';
 import { Empty, ErrorBox, L, Link, Loading } from '../ui/basics';
+import { CardsLink, ExamLinks } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
 import { Ring } from '../ui/Ring';
 import { Page } from '../ui/Shell';
@@ -251,6 +252,7 @@ function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) 
   if (error && !data) return <ErrorBox text={ERROR_TEXT[error as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={reload} />;
   const all = (data || []).filter((m) => (pastOnly ? m.category === 'past_exam' : true));
   const unitList = unitsByCourse.value[slug] || [];
+  const past = lessons.data || [];
   const pastQ = pastOnly ? (lessons.data || []).flatMap(questionsOfLesson).filter((x) => x.source === 'past_exam').length : 0;
 
   if (pastOnly)
@@ -266,6 +268,7 @@ function MaterialsTab({ slug, pastOnly }: { slug: string; pastOnly?: boolean }) 
             <Icon name="forward" />
           </Link>
         )}
+        <ExamLinks slug={slug} lessons={past} />
         {all.length ? (
           <ul class="ruled files">
             {all.map((m) => (
@@ -336,22 +339,29 @@ function PracticeTab({ slug }: { slug: string }) {
       const qs = l ? questionsOfLesson(l) : [];
       const right = qs.filter((x) => practice.value[x.qid] === 'right').length;
       const wrong = qs.filter((x) => practice.value[x.qid] === 'wrong' || practice.value[x.qid] === 'partial').length;
-      return { u, total: qs.length, right, wrong };
+      return { u, total: qs.length, mixed: outsideMocks(qs).length, right, wrong };
     })
     .filter((x) => x.total > 0);
-  const total = perUnit.reduce((s, x) => s + x.total, 0);
+  const total = perUnit.reduce((s, x) => s + x.mixed, 0);
   const wrong = perUnit.reduce((s, x) => s + x.wrong, 0);
-  if (!total) return <Empty icon="practice" title="עוד אין שאלות תרגול בקורס הזה">שאלות יופיעו כאן כשיתפרסמו שיעורים עם שאלות.</Empty>;
+  const cards = <CardsLink slug={slug} lessons={data || []} />;
+  if (!perUnit.length)
+    return (
+      <>
+        {cards}
+        <Empty icon="practice" title="עוד אין שאלות תרגול בקורס הזה">שאלות יופיעו כאן כשיתפרסמו שיעורים עם שאלות.</Empty>
+      </>
+    );
   return (
     <>
-      <Link to={`/c/${slug}/practice`} class="cta">
+      {total > 0 && <Link to={`/c/${slug}/practice`} class="cta">
         <Icon name="practice" />
         <span>
           <strong>תרגול מכל הקורס</strong>
           <small>{total} שאלות, שאלה אחת בכל מסך</small>
         </span>
         <Icon name="forward" />
-      </Link>
+      </Link>}
       {wrong > 0 && (
         <Link to={`/c/${slug}/practice?set=wrong`} class="cta cta-quiet">
           <Icon name="refresh" />
@@ -362,6 +372,8 @@ function PracticeTab({ slug }: { slug: string }) {
           <Icon name="forward" />
         </Link>
       )}
+      {cards}
+      <ExamLinks slug={slug} lessons={data || []} />
       <h2 class="h-sec">לפי יחידה</h2>
       <ul class="ruled">
         {perUnit.map(({ u, total, right, wrong }) => (

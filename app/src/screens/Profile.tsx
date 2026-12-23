@@ -144,6 +144,15 @@ export function Profile() {
         )}
       </section>
 
+      <Link to="/help" class="rowlink rowlink-solo profile-help">
+        <Icon name="help" />
+        <span class="rowlink-main">
+          <span class="rowlink-title">איך משתמשים באתר</span>
+          <span class="rowlink-sub">שיעורים, תרגול, מבחנים, מעקב ופרטיות</span>
+        </span>
+        <Icon name="forward" />
+      </Link>
+
       <section class="card-sec" aria-labelledby="p-rep">
         <h2 class="h-sec" id="p-rep">
           הדיווחים שלי

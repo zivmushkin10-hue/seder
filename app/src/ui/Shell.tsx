@@ -8,7 +8,7 @@ import { Icon, type IconName } from './icons';
 
 const TABS: { to: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
   { to: '/', label: 'בית', icon: 'home', match: (p) => p === '/' },
-  { to: '/courses', label: 'קורסים', icon: 'book', match: (p) => p.startsWith('/courses') || p.startsWith('/c/') },
+  { to: '/courses', label: 'קורסים', icon: 'book', match: (p) => p.startsWith('/courses') || p.startsWith('/c/') || p.startsWith('/exam/') },
   { to: '/progress', label: 'המעקב שלי', icon: 'track', match: (p) => p.startsWith('/progress') },
   { to: '/summaries', label: 'סיכומים', icon: 'notes', match: (p) => p.startsWith('/summaries') },
   { to: '/exams', label: 'מבחנים', icon: 'calendar', match: (p) => p.startsWith('/exams') },
@@ -22,12 +22,18 @@ export function Nav() {
         <Link to="/" class="rail-brand">
           {SITE_NAME}
         </Link>
+        <Link to="/search" class={'rail-link rail-search' + (p === '/search' ? ' is-on' : '')} aria-current={p === '/search' ? 'page' : undefined}>
+          <Icon name="search" /> חיפוש
+        </Link>
         {TABS.map((t) => (
           <Link to={t.to} class={'rail-link' + (t.match(p) ? ' is-on' : '')} aria-current={t.match(p) ? 'page' : undefined}>
             <Icon name={t.icon} /> {t.label}
           </Link>
         ))}
         <div class="rail-gap" />
+        <Link to="/help" class={'rail-link' + (p === '/help' ? ' is-on' : '')} aria-current={p === '/help' ? 'page' : undefined}>
+          <Icon name="help" /> איך משתמשים
+        </Link>
         {isAdmin.value && (
           <Link to="/admin" class={'rail-link' + (p.startsWith('/admin') ? ' is-on' : '')}>
             <Icon name="shield" /> ניהול
@@ -48,6 +54,13 @@ export function Nav() {
     </>
   );
 }
+
+/** Opens the search from the top bar of a screen. */
+export const SearchButton = () => (
+  <Link to="/search" class="iconbtn" aria-label="חיפוש באתר">
+    <Icon name="search" />
+  </Link>
+);
 
 function StatusBar() {
   const waiting = Object.keys(pendingProgress.value).length;

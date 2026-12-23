@@ -52,6 +52,9 @@ const P: Record<string, string> = {
   checklist: 'M4 6l1.500 1.500L8 5 M4 12l1.500 1.500L8 11 M4 18l1.500 1.500L8 17 M11 6h9 M11 12h9 M11 18h9',
   target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 12h.01',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700 M12 17h.01',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
+  cards: 'M4 8h12v12H4z M8 8V4h12v12h-4',
+  grid: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
   columns: 'M4 5h7v14H4z M13 5h7v14h-7z',
 };
 export type IconName = keyof typeof P;

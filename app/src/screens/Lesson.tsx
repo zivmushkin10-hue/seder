@@ -7,14 +7,16 @@ import { figureHasData } from '../lib/figures';
 import { useLoad } from '../lib/hooks';
 import { groupByRec, groupRefs, recLabel, recUrl } from '../lib/labels';
 import { estimateMinutes } from '../lib/lessonStats';
-import { loadLesson, saveLesson } from '../lib/offline';
-import { answerIndex, isUndecided, openAnswer, questionsOfLesson } from '../lib/questions';
+import { fetchLesson } from '../lib/lessons';
+import { answerIndex, isUndecided, mockExams, openAnswer, questionsOfLesson } from '../lib/questions';
 import { loc } from '../lib/router';
+import { norm } from '../lib/text';
 import { courseBySlug, lessonIndex, online, positions, savePosition, unitById, unitsByCourse } from '../state';
-import { ApiError, type Block, type Lesson as LessonT, type ListenBlock, type Recording, type SectionBlock } from '../types';
+import { type Block, type ListenBlock, type Recording, type SectionBlock } from '../types';
 import { Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
 import { Callout, Compare, Concepts, Definition, Example, KeyPoint, OriginBadge, Remember } from '../ui/blocks';
 import { ExamBadges, ExamKicker, OpenKeyNote } from '../ui/exam';
+import { MockLinks } from '../ui/ExamLinks';
 import { FigureView } from '../ui/figures';
 import { Icon } from '../ui/icons';
 import { Md, MdInline } from '../ui/Md';
@@ -26,24 +28,6 @@ import { MaterialRow } from './Course';
 
 /** The course's recordings (table `recordings`), for turning a recording id of the lesson into a link. */
 const Recordings = createContext<Recording[]>([]);
-
-/** Network first; falls back to the copy saved in this device when offline or failing. */
-async function fetchLesson(unitId: string): Promise<{ lesson: LessonT | null; saved: boolean }> {
-  if (!navigator.onLine) {
-    const c = await loadLesson(unitId);
-    if (c) return { lesson: c, saved: true };
-    throw new ApiError('network');
-  }
-  try {
-    const l = await api.getLesson(unitId);
-    if (l) void saveLesson(l);
-    return { lesson: l, saved: false };
-  } catch (e) {
-    const c = await loadLesson(unitId);
-    if (c) return { lesson: c, saved: true };
-    throw e;
-  }
-}
 
 const HEB = 'אבגדהוזחטי';
 const optLetter = (i: number) => HEB[i] || String(i + 1);
@@ -126,6 +110,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     }
     return out;
   }, [lesson]);
+  const hasMocks = useMemo(() => !!lesson && mockExams(lesson).length > 0, [lesson]);
   const qCount = useMemo(() => (lesson ? questionsOfLesson(lesson).length : 0), [lesson]);
   const minutes = useMemo(() => (lesson ? Number(lesson.meta?.est_minutes) || estimateMinutes(lesson.blocks) : 0), [lesson]);
   const siblings = unitsByCourse.value[slug] || [];
@@ -136,12 +121,10 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   useEffect(() => {
     if (!lesson) return;
     const h = loc.value.hash;
-    if (h) {
-      const el = document.getElementById(h);
-      if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 50);
-      setResumeDismissed(true);
-    }
-  }, [lesson, loc.value.hash]);
+    if (!h) return;
+    setResumeDismissed(true);
+    return showTarget(h, loc.value.query.get('term'));
+  }, [lesson, loc.value.hash, loc.value.query.get('term')]);
 
   // current section (for the mini table of contents) and reading position
   useEffect(() => {
@@ -373,6 +356,13 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             )}
           </header>
 
+          {hasMocks && (
+            <section class="lesson-exams" aria-label="מבחנים לדוגמה">
+              <MockLinks lesson={lesson} />
+              <p class="fine">כאן למטה מופיעות אותן שאלות. כדאי לפתור קודם את המבחן, ורק אחר כך לקרוא אותן.</p>
+            </section>
+          )}
+
           {resumeBlock && !resumeDismissed && (
             <div class="resume" role="status">
               <span>
@@ -533,6 +523,42 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     </Page>
   );
 }
+
+/**
+ * Brings the block of a link into view and marks it for a moment. `term`: a row of the glossary inside it.
+ * Done twice, because fonts, formulas and figures above it can still move the page; not when the reader moved it.
+ */
+function showTarget(id: string, term: string | null): (() => void) | void {
+  const block = document.getElementById(id);
+  if (!block) return;
+  const fold = block.querySelector<HTMLDetailsElement>(':scope > details.fold');
+  if (fold) fold.open = true;
+  const row = term ? Array.from(block.querySelectorAll<HTMLElement>('[data-term]')).find((x) => x.dataset.term === norm(term)) : null;
+  const el = row || block;
+  let moved = false;
+  const onMove = () => (moved = true);
+  const events = ['wheel', 'touchstart', 'keydown'] as const;
+  events.forEach((e) => window.addEventListener(e, onMove, { passive: true, once: true }));
+  const show = () => !moved && el.scrollIntoView({ block: row ? 'center' : 'start' });
+  const timers = [
+    setTimeout(() => {
+      show();
+      el.classList.add('is-target');
+      el.tabIndex = -1;
+      el.focus({ preventScroll: true });
+    }, 50),
+    setTimeout(show, 500),
+    setTimeout(() => el.classList.remove('is-target'), 2600),
+  ];
+  return () => {
+    timers.forEach(clearTimeout);
+    events.forEach((e) => window.removeEventListener(e, onMove));
+    el.classList.remove('is-target');
+  };
+}
+
+/** A question of a mock exam says so, and does not offer its answer as if it were practice. */
+const inMock = (b: { exam?: number | null; exam_n?: number | null }) => (b.exam != null && b.exam_n != null ? `מבחן לדוגמה ${b.exam}, שאלה ${b.exam_n}` : null);
 
 function blockLabel(b: Block): string {
   switch (b.type) {
@@ -958,14 +984,14 @@ function renderBlock(b: Block): ComponentChildren {
       return (
         <div class="q q-practice">
           <div class="q-top">
-            <QKicker icon="practice">שאלת תרגול{b.tags?.length ? ` · ${b.tags.join(', ')}` : ''}</QKicker>
+            <QKicker icon="practice">{inMock(b) || 'שאלת תרגול'}{!inMock(b) && b.tags?.length ? ` · ${b.tags.join(', ')}` : ''}</QKicker>
           </div>
           <p class="q-stem">
             <T>{b.stem}</T>
           </p>
           <Options options={b.options || []} />
           <details class="answer">
-            <summary>הצגת התשובה</summary>
+            <summary>{inMock(b) ? 'הצגת התשובה (עדיף אחרי המבחן)' : 'הצגת התשובה'}</summary>
             {correct >= 0 && <AnswerMain letter={optLetter(correct)} text={b.options[correct]} />}
             {b.explanation && <Md src={b.explanation} />}
           </details>
@@ -976,13 +1002,13 @@ function renderBlock(b: Block): ComponentChildren {
       return (
         <div class="q q-written">
           <div class="q-top">
-            <QKicker icon="edit">שאלה פתוחה{b.limit ? ` · ${b.limit}` : ''}</QKicker>
+            <QKicker icon="edit">{inMock(b) || 'שאלה פתוחה'}{b.limit ? ` · ${b.limit}` : ''}</QKicker>
           </div>
           <p class="q-stem">
             <T>{b.stem}</T>
           </p>
           <details class="answer">
-            <summary>הצגת תשובה לדוגמה</summary>
+            <summary>{inMock(b) ? 'הצגת תשובה לדוגמה (עדיף אחרי המבחן)' : 'הצגת תשובה לדוגמה'}</summary>
             <Md src={b.model_answer} class="answer-model" />
             <MustInclude items={b.must_include} />
           </details>

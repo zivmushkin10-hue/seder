@@ -38,7 +38,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     document.addEventListener('keydown', onKey, true);
     openCount++;
     document.documentElement.classList.add('sheet-open');
-    const t = setTimeout(() => ref.current?.querySelector<HTMLElement>('[data-autofocus], .sheet-body button, .sheet-body textarea, .sheet-body input')?.focus({ preventScroll: true }), 30);
+    const t = setTimeout(() => (ref.current?.querySelector<HTMLElement>('[data-autofocus]') || ref.current?.querySelector<HTMLElement>('.sheet-body button, .sheet-body textarea, .sheet-body input'))?.focus({ preventScroll: true }), 30);
     return () => {
       clearTimeout(t);
       window.removeEventListener('popstate', onPop);

@@ -7,6 +7,8 @@ import { useState } from 'preact/hooks';
 import { BOX_LABEL, CALLOUT_LABEL, ORIGIN_LABEL, ORIGIN_SOFT } from '../copy';
 import type { CalloutBlock, CalloutKind, CompareBlock, ConceptsBlock, DefinitionBlock, ExampleBlock, KeyPointBlock, Origin, RememberBlock } from '../types';
 import { recLabel } from '../lib/labels';
+import { loc } from '../lib/router';
+import { norm } from '../lib/text';
 import { L, T } from './basics';
 import { Icon, type IconName } from './icons';
 import { Md, MdInline } from './Md';
@@ -165,7 +167,9 @@ const FOLD_AT = 6;
 export function Concepts({ b }: { b: ConceptsBlock }) {
   const rows = b.rows || [];
   const long = rows.length > FOLD_AT + 2;
-  const [open, setOpen] = useState(false);
+  // a link to a term that is folded away opens the list
+  const wanted = loc.value.query.get('term');
+  const [open, setOpen] = useState(() => !!wanted && rows.findIndex((r) => r && norm(r.term) === norm(wanted)) >= FOLD_AT);
   return (
     <>
       <h3 class="blk-h">
@@ -176,7 +180,7 @@ export function Concepts({ b }: { b: ConceptsBlock }) {
         {rows.map((r, i) => {
           const by = r.by || recLabel(r.rec);
           return (
-            <div class={long && i >= FOLD_AT ? 'concept-extra' : undefined}>
+            <div class={long && i >= FOLD_AT ? 'concept-extra' : undefined} data-term={norm(r.term)}>
               <dt>
                 <T>{r.term}</T>
                 {r.aliases?.filter(Boolean).map((a) => (

@@ -1,12 +1,17 @@
+import { useState } from 'preact/hooks';
 import { SITE_NAME } from '../config';
 import { ago, fmtDate, fmtWeekday, inDays } from '../lib/dates';
 import { EVENT_KIND_LABEL, examRows, nextExam } from '../lib/exams';
-import { announcements, courseBySlug, courseCounts, examEvents, hideCountdown, lessonIndex, member, positions, unitById, unitsByCourse, statusOf } from '../state';
+import { courseBySlug, courseCounts, examEvents, hideCountdown, member, positions, unitById, unitsByCourse, statusOf } from '../state';
 import { daysUntil } from '../lib/dates';
+import { shortTitle } from '../lib/labels';
+import { HOME_NEWS } from '../lib/news';
 import { L, Link } from '../ui/basics';
 import { Icon } from '../ui/icons';
+import { allNews, NewsList, useLastVisit } from '../ui/news';
 import { Ring } from '../ui/Ring';
-import { Page } from '../ui/Shell';
+import { Page, SearchButton } from '../ui/Shell';
+import { helpSeen, showHelpCard } from './Help';
 
 export function Home() {
   const next = nextExam();
@@ -14,10 +19,9 @@ export function Home() {
   const lastPos = Object.values(positions.value).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
   const lastUnit = lastPos ? unitById.value[lastPos.unit_id] : null;
   const week = examEvents.value.map((e) => ({ e, d: daysUntil(e.date) })).filter((x) => x.d >= 0 && x.d <= 7).sort((a, b) => a.d - b.d);
-  const fresh = Object.values(lessonIndex.value)
-    .filter((l) => daysUntil(l.updated_at) >= -14 && unitById.value[l.unit_id])
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-    .slice(0, 4);
+  const since = useLastVisit();
+  const news = allNews();
+  const [helpCard, setHelpCard] = useState(showHelpCard);
   const first = (member.value?.display_name || '').split(' ')[0];
 
   return (
@@ -25,12 +29,37 @@ export function Home() {
       title={SITE_NAME}
       docTitle="בית"
       actions={
-        <Link to="/me" class="iconbtn" aria-label="הפרופיל שלי">
-          <Icon name="user" />
-        </Link>
+        <>
+          <SearchButton />
+          <Link to="/me" class="iconbtn" aria-label="הפרופיל שלי">
+            <Icon name="user" />
+          </Link>
+        </>
       }
     >
       <p class="hello">שלום{first ? `, ${first}` : ''}</p>
+
+      {helpCard && (
+        <aside class="welcome" aria-label="למי שהצטרף עכשיו">
+          <Icon name="help" />
+          <span class="welcome-main">
+            <strong>חדשים באתר?</strong>
+            <Link to="/help" class="more">
+              איך משתמשים באתר, בשתי דקות
+            </Link>
+          </span>
+          <button
+            class="iconbtn"
+            aria-label="לא להציג שוב"
+            onClick={() => {
+              helpSeen();
+              setHelpCard(false);
+            }}
+          >
+            <Icon name="x" size={18} />
+          </button>
+        </aside>
+      )}
 
       {next ? (
         <section class="next" style={{ '--accent': `var(--c-${next.course.slug})` }} aria-labelledby="next-h">
@@ -139,37 +168,17 @@ export function Home() {
       </section>
 
       <section class="block" aria-labelledby="new-h">
-        <h2 class="h-sec" id="new-h">
-          מה חדש
-        </h2>
-        {announcements.value.length === 0 && fresh.length === 0 && <p class="muted">עוד אין עדכונים.</p>}
-        <ul class="ruled">
-          {announcements.value.slice(0, 3).map((a) => (
-            <li class="news">
-              <span class="news-title">{a.title}</span>
-              <span class="news-body">{a.body}</span>
-              <span class="news-date">{ago(a.created_at)}</span>
-            </li>
-          ))}
-          {fresh.map((l) => {
-            const u = unitById.value[l.unit_id];
-            return (
-              <li>
-                <Link to={`/c/${u.course_slug}/u/${u.id}`} class="rowlink" style={{ '--accent': `var(--c-${u.course_slug})` }}>
-                  <span class="rowlink-main">
-                    <span class="rowlink-title">
-                      {l.version > 1 ? 'שיעור עודכן' : 'שיעור חדש'}: {u.title}
-                    </span>
-                    <span class="rowlink-sub">
-                      {courseBySlug.value[u.course_slug]?.title} · {ago(l.updated_at)}
-                    </span>
-                  </span>
-                  <Icon name="forward" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div class="h-row">
+          <h2 class="h-sec" id="new-h">
+            מה חדש
+          </h2>
+          {news.length > 0 && (
+            <Link to="/news" class="more" aria-label="מה חדש, הכול">
+              הכול
+            </Link>
+          )}
+        </div>
+        {news.length ? <NewsList items={news.slice(0, HOME_NEWS)} since={since} /> : <p class="muted">עוד אין עדכונים.</p>}
       </section>
     </Page>
   );
@@ -192,9 +201,4 @@ export function ReadyStrip({ slug }: { slug: string }) {
       </span>
     </div>
   );
-}
-
-/** Drops "מבוא ל" so chips stay short: "מבוא למיקרו כלכלה" -> "מיקרו כלכלה". */
-export function shortTitle(t: string) {
-  return t.replace(/^מבוא ל/, '').replace(/ מתקדמים א$/, '');
 }

@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { ERROR_TEXT } from '../copy';
 import { useLoad } from '../lib/hooks';
-import { questionsOfLesson, SOURCE_LABEL, type Question } from '../lib/questions';
+import { mistakesOf, parseAttempt } from '../lib/examRun';
+import { outsideMocks, questionsOfLesson, SOURCE_LABEL, type Question } from '../lib/questions';
 import { loc } from '../lib/router';
-import { courseBySlug, practice, savePractice, unitById, unitsByCourse } from '../state';
+import { courseBySlug, practice, readMine, savePractice, unitById, unitsByCourse } from '../state';
 import type { PracticeResult } from '../types';
 import { Empty, ErrorBox, Link, Loading, T } from '../ui/basics';
 import { ExamBadges, ExamKicker, OpenKeyNote } from '../ui/exam';
 import { Icon } from '../ui/icons';
 import { Md } from '../ui/Md';
+import { QFigure } from '../ui/question';
 import { ReportSheet, type ReportTarget } from '../ui/ReportSheet';
 import { Page } from '../ui/Shell';
 
@@ -20,7 +22,9 @@ export function Practice({ slug, unitId }: { slug: string; unitId?: string }) {
   const course = courseBySlug.value[slug];
   const unit = unitId ? unitById.value[unitId] : null;
   const set = loc.value.query.get('set') || '';
-  const back = unitId ? `/c/${slug}/u/${unitId}` : `/c/${slug}?tab=practice`;
+  // ?ex=1 / ?ex=quick: what went wrong in the exam that was just handed in
+  const ex = loc.value.query.get('ex');
+  const back = ex ? (unitId ? `/exam/${unitId}/${ex}?go=1` : `/c/${slug}/exam?go=1`) : unitId ? `/c/${slug}/u/${unitId}` : `/c/${slug}?tab=practice`;
   const ids = unitId ? [unitId] : (unitsByCourse.value[slug] || []).map((u) => u.id);
   const { data, error, loading, reload } = useLoad(() => api.listLessons(ids), [slug, unitId]);
 
@@ -29,12 +33,17 @@ export function Practice({ slug, unitId }: { slug: string; unitId?: string }) {
   const bank = useMemo(() => {
     const order = new Map(ids.map((id, i) => [id, i]));
     let qs = (data || []).slice().sort((a, b) => (order.get(a.unit_id) ?? 0) - (order.get(b.unit_id) ?? 0)).flatMap(questionsOfLesson);
+    if (ex) {
+      const a = parseAttempt(readMine(unitId ? `exam.mock.${unitId}.${ex}` : `exam.quick.${slug}`));
+      return a ? mistakesOf(a, a.qids.map((id) => qs.find((q) => q.qid === id)).filter((q): q is Question => !!q)) : [];
+    }
     const r = startResults.current;
+    if (!unitId && set !== 'wrong') qs = outsideMocks(qs);
     if (set === 'wrong') qs = qs.filter((q) => r[q.qid] === 'wrong' || r[q.qid] === 'partial');
     if (set === 'past') qs = qs.filter((q) => q.source === 'past_exam');
     if (set === 'new') qs = qs.filter((q) => !r[q.qid]);
     return qs;
-  }, [data, set]);
+  }, [data, set, ex]);
 
   const [round, setRound] = useState<Question[] | null>(null);
   const qs = round || bank;
@@ -67,8 +76,8 @@ export function Practice({ slug, unitId }: { slug: string; unitId?: string }) {
       {loading && !data && <Loading label="טוען שאלות…" />}
       {error && !data && <ErrorBox text={ERROR_TEXT[error as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown} onRetry={reload} />}
       {data && qs.length === 0 && (
-        <Empty icon="practice" title={set === 'wrong' ? 'אין שאלות לחזרה' : 'אין כאן שאלות עדיין'} action={<Link to={back} class="btn">חזרה</Link>}>
-          {set === 'wrong' ? 'לא סימנת טעויות בשאלות האלה.' : 'שאלות יופיעו כשיתפרסמו שיעורים עם שאלות.'}
+        <Empty icon="practice" title={set === 'wrong' || ex ? 'אין שאלות לחזרה' : 'אין כאן שאלות עדיין'} action={<Link to={back} class="btn">חזרה</Link>}>
+          {ex ? 'אין מבחן שהוגש במכשיר הזה, או שלא היו בו טעויות.' : set === 'wrong' ? 'לא סימנת טעויות בשאלות האלה.' : 'שאלות יופיעו כשיתפרסמו שיעורים עם שאלות.'}
         </Empty>
       )}
 
@@ -78,7 +87,7 @@ export function Practice({ slug, unitId }: { slug: string; unitId?: string }) {
             <span class="practice-count" aria-live="polite">
               שאלה {i + 1} מתוך {qs.length}
             </span>
-            {(set || round) && <span class="tag">{round ? 'חזרה על הטעויות' : SET_LABEL[set]}</span>}
+            {(set || round || ex) && <span class="tag">{ex && !round ? 'הטעויות מהמבחן' : round ? 'חזרה על הטעויות' : SET_LABEL[set]}</span>}
             <progress class="bar" max={qs.length} value={i} aria-label="התקדמות בתרגול" />
           </div>
           <QuestionCard
@@ -146,6 +155,7 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
         <h2 class="q-stem" id="q-stem">
           <T>{q.stem}</T>
         </h2>
+        <QFigure figure={q.figure} />
         <div class="choices" role="radiogroup" aria-labelledby="q-stem">
           {q.options!.map((o, idx) => {
             const state = !checked || right < 0 ? (pick === idx ? ' is-picked' : '') : idx === right ? ' is-right' : pick === idx ? ' is-wrong' : '';
@@ -191,6 +201,7 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
       {head}
       <h2 class="q-stem"><T>{q.stem}</T></h2>
       {q.limit && <p class="muted">היקף: {q.limit}</p>}
+      <QFigure figure={q.figure} />
       {!checked ? (
         <>
           <p class="muted">ענו בראש או על דף, ואז השוו לתשובה.</p>

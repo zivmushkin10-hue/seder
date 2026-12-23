@@ -3,14 +3,14 @@ import { examRows } from '../lib/exams';
 import { courses, hideCountdown } from '../state';
 import { L, Link } from '../ui/basics';
 import { Icon } from '../ui/icons';
-import { Page } from '../ui/Shell';
+import { Page, SearchButton } from '../ui/Shell';
 import { ReadyStrip } from './Home';
 
 export function Courses() {
   const exams = Object.fromEntries(examRows('exam_a').map((r) => [r.course.slug, r]));
   const hide = hideCountdown.s.value === '1';
   return (
-    <Page title="קורסים">
+    <Page title="קורסים" actions={<SearchButton />}>
       <ul class="courselist">
         {courses.value.map((c) => {
           const ex = exams[c.slug];

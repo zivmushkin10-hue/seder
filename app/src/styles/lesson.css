@@ -1911,3 +1911,27 @@ html:fullscreen {
     display: none;
   }
 }
+
+/* the block or glossary row that a link led to: marked for a moment */
+.blk:focus,
+[data-term]:focus {
+  outline: none;
+}
+.is-target {
+  animation: target 2.4s ease-out;
+  border-radius: var(--r-sm);
+}
+@keyframes target {
+  0%,
+  55% {
+    background: color-mix(in srgb, var(--hl) 45%, transparent);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--hl) 45%, transparent);
+  }
+}
+/* without motion the mark is a still frame that goes away with the class */
+@media (prefers-reduced-motion: reduce) {
+  .is-target {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+}

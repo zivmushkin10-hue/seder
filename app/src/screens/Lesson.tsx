@@ -246,6 +246,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       {lesson && (
         <article class="lesson">
           <header class="lesson-head">
+            <div class="cover" data-n={unit ? String(unit.n) : undefined}>
             <div class="lesson-kicker">
               {unit && (
                 <span class="unit-badge" aria-hidden="true">
@@ -304,9 +305,17 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                 </span>
               </li>
             </ul>
-            <button class="btn btn-small read-toggle" onClick={reading ? exitReading : enterReading} aria-pressed={reading}>
-              <Icon name={reading ? 'shrink' : 'expand'} size={18} /> {reading ? 'יציאה ממסך מלא' : 'קריאה במסך מלא'}
-            </button>
+            <div class="cover-actions">
+              {blocks.length > 0 && (
+                <button class="cover-start" onClick={() => jump(blocks[0].id)}>
+                  להתחיל לקרוא <Icon name="down" size={18} />
+                </button>
+              )}
+              <button class="read-toggle" onClick={reading ? exitReading : enterReading} aria-pressed={reading}>
+                <Icon name={reading ? 'shrink' : 'expand'} size={18} /> {reading ? 'יציאה ממסך מלא' : 'מסך מלא'}
+              </button>
+            </div>
+            </div>
             <div class="lesson-status">
               <div class="ladder-track" aria-hidden="true">
                 {LESSON_STATUS_ORDER.map((_, i) => (

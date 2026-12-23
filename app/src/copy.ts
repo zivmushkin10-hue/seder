@@ -30,7 +30,7 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   slides: 'מהמצגת',
   required_text: 'מטקסט החובה',
   past_exam: 'ממבחן עבר',
-  last_year_summary: 'מסיכום של שנה שעברה',
+  last_year_summary: 'מסיכום של שנה קודמת',
   textbook: 'מספר לימוד',
   general_knowledge: 'ידע כללי',
   claude: 'נוסח ע"י Claude',

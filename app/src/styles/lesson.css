@@ -1697,7 +1697,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-block-start: var(--s-3);
 }
 .read-exit {
   position: fixed;
@@ -1760,4 +1759,155 @@
 html:fullscreen {
   background: var(--paper);
   overflow-y: auto;
+}
+
+/* ---------- the lesson's cover: an opening page in the course colour */
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: var(--s-3);
+  padding: 26px 20px 20px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--paper);
+}
+.cover::before {
+  content: attr(data-n);
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -0.2em;
+  inset-inline-end: -0.04em;
+  font-family: var(--font-read);
+  font-size: 13rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.11;
+  pointer-events: none;
+}
+.cover::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 0.14));
+  pointer-events: none;
+}
+.cover .unit-badge {
+  background: var(--paper);
+  color: var(--accent);
+}
+.cover .lesson-course,
+.cover .lesson-course a,
+.cover .lesson-sub {
+  color: inherit;
+}
+.cover .lesson-course span {
+  opacity: 0.82;
+}
+.cover .lesson-title {
+  font-size: 2.25rem;
+  line-height: 1.12;
+  margin-block-start: var(--s-2);
+}
+.cover .lesson-sub {
+  font-size: var(--t-md, 1.0625rem);
+  line-height: 1.5;
+  opacity: 0.92;
+}
+.cover .glance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  margin-block-start: var(--s-1);
+}
+.cover .glance li,
+.cover .glance li:first-child {
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(127 127 127 / 0.22);
+  background: color-mix(in srgb, var(--paper) 18%, transparent);
+}
+.cover .glance .icon {
+  color: inherit;
+  margin: 0;
+}
+.cover .glance li > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+}
+.cover .glance strong,
+.cover .glance small {
+  display: inline;
+}
+.cover .glance small {
+  color: inherit;
+  opacity: 0.85;
+}
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: var(--s-2);
+}
+.cover-start,
+.cover .read-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 46px;
+  padding-inline: 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+.cover-start {
+  background: var(--paper);
+  color: var(--accent);
+}
+.cover .read-toggle {
+  background: transparent;
+  color: inherit;
+  border: 1.5px solid rgb(127 127 127 / 0.6);
+  border: 1.5px solid color-mix(in srgb, var(--paper) 55%, transparent);
+}
+.cover-start:focus-visible,
+.cover .read-toggle:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.lesson-head {
+  gap: var(--s-3);
+}
+@media (min-width: 900px) {
+  .cover {
+    padding: 40px 36px 30px;
+    border-radius: 22px;
+  }
+  .cover .lesson-title {
+    font-size: 3rem;
+  }
+  .cover::before {
+    font-size: 18rem;
+  }
+}
+@media print {
+  .cover {
+    background: none;
+    color: inherit;
+    padding: 0;
+  }
+  .cover::before,
+  .cover::after,
+  .cover-actions {
+    display: none;
+  }
 }

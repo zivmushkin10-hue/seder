@@ -79,8 +79,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name: 'סדר',
-        short_name: 'סדר',
+        name: 'פכמיסט',
+        short_name: 'פכמיסט',
         description: 'אתר לימוד פרטי',
         lang: 'he',
         dir: 'rtl',

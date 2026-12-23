@@ -2,7 +2,7 @@
 declare const __SUPABASE_URL__: string;
 declare const __SUPABASE_KEY__: string;
 
-export const SITE_NAME = 'סדר';
+export const SITE_NAME = 'פכמיסט';
 export const SITE_TAGLINE = 'כל החומר של המחזור, מסודר לקראת המבחנים';
 export const COLLEGE_NOTE = 'האתר אינו אתר רשמי של המכללה.';
 

@@ -180,7 +180,7 @@ export function Profile() {
             <input type="email" name="username" autocomplete="username" value={session.value?.email || ''} readOnly hidden />
             <label class="field">
               <span>סיסמה חדשה</span>
-              <input type="password" name="new-password" dir="ltr" autocomplete="new-password" minLength={8} value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} />
+              <input type="password" name="new-password" dir="ltr" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck={false} minLength={8} value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} />
               <small>לפחות 8 תווים.</small>
             </label>
             {pwMsg && (

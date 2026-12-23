@@ -98,7 +98,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           <label class="field">
             <span>סיסמה</span>
             <span class="pw">
-              <input name="password" type={(showPw ? 'text' : 'password') as 'password'} dir="ltr" required minLength={mode === 'join' ? 8 : undefined} maxLength={72} autocomplete={mode === 'join' ? 'new-password' : 'current-password'} value={f.password} onInput={up('password')} aria-describedby={mode === 'join' ? 'pw-help' : undefined} />
+              <input name="password" type={(showPw ? 'text' : 'password') as 'password'} dir="ltr" required autocapitalize="none" autocorrect="off" spellcheck={false} minLength={mode === 'join' ? 8 : undefined} maxLength={72} autocomplete={mode === 'join' ? 'new-password' : 'current-password'} value={f.password} onInput={up('password')} aria-describedby={mode === 'join' ? 'pw-help' : undefined} />
               <button type="button" class="iconbtn" onClick={() => setShowPw(!showPw)} aria-label={showPw ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'} aria-pressed={showPw}>
                 <Icon name={showPw ? 'eyeOff' : 'eye'} />
               </button>

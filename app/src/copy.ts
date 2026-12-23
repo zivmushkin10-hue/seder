@@ -2,7 +2,7 @@
 // NOTE: the long texts (first-run notice, upload rules) are placeholders written by the
 // frontend agent; replace them with the approved wording from the project brief.
 import type { GroupId } from './lib/search';
-import type { CalloutKind, ApiErrorCode, LessonStatus, MaterialCategory, Origin, ProgressStatus, ReportCategory, ReportStatus, SummaryKind, UnitKind, UnitState } from './types';
+import type { CalloutKind, ApiErrorCode, MaterialCategory, ProgressStatus, ReportCategory, ReportStatus, SummaryKind, UnitKind, UnitState } from './types';
 
 export const STATUS_ORDER: ProgressStatus[] = ['not_started', 'learned', 'practiced', 'ready'];
 export const STATUS_LABEL: Record<ProgressStatus, string> = {
@@ -12,39 +12,15 @@ export const STATUS_LABEL: Record<ProgressStatus, string> = {
   ready: 'מוכן למבחן',
 };
 
-export const LESSON_STATUS_ORDER: LessonStatus[] = ['draft', 'checked', 'student_checked', 'lecturer_updated'];
-export const LESSON_STATUS_LABEL: Record<LessonStatus, string> = {
-  draft: 'טיוטה',
-  checked: 'נבדק מול המקורות',
-  student_checked: 'נבדק ע"י סטודנט',
-  lecturer_updated: 'עודכן לפי המרצה',
-};
-export const LESSON_STATUS_HELP: Record<LessonStatus, string> = {
-  draft: 'השיעור נכתב ועוד לא נבדק. ייתכנו טעויות.',
-  checked: 'השיעור הושווה למצגות, להקלטות ולטקסטים של הקורס.',
-  student_checked: 'סטודנט מהמחזור קרא את השיעור ואישר אותו.',
-  lecturer_updated: 'השיעור עודכן לפי תשובה או הבהרה של המרצה.',
-};
 
-export const ORIGIN_LABEL: Record<Origin, string> = {
-  lecture: 'מההרצאה',
-  slides: 'מהמצגת',
-  required_text: 'מטקסט החובה',
-  past_exam: 'ממבחן עבר',
-  last_year_summary: 'מסיכום של שנה קודמת',
-  textbook: 'מספר לימוד',
-  general_knowledge: 'ידע כללי',
-  claude: 'נוסח ע"י Claude',
-};
-/** Origins that did not come from this year's course get a cautious tone. */
-export const ORIGIN_SOFT: Origin[] = ['last_year_summary', 'general_knowledge', 'claude', 'textbook'];
-
+/** The only origin shown to students: material that was not part of the course. */
+export const EXTRA_LABEL = 'הרחבה, לא מחומר הקורס';
 export const CALLOUT_LABEL: Record<CalloutKind, string> = {
-  discrepancy: 'סתירה במקורות',
+  discrepancy: 'שתי גרסאות',
   lecturer_view: 'עמדת המרצה',
-  fact_check: 'לבדיקה',
+  fact_check: 'הערה',
   exam_tip: 'טיפ למבחן',
-  unrecorded: 'לא הוקלט',
+  unrecorded: 'שימו לב',
 };
 
 /** Labels of the boxes and panels of a lesson. Every box prints its label next to its icon. */
@@ -213,8 +189,6 @@ export const HELP_SECTIONS: HelpSection[] = [
     title: 'איך לומדים שיעור',
     items: [
       'מתחילים מהתקציר שבראש השיעור, ואז קוראים לפי הסעיפים. תוכן העניינים מאפשר לקפוץ לסעיף.',
-      'השורה "נבדק מול המקורות" או "טיוטה" בראש השיעור אומרת עד כמה הוא נבדק.',
-      'מתחת לכותרות הסעיפים כתוב מאיפה הטקסט מגיע: הרצאה, מצגת, טקסט חובה או מקור אחר.',
       'מילה מודגשת עם קו מתחתיה היא מושג: נגיעה בה פותחת את ההגדרה. בתחתית השיעור יש כפתורים לחומרים, למושגים ולסטטוס שלכם.',
       'הרכבת מסמנת איפה עצרתם. הכפתור "סיימתי, לתחנה הבאה" בסוף השיעור מסמן "למדתי", אם עוד לא קבעתם סטטוס, ומקדם את הרכבת.',
       'שיעור שפתחתם פעם אחת נשמר במכשיר ואפשר לקרוא אותו גם בלי חיבור.',

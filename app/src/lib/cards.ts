@@ -1,7 +1,7 @@
 // Flashcards from the terms of a course, and the Leitner boxes that decide when a card comes back.
 // Pure, no runtime imports except text.ts.
 import type { Lesson } from '../types';
-import { norm } from './text.ts';
+import { authorBy, norm } from './text.ts';
 
 export interface Card {
   id: string;
@@ -26,7 +26,7 @@ export function cardsOfLesson(l: Lesson): Card[] {
       for (const a of names) if (!old.aliases.some((x) => norm(x) === norm(a))) old.aliases.push(a);
       return;
     }
-    out.set(key, { id: `${l.unit_id}|${key}`, unitId: l.unit_id, blockId, term: term.trim(), aliases: [...names], def, by: typeof by === 'string' && by.trim() ? by.trim() : null });
+    out.set(key, { id: `${l.unit_id}|${key}`, unitId: l.unit_id, blockId, term: term.trim(), aliases: [...names], def, by: authorBy(by) });
   };
   for (const b of l.blocks || []) if (b.type === 'definition') add(b.id, b.term, b.text, b.aliases, b.by);
   for (const b of l.blocks || []) if (b.type === 'concepts') for (const r of b.rows || []) if (r) add(b.id, r.term, r.def, r.aliases, r.by);

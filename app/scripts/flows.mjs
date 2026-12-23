@@ -176,7 +176,8 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
     return {
       raw: /\[object|lec-20|ir-20\d\d[AB]/.test(body),
       minutes: /\d:\d\d/.test(text('#b-listen') + text('#b-s1') + text('#b-con')),
-      note: text('.lesson-head').includes('על המקורות'),
+      note: text('.lesson-head').includes('על המקורות') || !!document.querySelector('.ladder, .refs, .src-note'),
+      prov: (document.querySelector('.lesson').innerText.match(/נבדק מול|מול המקורות|מבוסס על|מהמצגת|מתוך הרצאה|נוסח ע"י/) || [''])[0],
       listen: text('#b-listen'),
       recLinks: [...document.querySelectorAll('#b-listen a.rec-link')].map((a) => a.getAttribute('href')),
       recs: document.querySelectorAll('#b-listen .rec').length,
@@ -199,18 +200,15 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   });
   ok('lesson: no raw objects or ids in the text', !r.raw);
   ok('lesson: no minute-level times', !r.minutes);
-  ok('lesson: sources note under the header', r.note);
+  ok('lesson: no source or verification notes', !r.note && !r.prov, r.prov);
   // recordings: the link written in the lesson wins; otherwise the course's recording of that day; otherwise no link
   ok('lesson: recordings grouped by date, each linked through its own url or the course recordings', r.recs === 3 && r.listen.includes('הקלטות לשיעור הזה') && r.listen.includes('הרצאה 17.11.26') && r.listen.includes('הרצאה 24.11.26') && r.listen.includes('הרצאה 1.12.26') && r.recLinks.join('|') === 'https://example.org/recordings/5|https://example.org/college/ir/2026-11-24', JSON.stringify(r.recLinks));
   ok('lesson: recordings carry the note about the college site', r.recHelp.includes('באתר המכללה'), r.recHelp);
-  ok('lesson: section says which recording it comes from, as a link', r.from.includes('מתוך הרצאה 17.11.26') && r.fromLink === 'https://example.org/recordings/5' && r.fromLink2 === 'https://example.org/college/ir/2026-11-24' && r.fromRel === 'noopener noreferrer|_blank', `${r.from} ${r.fromLink} ${r.fromLink2} ${r.fromRel}`);
-  ok('lesson: refs do not repeat the recording of the section; slides as chips', r.refs.join('|') === 'שקף 4', r.refs.join('|'));
-  ok('lesson: other recordings in refs are chips, linked when the course has that day', r.refs2.join('|') === 'הרצאה 3.11.26>https://example.org/college/ir/2026-11-03|הרצאה 1.12.26|שקף 2|שקף 7', r.refs2.join('|'));
   ok('lesson: sub-section has a smaller heading and nests in the contents', r.subTag === 'H4' && r.tocSub, r.subTag);
   ok('lesson: markdown table gets the responsive table markup', r.mdTable);
   ok('lesson: table cells render inline markdown', r.cellMd);
   ok('lesson: text block renders', r.textBlock);
-  ok('lesson: callout labels', ['סתירה במקורות', 'עמדת המרצה', 'לבדיקה', 'טיפ למבחן', 'לא הוקלט'].every((l) => r.callouts.includes(l)), r.callouts.join('|'));
+  ok('lesson: callout labels', ['שתי גרסאות', 'עמדת המרצה', 'הערה', 'טיפ למבחן', 'שימו לב'].every((l) => r.callouts.includes(l)), r.callouts.join('|'));
   ok('lesson: past-exam ids shown as labels', r.kicker.includes('2026 מועד א, שאלה 7') && r.kicker.includes('2025 מועד ב, שאלה 11'), r.kicker);
   ok('lesson: unofficial + disputed badges', r.badges.includes('תשובה לא רשמית') && r.badges.includes('שנוי במחלוקת'), r.badges);
   await page.evaluate(() => document.querySelectorAll('#b-pe2 details, #b-pe3 details').forEach((d) => (d.open = true)));
@@ -258,7 +256,7 @@ for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, {
       conceptsBtn: !!document.querySelector('#b-con .concepts-more') && getComputedStyle(document.querySelector('#b-con .concepts-more')).display !== 'none',
     };
   });
-  ok(`design [${tag}]: header strip shows reading time, questions and last update`, /35/.test(d.glance) && d.glance.includes('דקות') && d.glance.includes('שאלות') && d.glance.includes('עודכן') && d.ladderCur === 'נבדק מול המקורות', d.glance.replace(/\n/g, ' '));
+  ok(`design [${tag}]: header strip shows reading time, questions and last update`, /35/.test(d.glance) && d.glance.includes('דקות') && d.glance.includes('שאלות') && d.glance.includes('עודכן'), d.glance.replace(/\n/g, ' '));
   ok(`design [${tag}]: summary panel separates the exam relevance`, d.abstract.includes('בשתי שורות') && d.abstract.includes('למה זה חשוב למבחן'));
   ok(`design [${tag}]: ==highlight== becomes a mark, a quotation gets its source line`, d.mark === 'הדגשה במרקר' && d.quoteBy === 'כותב לדוגמה, עמוד 12', `${d.mark} | ${d.quoteBy}`);
   ok(`design [${tag}]: key point, definition, example, remember`, d.key.includes('נקודת מפתח') && d.def.includes('הגדרה') && d.def.includes('אנרכיה') && d.def.includes('anarchy') && d.ex.includes('דוגמה') && d.ex.includes('שתי שכנות מתחמשות') && d.remember === 3);

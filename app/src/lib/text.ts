@@ -47,3 +47,7 @@ export const hasWord = (text: string, words: string[]) => {
   const low = fold(text);
   return words.some((w) => low.includes(w));
 };
+
+const SOURCE_NOTE = /הרצא|מצגת|שק[ףפ]|ידע כללי|נוסח|סיכום|Claude|תמלול|הקלט|שנה קודמת|בשיעור|כפי ש|לבדיקה|אומת|נאמר|נשמע/;
+/** The author line of a definition ("מיל, עמ' 12"). Notes about where our text was taken from are not shown. */
+export const authorBy = (by: unknown): string | null => (typeof by === 'string' && by.trim() && !SOURCE_NOTE.test(by) ? by.trim() : null);

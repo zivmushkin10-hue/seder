@@ -4,11 +4,10 @@
 //   notes about the sources (discrepancy, to be checked, not recorded)                   - quiet outlined notes
 // Every box has an icon and a written label; colour is never the only cue. Hues: styles/tokens.css (--h-*).
 import { useState } from 'preact/hooks';
-import { BOX_LABEL, CALLOUT_LABEL, ORIGIN_LABEL, ORIGIN_SOFT } from '../copy';
+import { BOX_LABEL, CALLOUT_LABEL, EXTRA_LABEL } from '../copy';
 import type { CalloutBlock, CalloutKind, CompareBlock, ConceptsBlock, DefinitionBlock, ExampleBlock, KeyPointBlock, Origin, RememberBlock } from '../types';
-import { recLabel } from '../lib/labels';
 import { loc } from '../lib/router';
-import { norm } from '../lib/text';
+import { authorBy, norm } from '../lib/text';
 import { L, T } from './basics';
 import { Icon, type IconName } from './icons';
 import { Md, MdInline } from './Md';
@@ -17,13 +16,15 @@ export const CALLOUT_ICON: Record<CalloutKind, IconName> = { discrepancy: 'swap'
 /** Callouts that talk about the sources of the lesson, not about the material. */
 const SOURCE_NOTE: CalloutKind[] = ['discrepancy', 'fact_check', 'unrecorded'];
 
+/** Lessons do not say where each paragraph was taken from. The one exception is material outside the course: it is marked. */
+export const isExtra = (origin?: Origin | null) => origin === 'general_knowledge';
+
 export function OriginBadge({ origin }: { origin?: Origin | null }) {
-  if (!origin || !ORIGIN_LABEL[origin]) return null;
-  const soft = ORIGIN_SOFT.includes(origin);
+  if (!isExtra(origin)) return null;
   return (
-    <span class={'origin' + (soft ? ' origin-soft' : '')}>
-      {soft && <Icon name="info" size={14} />}
-      {ORIGIN_LABEL[origin]}
+    <span class="origin origin-soft">
+      <Icon name="info" size={14} />
+      {EXTRA_LABEL}
     </span>
   );
 }
@@ -67,9 +68,9 @@ export function Definition({ b }: { b: DefinitionBlock }) {
         ))}
       </p>
       <Md src={b.text} class="defbox-text" />
-      {b.by && (
+      {authorBy(b.by) && (
         <p class="defbox-by">
-          <T>{b.by}</T>
+          <T>{authorBy(b.by)!}</T>
         </p>
       )}
     </div>
@@ -88,7 +89,7 @@ export function Example({ b }: { b: ExampleBlock }) {
         )}
       </p>
       <Md src={b.text} class="example-text" />
-      {b.origin && ORIGIN_LABEL[b.origin] && (
+      {isExtra(b.origin) && (
         <p class="callout-foot">
           <OriginBadge origin={b.origin} />
         </p>
@@ -178,7 +179,7 @@ export function Concepts({ b }: { b: ConceptsBlock }) {
       </h3>
       <dl class={'concepts' + (long && !open ? ' is-folded' : '')}>
         {rows.map((r, i) => {
-          const by = r.by || recLabel(r.rec);
+          const by = authorBy(r.by);
           return (
             <div class={long && i >= FOLD_AT ? 'concept-extra' : undefined} data-term={norm(r.term)}>
               <dt>

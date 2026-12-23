@@ -1,11 +1,11 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
-import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, LESSON_STATUS_HELP, LESSON_STATUS_LABEL, LESSON_STATUS_ORDER, ORIGIN_LABEL, RECORDINGS_HELP, STATUS_LABEL } from '../copy';
+import { BOX_LABEL, CALLOUT_LABEL, ERROR_TEXT, RECORDINGS_HELP, STATUS_LABEL } from '../copy';
 import { fmtDate } from '../lib/dates';
 import { figureHasData } from '../lib/figures';
 import { useLoad } from '../lib/hooks';
-import { groupByRec, groupRefs, lineName, recLabel, recUrl } from '../lib/labels';
+import { groupByRec, lineName, recLabel, recUrl } from '../lib/labels';
 import { estimateMinutes } from '../lib/lessonStats';
 import { fetchLesson } from '../lib/lessons';
 import { answerIndex, isUndecided, mockExams, openAnswer, questionsOfLesson } from '../lib/questions';
@@ -14,7 +14,7 @@ import { norm } from '../lib/text';
 import { courseBySlug, lessonIndex, online, positions, savePosition, setStatus, statusOf, unitById, unitsByCourse } from '../state';
 import { type Block, type ListenBlock, type Recording, type SectionBlock } from '../types';
 import { Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
-import { Callout, Compare, Concepts, Definition, Example, KeyPoint, OriginBadge, Remember } from '../ui/blocks';
+import { Callout, Compare, Concepts, Definition, Example, KeyPoint, isExtra, OriginBadge, Remember } from '../ui/blocks';
 import { ExamBadges, ExamKicker, OpenKeyNote } from '../ui/exam';
 import { MockLinks } from '../ui/ExamLinks';
 import { FigureView } from '../ui/figures';
@@ -35,8 +35,6 @@ const optLetter = (i: number) => HEB[i] || String(i + 1);
 
 /** A section without a number is a sub-section, unless `level` says otherwise. */
 const isSub = (b: SectionBlock) => (b.level != null ? b.level === 2 : b.n == null);
-/** A sources note longer than this is folded away under the header. */
-const LONG_NOTE = 180;
 
 interface TocItem {
   id: string;
@@ -211,7 +209,6 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
     lesson && setReport({ unitId, blockId: b?.id || null, lessonVersion: lesson.version, selectedText: takeSelection(b?.id || null), label });
 
   const title = lesson?.meta?.title || unit?.title || 'שיעור';
-  const sourcesNote = typeof lesson?.meta?.sources_note === 'string' ? lesson.meta.sources_note.trim() : '';
   const resumeBlock = startPos.current && blocks.findIndex((b) => b.id === startPos.current) > 1 ? blocks.find((b) => b.id === startPos.current) : null;
   const currentTitle = toc.flatMap((t) => [t, ...t.subs]).find((t) => t.id === current)?.title;
 
@@ -321,44 +318,12 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       {lesson && (
         <article class="lesson">
           <header class="lesson-head">
-            <div class="lesson-status">
-              <div class="ladder-track" aria-hidden="true">
-                {LESSON_STATUS_ORDER.map((_, i) => (
-                  <span class={i <= LESSON_STATUS_ORDER.indexOf(lesson.status) ? 'is-on' : ''} />
-                ))}
-              </div>
-              <ol class="ladder" aria-label="מצב הבדיקה של השיעור">
-                {LESSON_STATUS_ORDER.map((st, i) => {
-                  const cur = LESSON_STATUS_ORDER.indexOf(lesson.status);
-                  return (
-                    <li class={i < cur ? 'is-done' : i === cur ? 'is-cur' : ''} aria-current={i === cur ? 'step' : undefined}>
-                      {LESSON_STATUS_LABEL[st]}
-                    </li>
-                  );
-                })}
-              </ol>
-              <p class="lesson-meta">{LESSON_STATUS_HELP[lesson.status]}</p>
-            </div>
+            {lesson.status === 'draft' && <p class="note">טיוטה. השיעור עוד לא פורסם.</p>}
             {data?.saved && (
               <p class="note">
                 <Icon name="offline" size={18} /> מוצג העותק שנשמר במכשיר. ייתכן שיש גרסה חדשה יותר.
               </p>
             )}
-            {sourcesNote &&
-              (sourcesNote.length > LONG_NOTE ? (
-                <details class="fold src-note-fold">
-                  <summary>על המקורות של השיעור</summary>
-                  <Md src={sourcesNote} class="src-note-md" />
-                </details>
-              ) : (
-                <p class="src-note">
-                  <Icon name="info" size={18} />
-                  <span>
-                    <strong>על המקורות: </strong>
-                    <MdInline src={sourcesNote} />
-                  </span>
-                </p>
-              ))}
             {(changelog.data?.length || 0) > 0 && (
               <details class="fold">
                 <summary>מה השתנה בשיעור ({changelog.data!.length})</summary>
@@ -639,7 +604,7 @@ function blockLabel(b: Block): string {
     case 'summary':
       return 'תקציר';
     case 'sources':
-      return 'טבלת המקורות';
+      return 'הערה';
     case 'listen':
       return 'הקלטות לשיעור';
     case 'callout':
@@ -681,87 +646,6 @@ function blockLabel(b: Block): string {
 
 /** A link that leaves the site for a recording. */
 const recLinkProps = (url: string, label: string) => ({ href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${label}, לצפייה בהקלטה (נפתח בלשונית חדשה)` });
-
-/**
- * Which recording a section comes from. The date only: students are not sent to a minute.
- * It is a link when the lesson gives one for this recording, or when the course's recordings have that day.
- */
-function FromRec({ rec, own }: { rec?: string | null; own?: string | null }) {
-  const list = useContext(Recordings);
-  const label = recLabel(rec);
-  if (!label) return null;
-  const url = recUrl(list, rec, own);
-  const inner = (
-    <span class="chip-face">
-      <Icon name="headphones" size={16} />
-      <span>מתוך {label}</span>
-      {url && <Icon name="external" size={14} />}
-    </span>
-  );
-  return url ? (
-    <a class="listen-chip is-link" {...recLinkProps(url, label)}>
-      {inner}
-    </a>
-  ) : (
-    <span class="listen-chip">{inner}</span>
-  );
-}
-
-/**
- * References as small chips: one per recording (a link when it resolves to one), slides as "שקף N".
- * `skipRec`: the recording that the section already names under its heading is not repeated here.
- */
-function Refs({ refs, skipRec }: { refs?: unknown; skipRec?: string | null }) {
-  const list = useContext(Recordings);
-  const g = groupRefs(refs);
-  const recs = g.recs.filter((r) => !skipRec || r.rec !== skipRec);
-  if (!recs.length && !g.slides.length && !g.texts.length) return null;
-  return (
-    <ul class="refs" aria-label="הפניות למקורות">
-      {recs.map((r) => {
-        const label = recLabel(r.rec) || 'הקלטה';
-        const url = recUrl(list, r.rec, r.url);
-        const inner = (
-          <span class="chip-face">
-            <Icon name="headphones" size={14} />
-            <span>{label}</span>
-            {url && <Icon name="external" size={14} />}
-          </span>
-        );
-        return (
-          <li>
-            {url ? (
-              <a class="rchip rchip-link" {...recLinkProps(url, label)}>
-                {inner}
-              </a>
-            ) : (
-              <span class="rchip">{inner}</span>
-            )}
-          </li>
-        );
-      })}
-      {g.slides.map((n) => (
-        <li>
-          <span class="rchip">
-            <span class="chip-face">
-              <Icon name="slides" size={14} />
-              <span>שקף {n}</span>
-            </span>
-          </span>
-        </li>
-      ))}
-      {g.texts.map((t) => (
-        <li>
-          <span class="rchip rchip-text">
-            <span class="chip-face">
-              <T>{t}</T>
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** The recordings of the lesson: one entry per recording, with its date, a link, and what to listen for. */
 function Listen({ b }: { b: ListenBlock }) {
@@ -933,19 +817,12 @@ function renderBlock(b: Block): ComponentChildren {
         </div>
       );
     case 'sources':
-      return (
-        <details class="fold">
-          <summary>על מה השיעור מבוסס ({b.rows.length} מקורות)</summary>
-          <DataTable cols={['מקור', 'מה נלקח ממנו', 'סימון בשיעור']} rows={b.rows.map((r) => [r.src, r.gives, r.marked_as || ''])} />
-        </details>
-      );
+      return null; // kept in old saved copies only
     case 'listen':
       return <Listen b={b} />;
     case 'section': {
       const sub = isSub(b);
       const H = sub ? 'h4' : 'h3';
-      // the link written in the lesson for this recording, if any (it wins over the course's list)
-      const own = b.rec ? groupRefs(b.refs).recs.find((r) => r.rec === b.rec)?.url : null;
       return (
         <>
           <H class={'sec-h' + (sub ? ' sec-h-sub' : '')}>
@@ -956,25 +833,24 @@ function renderBlock(b: Block): ComponentChildren {
             )}
             <T>{b.title}</T>
           </H>
-          <p class="sec-meta">
-            <OriginBadge origin={b.origin} />
-            <FromRec rec={b.rec} own={own} />
-          </p>
+          {isExtra(b.origin) && (
+            <p class="sec-meta">
+              <OriginBadge origin={b.origin} />
+            </p>
+          )}
           <Md src={b.body_md} />
-          <Refs refs={b.refs} skipRec={b.rec} />
         </>
       );
     }
     case 'text':
       return (
         <>
-          {b.origin && ORIGIN_LABEL[b.origin] && (
+          {isExtra(b.origin) && (
             <p class="sec-meta">
               <OriginBadge origin={b.origin} />
             </p>
           )}
           <Md src={b.body_md} />
-          <Refs refs={b.refs} />
         </>
       );
     case 'callout':
@@ -1044,7 +920,6 @@ function renderBlock(b: Block): ComponentChildren {
               </>
             )}
             {b.explanation && <Md src={b.explanation} />}
-            <Refs refs={b.refs} />
           </details>
         </div>
       );

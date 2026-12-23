@@ -37,6 +37,15 @@ export function hereNow(slugs: string[]): Here | null {
   return slugs.map(hereOn).reduce<Here | null>((best, h) => (h && (!best || h.at > best.at) ? h : best), null);
 }
 
+/** For someone who did not read anything yet: the first lesson of the course whose exam comes first. `slugs` in the order of the exams. */
+export function firstLesson(slugs: string[]): Unit | null {
+  for (const s of slugs) {
+    const u = (unitsByCourse.value[s] || []).find((x) => x.kind !== 'mock' && lessonIndex.value[x.id]?.published);
+    if (u) return u;
+  }
+  return null;
+}
+
 /** The next stop on the line that has a lesson. */
 export function nextLesson(slug: string, unitId: string): Unit | null {
   const list = unitsByCourse.value[slug] || [];

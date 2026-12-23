@@ -71,6 +71,7 @@ await section('short checks in a lesson', async () => {
   await click(page, `${id('micro-02.q6')} .choice`, 'השנייה');
   await click(page, `${id('micro-02.q6')} .ask-check`);
   ok('lesson: a question at its end is answered in place, with a link to another lesson', (await practiceOf(page))['micro-02.q6'] === 'right' && (await page.$eval(`${id('micro-02.q6')} .explain`, (a) => a.getAttribute('href'))) === '/c/micro/u/micro-03#micro-03.s1');
+  await page.evaluate(() => document.getElementById('micro-02.q4').scrollIntoView());
   await click(page, `${id('micro-02.q4')} .ask-peek`);
   ok('lesson: the answer can be read without answering, and that is not recorded', (await text(page, `${id('micro-02.q4')} .feedback-h`)) === 'התשובה: ב' && !('micro-02.q4' in (await practiceOf(page))));
   await click(page, `${id('micro-02.q4')} .explain`);
@@ -246,6 +247,40 @@ await section('review before an exam', async () => {
   ok('practice: answered without a connection, waiting on the device', Object.keys((await stored(page, 'q.practice')) || {}).length === 1);
   await page.setOfflineMode(false);
   ok('no page errors (review)', !errors.length, errors);
+  await ctx.close();
+});
+
+await section('first visit, joining, progress', async () => {
+  const a = await fresh({ before: () => localStorage.setItem('seder.mock.new', '1') });
+  await open(a.page, '/');
+  const go = await a.page.evaluate(() => { const g = document.querySelector('.go'); return { href: g?.getAttribute('href'), text: g?.innerText, seen: g?.getBoundingClientRect().bottom < innerHeight }; });
+  ok('home: a first visit has a place to start, in sight', go.href === '/c/micro/u/micro-01' && go.text.includes('להתחיל כאן') && go.seen, go);
+  await a.ctx.close();
+  const j = await fresh({ signedIn: false });
+  await open(j.page, '/join');
+  for (const [sel, v] of [['input[name=class-code]', 'BAD'], ['input[name=name]', 'דנה בדיקה'], ['input[name=email]', 'new@example.org'], ['input[name=password]', 'longpassword']]) {
+    await j.page.focus(sel);
+    await j.page.keyboard.type(v);
+  }
+  await click(j.page, '.pw .iconbtn');
+  const pw = await j.page.evaluate(() => { const i = document.querySelector('input[name=password]').getBoundingClientRect(); const b = document.querySelector('.pw .iconbtn').getBoundingClientRect(); const c = getComputedStyle(document.querySelector('input[name=password]')); return b.left < i.left + i.width / 2 ? parseFloat(c.paddingLeft) >= b.right - i.left - 6 : parseFloat(c.paddingRight) >= i.right - b.left - 6; });
+  ok('join: the eye does not cover the password', pw);
+  await j.page.evaluate(() => document.querySelector('.notice input[type=checkbox]').click());
+  await click(j.page, 'button[type=submit]');
+  await sleep(700);
+  const bad = await j.page.evaluate(() => { const i = document.querySelector('input[name=class-code]'); const r = i.getBoundingClientRect(); return { near: i.closest('.field').querySelector('.form-error')?.textContent.includes('קוד המחזור לא נכון'), focus: document.activeElement === i, seen: r.top > 0 && r.bottom < innerHeight, invalid: i.getAttribute('aria-invalid'), count: document.querySelectorAll('.form-error').length }; });
+  ok('join: a wrong code is said at its field, in view', bad.near && bad.focus && bad.seen && bad.invalid === 'true' && bad.count === 1, bad);
+  await j.page.keyboard.type('X');
+  ok('join: and the message leaves when the code changes', !(await has(j.page, '.form-error')));
+  await j.ctx.close();
+  const { ctx, page, errors } = await fresh();
+  await open(page, '/progress');
+  await sleep(2500);
+  ok('progress: how practice went, beside the unit', (await text(page, '.prog-tally')) === 'תרגול: 1 מתוך 2 נכונות' && (await page.$eval('.prog-tally', (x) => x.getAttribute('href'))) === '/c/ir/u/ir-01/practice', await text(page, '.prog-tally'));
+  await open(page, '/search?q=' + encodeURIComponent('אנרכיה סילבוס'));
+  await sleep(1800);
+  ok('search: words that are not found together are searched apart', await page.evaluate(() => { const t = [...document.querySelectorAll('.resgroup .h-sec')].map((x) => x.innerText); return t.some((x) => x.includes('אנרכיה')) && t.some((x) => x.includes('סילבוס')) && document.querySelectorAll('.result').length > 1; }), await text(page, '.results'));
+  ok('no page errors (progress, search)', !errors.length, errors);
   await ctx.close();
 });
 

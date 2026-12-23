@@ -194,9 +194,7 @@ export function Search() {
       {enough && state.rows && (
         <div class={'results' + (waiting ? ' is-waiting' : '')} aria-busy={waiting}>
           {hits.length === 0 && !waiting && (
-            <Empty icon="search" title={`${SEARCH_TEXT.none} "${q}"`}>
-              {SEARCH_TEXT.noneHelp}
-            </Empty>
+            <NoHits q={q} key={state.key} onWord={(w) => (setText(w), go(w))} />
           )}
           {chips.length > 1 && <Chips label="סינון לפי קורס" value={inCourse} onChange={(c) => go(q, c)} allowNone options={chips} />}
           {groups.map((g) => (
@@ -205,6 +203,57 @@ export function Search() {
         </div>
       )}
     </Page>
+  );
+}
+
+/** Nothing has all the words together: what each word gives alone, at once. */
+const WORDS = 3;
+const SHOWN = 3;
+function NoHits({ q, onWord }: { q: string; onWord: (w: string) => void }) {
+  const words = useMemo(() => {
+    const all = queryWords(q).filter((w) => letterCount(w) >= MIN_LETTERS);
+    return all.length > 1 ? all.slice(0, WORDS) : [];
+  }, [q]);
+  const [found, setFound] = useState<{ word: string; hits: Hit[] }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void Promise.all(
+      words.map(async (word) => {
+        const mine = `${session.peek()?.userId}|${word}`;
+        const rows = answers.get(mine) || (await api.search(word).catch(() => null));
+        if (rows) answers.set(mine, rows);
+        return { word, hits: rows ? toHits(rows, word) : [] };
+      }),
+    ).then((r) => live && setFound(r.filter((x) => x.hits.length)));
+    return () => {
+      live = false;
+    };
+  }, [words]);
+  return (
+    <>
+      <Empty icon="search" title={`${SEARCH_TEXT.none} "${q}"`}>
+        {found.length ? SEARCH_TEXT.apart : SEARCH_TEXT.noneHelp}
+      </Empty>
+      {found.map(({ word, hits }) => (
+        <section class="resgroup" aria-label={`תוצאות עבור ${word}`}>
+          <h2 class="h-sec">
+            {word} <span class="blk-count">{hits.length}</span>
+          </h2>
+          <ul class="ruled">
+            {hits.slice(0, SHOWN).map((h) => (
+              <li key={h.key}>
+                <Result h={h} words={[word]} />
+              </li>
+            ))}
+          </ul>
+          {hits.length > SHOWN && (
+            <button class="btn btn-quiet" onClick={() => onWord(word)}>
+              <Icon name="down" size={18} /> הצגת כל {hits.length} התוצאות
+            </button>
+          )}
+        </section>
+      ))}
+    </>
   );
 }
 

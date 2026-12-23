@@ -55,14 +55,13 @@ export function useBank(slugs: string[]): Bank {
 
 export interface Tally {
   total: number;
-  done: number;
   right: number;
 }
 /** How the practice of one unit stands; null when nothing is known, or nothing was practised. */
 export function tallyOf(bank: Bank, unitId: string): Tally | null {
   const e = bank[unitId];
   const done = e?.qids.filter((id) => practice.value[id]) || [];
-  return done.length ? { total: e.qids.length, done: done.length, right: done.filter((id) => practice.value[id] === 'right').length } : null;
+  return done.length ? { total: e.qids.length, right: done.filter((id) => practice.value[id] === 'right').length } : null;
 }
 
 /** What a course offers to someone who wants to test themselves. */

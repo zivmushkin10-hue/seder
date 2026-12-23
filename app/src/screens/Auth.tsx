@@ -4,6 +4,7 @@ import { BACKEND_CONFIGURED, COLLEGE_NOTE, SITE_NAME, SITE_TAGLINE } from '../co
 import { CONSENT_LABEL, ERROR_TEXT, FIRST_RUN_NOTICE } from '../copy';
 import { loc, navigate } from '../lib/router';
 import { errText, online } from '../state';
+import { ApiError } from '../types';
 import { Icon } from '../ui/icons';
 
 /** Join + sign-in in one screen. Rendered in place of any route while signed out, so the
@@ -12,6 +13,8 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [mode, setMode] = useState<'in' | 'join'>(loc.value.path === '/join' ? 'join' : 'in');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [badCode, setBadCode] = useState('');
+  const codeRef = useRef<HTMLInputElement>(null);
   const [f, setF] = useState({ code: '', name: '', email: '', password: '', consent: false });
   const joined = useRef(''); // the address that already joined, when only the sign-in after it failed
   const [showPw, setShowPw] = useState(false);
@@ -20,12 +23,20 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   useEffect(() => {
     document.title = `${mode === 'join' ? 'הצטרפות' : 'כניסה'} · ${SITE_NAME}`;
     setError('');
+    setBadCode('');
   }, [mode]);
+  // the code is the first field and the button is far below it: the message goes to the field, and so does the reader
+  useEffect(() => {
+    if (!badCode) return;
+    codeRef.current?.focus({ preventScroll: true });
+    codeRef.current?.closest('.field')?.scrollIntoView({ block: 'center' });
+  }, [badCode]);
 
   async function submit(e: Event) {
     e.preventDefault();
     if (busy) return;
     setError('');
+    setBadCode('');
     const email = f.email.trim().toLowerCase();
     if (mode === 'join') {
       if (f.name.trim().length < 2) return setError('כתבו שם להצגה, לפחות שני תווים.');
@@ -45,7 +56,9 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
       if (loc.value.path === '/join') navigate('/', { replace: true });
       await onSignedIn();
     } catch (err) {
-      setError(errText(err, ERROR_TEXT));
+      const code = err instanceof ApiError ? err.code : '';
+      if (code === 'bad_code' || code === 'full') setBadCode(ERROR_TEXT[code]);
+      else setError(errText(err, ERROR_TEXT));
       setBusy(false);
     }
   }
@@ -85,7 +98,12 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
             <>
               <label class="field">
                 <span>קוד המחזור</span>
-                <input name="class-code" dir="ltr" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck={false} value={f.code} onInput={up('code')} aria-describedby="code-help" />
+                <input name="class-code" dir="ltr" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck={false} value={f.code} onInput={(e) => (setBadCode(''), up('code')(e))} ref={codeRef} aria-invalid={!!badCode} aria-describedby={badCode ? 'code-error' : 'code-help'} />
+                {badCode && (
+                  <span class="form-error" id="code-error" role="alert">
+                    <Icon name="alert" size={18} /> {badCode}
+                  </span>
+                )}
                 <small id="code-help">הקוד שנשלח בקבוצת המחזור.</small>
               </label>
               <label class="field">

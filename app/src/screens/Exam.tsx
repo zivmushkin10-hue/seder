@@ -34,6 +34,7 @@ import { MIN_QUICK, mockExams, openPool, questionsOfLesson, quickExamPool, type 
 import { loc, navigate } from '../lib/router';
 import { courseBySlug, readMine, savePractice, savePracticeAll, toast, unitById, unitsByCourse, watchMine, writeMine } from '../state';
 import type { PracticeResult } from '../types';
+import { ExplainLink } from '../ui/ask';
 import { Chips, Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
 import { ExamBadges, ExamKicker } from '../ui/exam';
 import { Icon, type IconName } from '../ui/icons';
@@ -41,7 +42,6 @@ import { Md } from '../ui/Md';
 import { Choices, optLetter, QFigure } from '../ui/question';
 import { Page } from '../ui/Shell';
 import { Sheet } from '../ui/Sheet';
-import { shortTitle } from '../lib/labels';
 
 const errOf = (code: string) => ERROR_TEXT[code as keyof typeof ERROR_TEXT] || ERROR_TEXT.unknown;
 const questionsWord = (n: number) => (n === 1 ? 'שאלה אחת' : `${n} שאלות`);
@@ -616,6 +616,12 @@ function Result({ title, sub, slug, back, practice, attempt, save, list, accent,
   const choices = list.filter((q) => q.kind === 'choice');
   const missed = choices.filter((q) => outcome(attempt, q) !== 'right');
   const marked = choices.filter((q) => attempt.marked[q.qid]);
+  // the lessons to go back to, weakest first; an exam of one lesson has nothing to tell here
+  const units = [...new Set(choices.map((q) => q.unitId))].map((id) => {
+    const mine = choices.filter((q) => q.unitId === id);
+    return { id, total: mine.length, right: mine.filter((q) => outcome(attempt, q) === 'right').length };
+  });
+  const weak = units.length > 1 ? units.filter((x) => x.right < x.total).sort((a, b) => b.total - b.right - (a.total - a.right)) : [];
   const shown = only === 'miss' ? missed : only === 'marked' ? marked : choices;
   const took = Math.max(1, Math.round((attempt.submittedAt! - attempt.startedAt) / 60_000));
   const head = useRef<HTMLHeadingElement>(null);
@@ -661,6 +667,29 @@ function Result({ title, sub, slug, back, practice, attempt, save, list, accent,
           s.open === s.openChecked && <p class="note">אין טעויות לחזור עליהן.</p>
         )}
 
+        {weak.length > 0 && (
+          <section aria-labelledby="ex-units">
+            <h3 class="h-sec" id="ex-units">
+              איפה היו הטעויות
+            </h3>
+            <ul class="ruled">
+              {weak.map((x) => (
+                <li key={x.id}>
+                  <Link to={`/c/${slug}/u/${x.id}`} class="rowlink">
+                    <span class="rowlink-main">
+                      <span class="rowlink-title">{unitById.value[x.id]?.title}</span>
+                      <span class="rowlink-sub">
+                        {x.right} מתוך {x.total} נכונות
+                      </span>
+                    </span>
+                    <Icon name="forward" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {open.length > 0 && (
           <section aria-labelledby="ex-open">
             <h3 class="h-sec" id="ex-open">
@@ -672,7 +701,7 @@ function Result({ title, sub, slug, back, practice, attempt, save, list, accent,
             </p>
             <ul class="revs">
               {open.map((q) => (
-                <Review key={q.qid} q={q} n={num.get(q.qid)!} a={attempt} slug={slug}>
+                <Review key={q.qid} q={q} n={num.get(q.qid)!} a={attempt}>
                   <OpenCheck q={q} a={attempt} save={save} />
                 </Review>
               ))}
@@ -698,7 +727,7 @@ function Result({ title, sub, slug, back, practice, attempt, save, list, accent,
             {shown.length === 0 && <p class="muted">אין שאלות כאלה.</p>}
             <ul class="revs">
               {shown.map((q) => (
-                <Review key={q.qid} q={q} n={num.get(q.qid)!} a={attempt} slug={slug}>
+                <Review key={q.qid} q={q} n={num.get(q.qid)!} a={attempt}>
                   <ReviewOptions q={q} picked={attempt.answers[q.qid]} />
                   {q.explanation && <Md src={q.explanation} />}
                 </Review>
@@ -719,7 +748,7 @@ function Result({ title, sub, slug, back, practice, attempt, save, list, accent,
   );
 }
 
-function Review({ q, n, a, slug, children }: { q: Question; n: number; a: Attempt; slug: string; children: ComponentChildren }) {
+function Review({ q, n, a, children }: { q: Question; n: number; a: Attempt; children: ComponentChildren }) {
   const o = outcome(a, q);
   const unit = unitById.value[q.unitId];
   return (
@@ -748,11 +777,7 @@ function Review({ q, n, a, slug, children }: { q: Question; n: number; a: Attemp
           )}
           <QFigure figure={q.figure} />
           {children}
-          {unit && (
-            <Link to={`/c/${slug}/u/${q.unitId}#${q.blockId}`} class="more">
-              למקום בשיעור: {shortTitle(unit.title)}
-            </Link>
-          )}
+          {unit && <ExplainLink q={q} />}
         </div>
       </details>
     </li>

@@ -1,16 +1,21 @@
 import { useState } from 'preact/hooks';
+import { tallyOf, useBank, type Tally } from '../lib/bank';
 import { STATUS_LABEL, STATUS_ORDER } from '../copy';
-import { courseCounts, courses, lessonIndex, pendingProgress, setStatus, statusOf, units, unitsByCourse } from '../state';
+import { courseCounts, courses, lessonIndex, pendingProgress, practice, setStatus, statusOf, units, unitsByCourse } from '../state';
 import type { ProgressStatus } from '../types';
 import { Chips, Empty, L, Link } from '../ui/basics';
 import { Ring } from '../ui/Ring';
 import { Page } from '../ui/Shell';
 import { radioKeys } from '../ui/radio';
 
+const tallyText = (t: Tally) => `תרגול: ${t.right} מתוך ${t.total} נכונות`;
+
 export function Progress() {
   const [filter, setFilter] = useState<ProgressStatus | null>(null);
   const totals = STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABEL[s], count: units.value.filter((u) => statusOf(u.id) === s).length, icon: <Ring status={s} size={18} /> }));
   const waiting = Object.keys(pendingProgress.value).length;
+  // nothing is read for someone who did not practise yet
+  const bank = useBank(Object.keys(practice.value).length ? courses.value.map((c) => c.slug) : []);
   const anyShown = units.value.some((u) => !filter || statusOf(u.id) === filter);
 
   return (
@@ -43,13 +48,21 @@ export function Progress() {
             <ul class="prog-list">
               {list.map((u) => {
                 const st = statusOf(u.id);
+                const t = tallyOf(bank, u.id);
                 return (
                   <li class="prog-row">
                     <span class="prog-title">
                       <span class="unit-n">
                         <L>{u.n}</L>
                       </span>
-                      {lessonIndex.value[u.id] ? <Link to={`/c/${c.slug}/u/${u.id}`}>{u.title}</Link> : <span>{u.title}</span>}
+                      <span class="prog-name">
+                        {lessonIndex.value[u.id] ? <Link to={`/c/${c.slug}/u/${u.id}`}>{u.title}</Link> : <span>{u.title}</span>}
+                        {t && (
+                          <Link to={`/c/${c.slug}/u/${u.id}/practice`} class={'prog-tally' + (t.right === t.total ? ' is-right' : '')} aria-label={`תרגול של ${u.title}: ${tallyText(t)}`}>
+                            {tallyText(t)}
+                          </Link>
+                        )}
+                      </span>
                     </span>
                     <span class="prog-set" role="radiogroup" aria-label={`הסטטוס של ${u.title}`} onKeyDown={radioKeys}>
                       {STATUS_ORDER.map((s) => (

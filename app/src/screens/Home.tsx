@@ -1,13 +1,14 @@
 import { useState } from 'preact/hooks';
 import { SITE_NAME } from '../config';
 import { ago, fmtDate, fmtWeekday } from '../lib/dates';
-import { EVENT_KIND_LABEL } from '../lib/exams';
+import { EVENT_KIND_LABEL, examIsNear, examRows, nextExamOf } from '../lib/exams';
 import { courseBySlug, courseCounts, courses, examEvents, statusOf, unitsByCourse } from '../state';
 import { daysUntil } from '../lib/dates';
-import { hereNow } from '../lib/here';
+import { firstLesson, hereNow } from '../lib/here';
 import { lineName } from '../lib/labels';
 import { HOME_NEWS } from '../lib/news';
 import { L, Link } from '../ui/basics';
+import { canReview, ReviewLink } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
 import { allNews, NewsList, useLastVisit } from '../ui/news';
 import { LineMap } from '../ui/LineMap';
@@ -18,6 +19,10 @@ import { helpSeen, showHelpCard } from './Help';
 export function Home() {
   const here = hereNow(courses.value.map((c) => c.slug));
   const hereCourse = here && courseBySlug.value[here.unit.course_slug];
+  const first = here ? null : firstLesson(examRows('exam_a').filter((r) => r.days >= 0).map((r) => r.course.slug));
+  const firstCourse = first && courseBySlug.value[first.course_slug];
+  // the first exam of the coming two weeks whose course has something to go over
+  const near = courses.value.map((c) => nextExamOf(c.slug)).filter((r) => examIsNear(r) && canReview(r!.course.slug)).sort((a, b) => a!.days - b!.days)[0];
   const week = examEvents.value.map((e) => ({ e, d: daysUntil(e.date) })).filter((x) => x.d >= 0 && x.d <= 7).sort((a, b) => a.d - b.d);
   const since = useLastVisit();
   const news = allNews();
@@ -37,8 +42,26 @@ export function Home() {
         </>
       }
     >
+      {first && firstCourse && (
+        <Link to={`/c/${first.course_slug}/u/${first.id}`} class="go go-first" style={{ '--accent': `var(--c-${first.course_slug})`, '--block': `var(--b-${first.course_slug})` }}>
+          <span class="roundel roundel-inv" data-stop aria-hidden="true">
+            <L>{first.n}</L>
+          </span>
+          <span class="go-main">
+            <strong>להתחיל כאן</strong>
+            <span>
+              {lineName(firstCourse)}: {first.title}
+            </span>
+          </span>
+        </Link>
+      )}
       <LineMap />
 
+      {near && (
+        <div style={{ '--accent': `var(--c-${near.course.slug})`, '--block': `var(--b-${near.course.slug})` }}>
+          <ReviewLink slug={near.course.slug} near name={lineName(near.course)} />
+        </div>
+      )}
       {here && hereCourse && (
         <Link
           to={`/c/${hereCourse.slug}/u/${here.unit.id}${here.block ? '#' + here.block : ''}`}
@@ -124,6 +147,13 @@ export function Home() {
         {news.length ? <NewsList items={news.slice(0, HOME_NEWS)} since={since} /> : <p class="muted">עוד אין עדכונים.</p>}
       </section>
       </div>
+      {!helpCard && (
+        <p class="home-help">
+          <Link to="/help" class="more">
+            איך משתמשים באתר
+          </Link>
+        </p>
+      )}
     </Page>
   );
 }

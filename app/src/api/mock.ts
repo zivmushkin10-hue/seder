@@ -1,7 +1,7 @@
 // In-memory mock (VITE_MOCK=1). State lives for the page lifetime; the "session" is kept in
 // localStorage so reloads and screenshots stay signed in.
 // Test hooks: any password signs in; class code "FULL" / "BAD" / "SLOW" produce join errors;
-// localStorage['seder.mock.role'] = 'student' hides the admin area.
+// localStorage['seder.mock.role'] = 'student' hides the admin area; ['seder.mock.new'] = '1' is a member who did nothing yet.
 // A lesson file can be shown without being part of the build: see devLessons() below.
 import { ApiError, type Lesson, type Material, type Member, type SearchRow, type Session, type SummaryListItem, type Unit } from '../types';
 import * as fx from './fixtures';
@@ -12,10 +12,11 @@ const KEY = 'seder.mock.session';
 const wait = (ms = 180) => new Promise((r) => setTimeout(r, ms));
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
+const isNew = localStorage.getItem('seder.mock.new') === '1';
 const db = {
-  progress: clone(fx.progress),
-  positions: clone(fx.readingPositions),
-  practice: clone(fx.practiceResults),
+  progress: isNew ? [] : clone(fx.progress),
+  positions: isNew ? [] : clone(fx.readingPositions),
+  practice: isNew ? [] : clone(fx.practiceResults),
   summaries: clone(fx.summaries),
   summaryReports: clone(fx.summaryReports),
   materials: clone(fx.materials),

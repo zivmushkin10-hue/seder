@@ -318,8 +318,9 @@ select.is-missing {
   position: relative;
   display: block;
 }
+/* the field is written from left to right, so its end is not the end of the page, where the button stands */
 .pw input {
-  padding-inline-end: 52px !important;
+  padding-inline: 52px 12px !important;
 }
 .pw .iconbtn {
   position: absolute;

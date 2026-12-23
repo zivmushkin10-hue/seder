@@ -88,13 +88,16 @@ export function CardsLink({ slug, lessons }: { slug: string; lessons: Lesson[] }
 /** There is something to go over: at least one published lesson that is not a mock exam. */
 export const canReview = (slug: string) => (unitsByCourse.value[slug] || []).some((u) => u.kind !== 'mock' && lessonIndex.value[u.id]?.published);
 /** `near`: the exam is close, and this is the first thing to offer. */
-export function ReviewLink({ slug, near }: { slug: string; near?: boolean }) {
+export function ReviewLink({ slug, near, name }: { slug: string; near?: boolean; name?: string }) {
   if (!canReview(slug)) return null;
   return (
     <Link to={`/c/${slug}/review`} class={'cta ' + (near ? 'cta-exam' : 'cta-quiet')}>
       <Icon name="checklist" />
       <span>
-        <strong>{REVIEW_TEXT.title}</strong>
+        <strong>
+          {REVIEW_TEXT.title}
+          {name && `: ${name}`}
+        </strong>
         <small>{REVIEW_TEXT.link}</small>
       </span>
       <Icon name="forward" />

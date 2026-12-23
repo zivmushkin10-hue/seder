@@ -31,6 +31,9 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
       if (f.password.length < 8) return setError(ERROR_TEXT.weak_password);
       if (!f.consent) return setError('כדי להצטרף צריך לסמן שקראתם והסכמתם.');
     }
+    if (mode !== 'join' && /^[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}$/.test(f.password.trim())) {
+      return setError('זה נראה כמו הקוד הכיתתי. הקוד משמש רק בהצטרפות, פעם אחת. בכניסה מקלידים את הסיסמה שבחרתם כשהצטרפתם.');
+    }
     setBusy(true);
     try {
       if (mode === 'join') await api.join({ code: f.code.trim(), email, password: f.password, display_name: f.name.trim(), consent: true });

@@ -13,17 +13,51 @@ export interface Piece {
   text: string;
   ltr: boolean;
 }
+
+const START_RE = new RegExp(`[${START}]`);
+const END_RE = new RegExp(`[${END}]`);
+
+/**
+ * A run may hold only balanced brackets. In "(עמוד 12):" the ")" closes a Hebrew phrase and must stay
+ * in the right-to-left text; isolated together with "12" it would be drawn on the wrong side of the
+ * number. The run is therefore cut at every bracket that has no partner inside it.
+ * Returns [start, end) offsets inside `run`.
+ */
+function balancedParts(run: string): [number, number][] {
+  const cuts: number[] = [];
+  const open: number[] = [];
+  for (let i = 0; i < run.length; i++) {
+    if (run[i] === '(') open.push(i);
+    else if (run[i] === ')' && open.pop() === undefined) cuts.push(i);
+  }
+  cuts.push(...open);
+  cuts.sort((a, b) => a - b);
+  const parts: [number, number][] = [];
+  let from = 0;
+  for (const c of [...cuts, run.length]) {
+    let a = from;
+    let b = c;
+    while (a < b && !START_RE.test(run[a])) a++;
+    while (b > a && !END_RE.test(run[b - 1])) b--;
+    if (b > a) parts.push([a, b]);
+    from = c + 1;
+  }
+  return parts;
+}
+
 export function splitBidi(text: string): Piece[] {
   if (!text || !HEBREW.test(text)) return [{ text, ltr: false }];
   const out: Piece[] = [];
   let last = 0;
   for (const m of text.matchAll(RUN)) {
-    const run = m[0];
-    if (!NEEDS.test(run)) continue;
-    const i = m.index!;
-    if (i > last) out.push({ text: text.slice(last, i), ltr: false });
-    out.push({ text: run, ltr: true });
-    last = i + run.length;
+    for (const [a, b] of balancedParts(m[0])) {
+      const run = m[0].slice(a, b);
+      if (!NEEDS.test(run)) continue;
+      const i = m.index! + a;
+      if (i > last) out.push({ text: text.slice(last, i), ltr: false });
+      out.push({ text: run, ltr: true });
+      last = i + run.length;
+    }
   }
   if (last < text.length) out.push({ text: text.slice(last), ltr: false });
   return out;

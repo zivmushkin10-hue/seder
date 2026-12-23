@@ -55,7 +55,7 @@ for (const theme of ['light', 'dark']) {
     const lum = (hex) => { const h = hex.replace('#', ''); const c = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
     const cr = (a, b) => { const [x, y] = [lum(v(a)), lum(v(b))].sort((p, q) => q - p); return ((x + 0.05) / (y + 0.05)).toFixed(2); };
     const pairs = [['--ink', '--paper'], ['--ink-2', '--paper'], ['--ink-3', '--paper'], ['--ink-3', '--surface'], ['--ink-2', '--sunken'], ['--ink-3', '--sunken'], ['--primary', '--paper'], ['--primary', '--surface'], ['--on-primary', '--primary'], ['--primary', '--primary-soft'], ['--ok', '--ok-soft'], ['--ok', '--surface'], ['--warn', '--warn-soft'], ['--warn', '--paper'], ['--danger', '--danger-soft'], ['--danger', '--paper'], ['--surface', '--danger'], ['--paper', '--ink'], ['--surface', '--ok'],
-      ...['eng', 'micro', 'stat', 'math', 'ir', 'ethics', 'phil'].flatMap((c) => [[`--c-${c}`, '--paper'], [`--c-${c}`, '--surface']])];
+      ...['micro', 'stat', 'math', 'ir', 'ethics', 'phil'].flatMap((c) => [[`--c-${c}`, '--paper'], [`--c-${c}`, '--surface']])];
     return pairs.map(([a, b]) => `${a} on ${b}: ${cr(a, b)}`).filter((s) => parseFloat(s.split(': ')[1]) < 4.5);
   }, theme);
   out.push(`contrast < 4.5 (${theme}): ${rows.join(' ; ') || 'none'}`);

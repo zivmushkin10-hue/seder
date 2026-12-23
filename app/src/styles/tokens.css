@@ -28,7 +28,6 @@
   --accent: var(--primary);
 
   /* per-course accents (overridden from the courses table at runtime) */
-  --c-eng: #0b6b6b;
   --c-micro: #8a5300;
   --c-stat: #6d3a8c;
   --c-math: #1f4690;
@@ -93,7 +92,6 @@
   --danger: #f39f95;
   --danger-soft: #371b18;
   --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
-  --c-eng: #6fd0cb;
   --c-micro: #ecb967;
   --c-stat: #cfa3e2;
   --c-math: #93b4ff;
@@ -124,7 +122,6 @@
     --danger: #f39f95;
     --danger-soft: #371b18;
     --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
-    --c-eng: #6fd0cb;
     --c-micro: #ecb967;
     --c-stat: #cfa3e2;
     --c-math: #93b4ff;

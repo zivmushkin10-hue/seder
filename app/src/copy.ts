@@ -39,12 +39,18 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
 export const ORIGIN_SOFT: Origin[] = ['last_year_summary', 'general_knowledge', 'claude', 'textbook'];
 
 export const CALLOUT_LABEL: Record<CalloutKind, string> = {
-  discrepancy: 'סתירה בין מקורות',
-  lecturer_view: 'כך לפי המרצה',
-  fact_check: 'בדיקת עובדות',
+  discrepancy: 'סתירה במקורות',
+  lecturer_view: 'עמדת המרצה',
+  fact_check: 'לבדיקה',
   exam_tip: 'טיפ למבחן',
   unrecorded: 'לא הוקלט',
 };
+
+/** Past-exam questions: what is known about the answer. */
+export const UNOFFICIAL_LABEL = 'תשובה לא רשמית';
+export const DISPUTED_LABEL = 'שנוי במחלוקת';
+export const HIGH_CONFIDENCE_LABEL = 'ביטחון גבוה בתשובה';
+export const OPEN_KEY_LABEL = 'שאלה פתוחה: אין מפתח רשמי, התשובה לא הוכרעה';
 
 export const CATEGORY_ORDER: MaterialCategory[] = ['syllabus', 'slides', 'text', 'exercise', 'solution', 'formula', 'summary_claude', 'past_exam', 'other'];
 export const CATEGORY_LABEL: Record<MaterialCategory, string> = {

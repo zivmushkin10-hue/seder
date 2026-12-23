@@ -1,7 +1,7 @@
-// Types mirror /home/claude/site/CONTRACT.md exactly. Do not rename fields here
-// without changing the contract.
+// Types mirror the data contract of the site. Do not rename fields here without changing
+// the contract. Lesson blocks: the discriminator is `type`, and every block has a stable `id`.
 
-export type CourseSlug = 'eng' | 'micro' | 'stat' | 'math' | 'ir' | 'ethics' | 'phil';
+export type CourseSlug = 'micro' | 'stat' | 'math' | 'ir' | 'ethics' | 'phil';
 export type Role = 'student' | 'admin';
 
 export interface Member {
@@ -44,9 +44,13 @@ export interface Unit {
 export type LessonStatus = 'draft' | 'checked' | 'student_checked' | 'lecturer_updated';
 
 export interface LessonMeta {
-  title?: string;
-  subtitle?: string;
-  est_minutes?: number;
+  title?: string | null;
+  subtitle?: string | null;
+  est_minutes?: number | null;
+  /** course slug */
+  course?: string | null;
+  /** a short note about what the lesson is based on; shown under the lesson header */
+  sources_note?: string | null;
   [k: string]: unknown;
 }
 
@@ -81,42 +85,71 @@ export type Origin =
   | 'general_knowledge'
   | 'claude';
 
+/** A pointer to a recording of the course, or to a slide of the unit's deck.
+ *  Students are sent to a recording (its date, and a link when there is one), not to a minute in it:
+ *  `t` may be present in the data and is never shown. */
+export interface RecRef {
+  rec?: string | null;
+  url?: string | null;
+  t?: number | null;
+}
+export interface SlideRef {
+  slide: number;
+}
+export type Ref = RecRef | SlideRef;
+
 interface B<T extends string> {
   id: string;
   type: T;
 }
 export interface SummaryBlock extends B<'summary'> {
   text: string;
-  exam_relevance?: string;
+  exam_relevance?: string | null;
 }
 export interface SourcesBlock extends B<'sources'> {
-  rows: { src: string; gives: string; marked_as?: string }[];
+  rows: { src: string; gives: string; marked_as?: string | null }[];
 }
+/** The recordings that belong to the lesson. `from` / `to` may be present in the data and are not shown. */
 export interface ListenBlock extends B<'listen'> {
-  rows: { rec: string; from: number; to: number; topic: string; required?: boolean }[];
+  /** shown above the list */
+  note?: string | null;
+  rows: { rec?: string | null; url?: string | null; topic: string; required?: boolean; from?: number | null; to?: number | null }[];
 }
 export interface SectionBlock extends B<'section'> {
-  n?: number | string;
+  /** null on a sub-section */
+  n?: number | string | null;
+  /** 1 = numbered section, 2 = sub-section. When absent, `n === null` means a sub-section. */
+  level?: 1 | 2 | null;
   title: string;
+  /** shown as "מתוך הרצאה ..." */
   rec?: string | null;
+  /** not shown */
   from?: number | null;
   to?: number | null;
-  origin?: Origin;
+  origin?: Origin | null;
   body_md: string;
-  refs?: string[];
+  refs?: Ref[] | null;
+}
+/** Prose that is not a numbered section, for example a paragraph after a table. */
+export interface TextBlock extends B<'text'> {
+  body_md: string;
+  origin?: Origin | null;
+  refs?: Ref[] | null;
 }
 export type CalloutKind = 'discrepancy' | 'lecturer_view' | 'fact_check' | 'exam_tip' | 'unrecorded';
 export interface CalloutBlock extends B<'callout'> {
   kind: CalloutKind;
   text: string;
 }
+/** Cells may hold inline Markdown (bold, inline code, links). */
 export interface TableBlock extends B<'table'> {
-  caption?: string;
+  caption?: string | null;
   cols: string[];
   rows: string[][];
 }
 export interface ConceptsBlock extends B<'concepts'> {
-  rows: { term: string; aliases?: string[]; def: string; by?: string; t?: number | null }[];
+  /** `t` may be present in the data and is not shown */
+  rows: { term: string; aliases?: string[] | null; def: string; by?: string | null; rec?: string | null; t?: number | null }[];
 }
 export interface ThinkerCardBlock extends B<'thinker_card'> {
   thinker: string;
@@ -125,37 +158,45 @@ export interface ThinkerCardBlock extends B<'thinker_card'> {
   argument: string;
   objection: string;
 }
+export type Confidence = 'high' | 'disputed' | 'open';
 export interface PastExamBlock extends B<'past_exam'> {
+  /** e.g. "ir-2025A-9"; shown to students through lib/labels.ts */
   qid: string;
-  also_in?: string[];
+  also_in?: string[] | null;
   kind: 'mcq' | 'open';
   stem: string;
-  options?: string[];
-  answer: number | string;
+  options?: string[] | null;
+  /** kind 'mcq': 0-based index into options, or null when nobody knows the answer.
+   *  kind 'open': older data holds the model answer here as a string. */
+  answer?: number | string | null;
   official_key: boolean;
-  confidence: 'high' | 'disputed' | 'open';
-  explanation?: string;
-  refs?: string[];
+  confidence: Confidence;
+  explanation?: string | null;
+  refs?: Ref[] | null;
+  /** kind 'open' */
+  model_answer?: string | null;
+  must_include?: string[] | null;
+  limit?: string | number | null;
 }
 export interface McqBlock extends B<'mcq'> {
   qid: string;
-  author?: string;
+  author?: string | null;
   stem: string;
   options: string[];
   answer: number | string;
-  explanation?: string;
-  tags?: string[];
+  explanation?: string | null;
+  tags?: string[] | null;
 }
 export interface WrittenBlock extends B<'written'> {
   qid: string;
   stem: string;
-  limit?: string | number;
+  limit?: string | number | null;
   model_answer: string;
-  must_include?: string[];
+  must_include?: string[] | null;
 }
 export interface ReadingGuideBlock extends B<'reading_guide'> {
   text: string;
-  questions?: string[];
+  questions?: string[] | null;
 }
 export interface QuickCheckBlock extends B<'quick_check'> {
   items: { q: string; a: string }[];
@@ -169,6 +210,7 @@ export type Block =
   | SourcesBlock
   | ListenBlock
   | SectionBlock
+  | TextBlock
   | CalloutBlock
   | TableBlock
   | ConceptsBlock

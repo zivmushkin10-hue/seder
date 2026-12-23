@@ -39,6 +39,10 @@ const P: Record<string, string> = {
   phone: 'M7 3h10v18H7z M11 18h2',
   logout: 'M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9',
   filter: 'M4 6h16 M7 12h10 M10 18h4',
+  swap: 'M4 8h15 M15 4l4 4-4 4 M20 16H5 M9 12l-4 4 4 4',
+  bulb: 'M9 18h6 M10 21h4 M8.500 14.500a6 6 0 1 1 7 0c-.6.5-1 1.200-1 2v1.500h-5V16.500c0-.8-.4-1.500-1-2z',
+  micOff: 'M3 3l18 18 M9 9v3a3 3 0 0 0 4.700 2.500 M15 10.500V6a3 3 0 0 0-5.600-1.500 M5.500 11a6.500 6.500 0 0 0 10.600 5 M18.500 11c0 .9-.2 1.800-.5 2.600 M12 17.500V21',
+  slides: 'M3 5h18v11H3z M12 16v4 M8 20h8',
   lock: 'M6 11h12v9H6z M8.500 11V8a3.500 3.500 0 0 1 7 0v3',
 };
 export type IconName = keyof typeof P;

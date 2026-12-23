@@ -38,12 +38,3 @@ export function ago(ts: string): string {
   const n = -daysUntil(ts);
   return n <= 0 ? 'היום' : inDays(-n);
 }
-/** seconds -> m:ss or h:mm:ss */
-export function clock(sec: number | null | undefined): string {
-  if (sec == null || isNaN(sec)) return '';
-  const s = Math.max(0, Math.round(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
-}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { renderMd } from '../lib/md';
+import { hasInlineMd, renderMd, renderMdInline } from '../lib/md';
+import { T } from './basics';
 
 let katexLoad: Promise<typeof import('katex')> | null = null;
 function loadKatex() {
@@ -34,4 +35,12 @@ export function Md({ src, class: cls }: { src: string | null | undefined; class?
   }, [html]);
   // html comes only from renderMd (markdown-it with raw HTML off, then DOMPurify)
   return <div class={'md ' + (cls || '')} ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** One line of sanitised inline markdown (bold, inline code, links); plain strings skip the parser. */
+export function MdInline({ src }: { src: string | null | undefined }) {
+  if (!src) return null;
+  if (!hasInlineMd(src)) return <T>{src}</T>;
+  // html comes only from renderMdInline (markdown-it with raw HTML off, then DOMPurify)
+  return <span class="mdi" dangerouslySetInnerHTML={{ __html: renderMdInline(src) }} />;
 }

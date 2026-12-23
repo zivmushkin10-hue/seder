@@ -7,6 +7,7 @@ import { loc } from '../lib/router';
 import { courseBySlug, practice, savePractice, unitById, unitsByCourse } from '../state';
 import type { PracticeResult } from '../types';
 import { Empty, ErrorBox, Link, Loading, T } from '../ui/basics';
+import { ExamBadges, ExamKicker, OpenKeyNote } from '../ui/exam';
 import { Icon } from '../ui/icons';
 import { Md } from '../ui/Md';
 import { ReportSheet, type ReportTarget } from '../ui/ReportSheet';
@@ -112,20 +113,19 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
     if (checked) fbRef.current?.focus({ preventScroll: false });
   }, [checked]);
 
-  const head = (
-    <p class="q-kicker">
-      {SOURCE_LABEL[q.source]}
-      {showUnit && unit ? ` · ${unit.title}` : ''}
-      {q.alsoIn?.length ? ` · הופיעה גם ב: ${q.alsoIn.join(', ')}` : ''}
-    </p>
-  );
-  const unofficial = q.unofficial ? (
-    <p class="badges">
-      <span class="badge badge-warn">תשובה לא רשמית</span>
-      {q.confidence === 'disputed' && <span class="badge badge-warn">התשובה שנויה במחלוקת</span>}
-      {q.confidence === 'open' && <span class="badge badge-warn">אין תשובה מוסכמת</span>}
-    </p>
-  ) : null;
+  const unitTitle = showUnit && unit ? unit.title : null;
+  const head =
+    q.source === 'past_exam' ? (
+      <>
+        <ExamKicker qid={q.examId} alsoIn={q.alsoIn} extra={unitTitle} />
+        <ExamBadges official={!q.unofficial} confidence={q.confidence} />
+      </>
+    ) : (
+      <p class="q-kicker">
+        {SOURCE_LABEL[q.source]}
+        {unitTitle ? ` · ${unitTitle}` : ''}
+      </p>
+    );
   const nextBtn = (
     <button class="btn btn-primary btn-block" onClick={onNext}>
       {last ? 'לסיכום התרגול' : 'לשאלה הבאה'}
@@ -138,7 +138,8 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
   );
 
   if (q.kind === 'choice') {
-    const right = q.correct ?? -1;
+    // an ungraded question has no key: the pick is kept on screen but is never marked right or wrong
+    const right = q.ungraded ? -1 : (q.correct ?? -1);
     return (
       <div class="qcard">
         {head}
@@ -147,13 +148,13 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
         </h2>
         <div class="choices" role="radiogroup" aria-labelledby="q-stem">
           {q.options!.map((o, idx) => {
-            const state = !checked ? (pick === idx ? ' is-picked' : '') : idx === right ? ' is-right' : pick === idx ? ' is-wrong' : '';
+            const state = !checked || right < 0 ? (pick === idx ? ' is-picked' : '') : idx === right ? ' is-right' : pick === idx ? ' is-wrong' : '';
             return (
               <button type="button" role="radio" aria-checked={pick === idx} disabled={checked} class={'choice' + state} onClick={() => setPick(idx)}>
                 <span class="choice-l">{HEB[idx]}</span>
                 <span class="choice-t"><T>{o}</T></span>
-                {checked && idx === right && <Icon name="check" />}
-                {checked && pick === idx && idx !== right && <Icon name="x" />}
+                {checked && right >= 0 && idx === right && <Icon name="check" />}
+                {checked && right >= 0 && pick === idx && idx !== right && <Icon name="x" />}
               </button>
             );
           })}
@@ -161,18 +162,17 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
         {!checked ? (
           <button
             class="btn btn-primary btn-block"
-            disabled={pick == null}
+            disabled={pick == null && !q.ungraded}
             onClick={() => {
               setChecked(true);
               if (right >= 0) onResult(pick === right ? 'right' : 'wrong');
             }}
           >
-            בדיקה
+            {q.ungraded ? 'הצגת ההסבר' : 'בדיקה'}
           </button>
         ) : (
-          <div class={'feedback ' + (right < 0 ? '' : pick === right ? 'is-right' : 'is-wrong')} tabIndex={-1} ref={fbRef} role="status">
-            <p class="feedback-h">{right < 0 ? 'לשאלה הזאת אין תשובה מסומנת' : pick === right ? 'נכון' : `לא נכון. התשובה: ${HEB[right]}`}</p>
-            {unofficial}
+          <div class={'feedback ' + (right < 0 ? 'is-open' : pick === right ? 'is-right' : 'is-wrong')} tabIndex={-1} ref={fbRef} role="status">
+            {q.ungraded ? <OpenKeyNote /> : <p class="feedback-h">{right < 0 ? 'לשאלה הזאת אין תשובה מסומנת' : pick === right ? 'נכון' : `לא נכון. התשובה: ${HEB[right]}`}</p>}
             {q.explanation && <Md src={q.explanation} />}
             {nextBtn}
             {reportBtn}
@@ -200,8 +200,7 @@ function QuestionCard({ q, onResult, onNext, answered, last, onReport, showUnit 
         </>
       ) : (
         <div class="feedback" tabIndex={-1} ref={fbRef}>
-          <p class="feedback-h">{q.source === 'written' ? 'תשובה לדוגמה' : 'התשובה'}</p>
-          {unofficial}
+          <p class="feedback-h">{q.source === 'quick_check' ? 'התשובה' : 'תשובה לדוגמה'}</p>
           <Md src={q.modelAnswer} />
           {q.explanation && <Md src={q.explanation} />}
           {must.length > 0 && (

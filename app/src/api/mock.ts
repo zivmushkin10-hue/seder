@@ -2,7 +2,8 @@
 // localStorage so reloads and screenshots stay signed in.
 // Test hooks: any password signs in; class code "FULL" / "BAD" / "SLOW" produce join errors;
 // localStorage['seder.mock.role'] = 'student' hides the admin area.
-import { ApiError, type Material, type Member, type Session, type SummaryListItem } from '../types';
+// A lesson file can be shown without being part of the build: see devLessons() below.
+import { ApiError, type Lesson, type Material, type Member, type Session, type SummaryListItem, type Unit } from '../types';
 import * as fx from './fixtures';
 import type { Api } from './types';
 
@@ -44,6 +45,39 @@ function me(): Member {
 async function net() {
   await wait();
   if (!navigator.onLine) throw new ApiError('network');
+}
+
+/**
+ * Lessons handed to the mock at run time, never bundled: a test script (scripts/lesson-shots.mjs)
+ * or the dev server (VITE_DEV_LESSON_PATH, see vite.config.ts) sets window.__SEDER_DEV_LESSONS__
+ * before the app starts. Each entry is a lesson file: { unit_id, meta, blocks, status?, ... }.
+ * They replace the sample lesson of the same unit.
+ */
+function devLessons(): Lesson[] {
+  const raw = (globalThis as { __SEDER_DEV_LESSONS__?: unknown }).__SEDER_DEV_LESSONS__;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((l): l is Partial<Lesson> & { unit_id: string } => !!l && typeof l === 'object' && typeof (l as Lesson).unit_id === 'string')
+    .map((l) => ({ status: 'draft', version: 1, updated_at: new Date().toISOString(), meta: null, ...l, blocks: Array.isArray(l.blocks) ? l.blocks : [], published: true }));
+}
+function allLessons(): Lesson[] {
+  const dev = devLessons();
+  return [...fx.lessons.filter((l) => !dev.some((d) => d.unit_id === l.unit_id)), ...dev];
+}
+/** Units, with the title of a run-time lesson taken from its meta (and the unit added when the samples lack it). */
+function allUnits(): Unit[] {
+  const units = clone(fx.units);
+  for (const l of devLessons()) {
+    const title = typeof l.meta?.title === 'string' ? l.meta.title : null;
+    const u = units.find((x) => x.id === l.unit_id);
+    if (u) u.title = title || u.title;
+    else {
+      const course = typeof l.meta?.course === 'string' ? l.meta.course : l.unit_id.split('-')[0];
+      const n = Number(l.unit_id.split('-')[1]) || 99;
+      units.push({ id: l.unit_id, course_slug: course, n, title: title || l.unit_id, kind: 'content', state: 'ready', need_to_know: null, sort: n });
+    }
+  }
+  return units;
 }
 
 function samplePdf(title: string): Blob {
@@ -116,19 +150,19 @@ export const mockApi: Api = {
   },
   async listUnits() {
     await net();
-    return clone(fx.units);
+    return allUnits();
   },
   async listLessonIndex() {
     await net();
-    return fx.lessons.map(({ unit_id, status, published, version, updated_at }) => ({ unit_id, status, published, version, updated_at }));
+    return allLessons().map(({ unit_id, status, published, version, updated_at }) => ({ unit_id, status, published, version, updated_at }));
   },
   async getLesson(unitId) {
     await net();
-    return clone(fx.lessons.find((l) => l.unit_id === unitId) || null);
+    return clone(allLessons().find((l) => l.unit_id === unitId) || null);
   },
   async listLessons(unitIds) {
     await net();
-    return clone(fx.lessons.filter((l) => unitIds.includes(l.unit_id)));
+    return clone(allLessons().filter((l) => unitIds.includes(l.unit_id)));
   },
   async listChangelog(unitId) {
     await net();

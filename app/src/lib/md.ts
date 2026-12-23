@@ -74,8 +74,48 @@ md.core.ruler.push('bidi_isolate', (state) => {
     tok.children = out;
   }
 });
-// tables scroll inside their own box instead of widening the page
-md.renderer.rules.table_open = () => '<div class="md-table"><table>\n';
+// Tables written in Markdown get the markup of the `table` block (ui DataTable), so they share
+// its behaviour: a normal table on wide screens, one card per row under 600px. For the cards,
+// every body cell carries its column title in data-label and the first cell of a row is its heading.
+md.core.ruler.push('table_labels', (state) => {
+  let heads: string[] = [];
+  let inHead = false;
+  let col = 0;
+  for (let i = 0; i < state.tokens.length; i++) {
+    const tok = state.tokens[i];
+    switch (tok.type) {
+      case 'table_open':
+        heads = [];
+        break;
+      case 'thead_open':
+        inHead = true;
+        break;
+      case 'thead_close':
+        inHead = false;
+        break;
+      case 'tr_open':
+        col = 0;
+        break;
+      case 'th_open':
+        if (inHead) {
+          heads.push(mdText(state.tokens[i + 1]?.content || ''));
+          tok.attrSet('scope', 'col');
+        }
+        break;
+      case 'td_open':
+      case 'td_close':
+        if (col === 0) {
+          tok.tag = 'th';
+          if (tok.type === 'td_open') tok.attrSet('scope', 'row');
+        }
+        if (tok.type === 'td_open') {
+          if (heads[col]) tok.attrSet('data-label', heads[col]);
+        } else col++;
+        break;
+    }
+  }
+});
+md.renderer.rules.table_open = () => '<div class="tbl-wrap"><table class="tbl">\n';
 md.renderer.rules.table_close = () => '</table></div>\n';
 
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -85,20 +125,37 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   }
 });
 
+const ALLOWED_ATTR = ['href', 'class', 'dir', 'data-tex', 'data-label', 'scope', 'start', 'target', 'rel'];
+const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:|#)/i;
+// DOMPurify tests the value of every attribute against ALLOWED_URI_REGEXP unless the attribute is
+// listed as URI-safe; without this, dir="ltr", scope="row" and start="3" are silently removed.
+const ADD_URI_SAFE_ATTR = ['dir', 'scope', 'start'];
+const CONFIG = { ALLOWED_ATTR, ALLOWED_URI_REGEXP, ADD_URI_SAFE_ATTR };
+const BLOCK_TAGS = ['p', 'br', 'strong', 'em', 'del', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'h3', 'h4', 'h5', 'hr', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'sup', 'sub', 'bdi'];
+const INLINE_TAGS = ['br', 'strong', 'em', 'del', 'code', 'a', 'sup', 'sub', 'bdi'];
+
 const cache = new Map<string, string>();
-export function renderMd(src: string | null | undefined): string {
-  if (!src) return '';
-  let out = cache.get(src);
+function cached(key: string, make: () => string): string {
+  let out = cache.get(key);
   if (out == null) {
-    out = DOMPurify.sanitize(md.render(src), {
-      ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'del', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'h3', 'h4', 'h5', 'hr', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'sup', 'sub', 'bdi'],
-      ALLOWED_ATTR: ['href', 'class', 'dir', 'data-tex', 'start', 'target', 'rel'],
-      ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|#)/i,
-    });
-    if (cache.size > 300) cache.clear();
-    cache.set(src, out);
+    out = make();
+    if (cache.size > 400) cache.clear();
+    cache.set(key, out);
   }
   return out;
 }
+export function renderMd(src: string | null | undefined): string {
+  if (!src) return '';
+  return cached('b:' + src, () => DOMPurify.sanitize(md.render(src), { ...CONFIG, ALLOWED_TAGS: BLOCK_TAGS }));
+}
+/** One line of Markdown (bold, inline code, links) for places such as table cells. Same sanitiser, no block tags. */
+export function renderMdInline(src: string | null | undefined): string {
+  if (!src) return '';
+  return cached('i:' + src, () => DOMPurify.sanitize(md.renderInline(src), { ...CONFIG, ALLOWED_TAGS: INLINE_TAGS }));
+}
+/** True when a string has something for the inline renderer to do. */
+export const hasInlineMd = (src: string) => /[*_`~\[\\]/.test(src);
 /** Plain text of a markdown string, for previews. */
-export const mdText = (src: string) => src.replace(/\$\$[\s\S]*?\$\$/g, ' ').replace(/[*_>#`~\[\]]/g, '').replace(/\s+/g, ' ').trim();
+export function mdText(src: string): string {
+  return src.replace(/\$\$[\s\S]*?\$\$/g, ' ').replace(/[*_>#`~\[\]]/g, '').replace(/\s+/g, ' ').trim();
+}

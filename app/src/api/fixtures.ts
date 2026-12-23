@@ -20,13 +20,12 @@ import type {
 } from '../types';
 
 export const courses: Course[] = [
-  { slug: 'eng', title: 'אנגלית מתקדמים א', lecturer: 'מרצה לדוגמה', mode: 'materials', exam_a: '2027-01-18', exam_b: '2027-02-21', exam_format: 'הבנת הנקרא, שעתיים', grade_rules: 'מבחן 70%, עבודות 30%', accent_light: '#0b6b6b', accent_dark: '#6fd0cb', sort: 1 },
-  { slug: 'micro', title: 'מבוא למיקרו כלכלה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-22', exam_b: '2027-02-24', exam_format: 'שאלות אמריקאיות ושאלה פתוחה', grade_rules: 'מבחן 80%, תרגילים 20%', accent_light: '#8a5300', accent_dark: '#ecb967', sort: 2 },
-  { slug: 'stat', title: 'הסתברות וסטטיסטיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-27', exam_b: '2027-02-28', exam_format: 'שאלות חישוב עם דף נוסחאות', grade_rules: 'מבחן 85%, בחנים 15%', accent_light: '#6d3a8c', accent_dark: '#cfa3e2', sort: 3 },
-  { slug: 'math', title: 'מתמטיקה א', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-01', exam_b: '2027-03-03', exam_format: 'שאלות פתוחות, שלוש שעות', grade_rules: 'מבחן 90%, עבודות בית 10%', accent_light: '#1f4690', accent_dark: '#93b4ff', sort: 4 },
-  { slug: 'ir', title: 'מבוא ליחסים בינלאומיים', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-05', exam_b: '2027-03-07', exam_format: 'שאלות אמריקאיות', grade_rules: 'מבחן 100%', accent_light: '#a1322a', accent_dark: '#f29a90', sort: 5 },
-  { slug: 'ethics', title: 'אתיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-10', exam_b: '2027-03-10', exam_format: 'שאלות פתוחות', grade_rules: 'מבחן 100%', accent_light: '#2c6630', accent_dark: '#93cf90', sort: 6 },
-  { slug: 'phil', title: 'מבוא לפילוסופיה חדשה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-12', exam_b: '2027-03-12', exam_format: 'שאלות פתוחות על טקסטים', grade_rules: 'מבחן 100%', accent_light: '#8c2c5c', accent_dark: '#eb9fc4', sort: 7 },
+  { slug: 'micro', title: 'מבוא למיקרו כלכלה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-22', exam_b: '2027-02-24', exam_format: 'שאלות אמריקאיות ושאלה פתוחה', grade_rules: 'מבחן 80%, תרגילים 20%', accent_light: '#8a5300', accent_dark: '#ecb967', sort: 1 },
+  { slug: 'stat', title: 'הסתברות וסטטיסטיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-01-27', exam_b: '2027-02-28', exam_format: 'שאלות חישוב עם דף נוסחאות', grade_rules: 'מבחן 85%, בחנים 15%', accent_light: '#6d3a8c', accent_dark: '#cfa3e2', sort: 2 },
+  { slug: 'math', title: 'מתמטיקה א', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-01', exam_b: '2027-03-03', exam_format: 'שאלות פתוחות, שלוש שעות', grade_rules: 'מבחן 90%, עבודות בית 10%', accent_light: '#1f4690', accent_dark: '#93b4ff', sort: 3 },
+  { slug: 'ir', title: 'מבוא ליחסים בינלאומיים', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-05', exam_b: '2027-03-07', exam_format: 'שאלות אמריקאיות', grade_rules: 'מבחן 100%', accent_light: '#a1322a', accent_dark: '#f29a90', sort: 4 },
+  { slug: 'ethics', title: 'אתיקה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-10', exam_b: '2027-03-10', exam_format: 'שאלות פתוחות', grade_rules: 'מבחן 100%', accent_light: '#2c6630', accent_dark: '#93cf90', sort: 5 },
+  { slug: 'phil', title: 'מבוא לפילוסופיה חדשה', lecturer: 'מרצה לדוגמה', mode: 'lessons', exam_a: '2027-02-12', exam_b: '2027-03-12', exam_format: 'שאלות פתוחות על טקסטים', grade_rules: 'מבחן 100%', accent_light: '#8c2c5c', accent_dark: '#eb9fc4', sort: 6 },
 ];
 
 const U = (course: string, titles: [string, Unit['kind']?, Unit['state']?][]): Unit[] =>
@@ -42,7 +41,6 @@ const U = (course: string, titles: [string, Unit['kind']?, Unit['state']?][]): U
   }));
 
 export const units: Unit[] = [
-  ...U('eng', [['מבנה המבחן ואסטרטגיות קריאה', 'overview'], ['מילות קישור', 'content'], ['תרגול קטעים', 'bank', 'planned']]),
   ...U('micro', [['מבוא: מחסור ועלות אלטרנטיבית', 'overview'], ['ביקוש והיצע'], ['גמישויות'], ['התערבות ממשלתית'], ['תורת הצרכן', 'content', 'planned'], ['תורת היצרן', 'content', 'planned'], ['חזרה כללית', 'review', 'planned'], ['מבחן לדוגמה', 'mock', 'blocked']]),
   ...U('stat', [['סטטיסטיקה תיאורית', 'content'], ['מדדי מרכז ופיזור'], ['הסתברות בסיסית'], ['הסתברות מותנית', 'content', 'planned'], ['משתנה מקרי', 'content', 'planned'], ['מאגר שאלות', 'bank', 'blocked']]),
   ...U('math', [['פונקציה מעריכית ולוגריתמית'], ['פונקציות מפוצלות ובעיות כלכליות'], ['גבולות'], ['רציפות'], ['נגזרת'], ['כלל לופיטל', 'content', 'planned'], ['חקירת פונקציה', 'content', 'planned'], ['נגזרות חלקיות', 'content', 'planned'], ['פתרון שאלות ממבחנים', 'mock', 'planned']]),
@@ -59,29 +57,32 @@ const sampleBlocks: Block[] = [
     { src: 'הקלטת הרצאה 5', gives: 'הדגשים בעל פה ודוגמאות', marked_as: 'הרצאה' },
     { src: 'מבחן מועד א, שנה קודמת', gives: 'שתי שאלות על היחידה', marked_as: 'מבחן עבר' },
   ] },
-  { id: 'b-listen', type: 'listen', rows: [
-    { rec: 'הרצאה 5', from: 760, to: 1085, topic: 'הנחות היסוד', required: true },
-    { rec: 'הרצאה 5', from: 2410, to: 2790, topic: 'דוגמה מהכיתה', required: false },
-    { rec: 'הרצאה 6', from: 95, to: 640, topic: 'ההבדל בין שתי הגישות', required: true },
+  { id: 'b-listen', type: 'listen', note: 'דוגמה: הערה קצרה על ההקלטות, למשל איזה חלק חובה לשמוע.', rows: [
+    { rec: 'lec-2026-11-17', url: 'https://example.org/recordings/5', topic: 'הנחות היסוד', required: true },
+    { rec: 'lec-2026-11-17', url: 'https://example.org/recordings/5', topic: 'דוגמה מהכיתה', required: false },
+    { rec: 'lec-2026-11-24', topic: 'ההבדל בין שתי הגישות', required: true },
   ] },
-  { id: 'b-s1', type: 'section', n: 1, title: 'הנחות היסוד (דוגמה)', rec: 'הרצאה 5', from: 760, to: 1085, origin: 'lecture', refs: ['מצגת שבוע 5, שקף 4'], body_md:
+  { id: 'b-s1', type: 'section', n: 1, title: 'הנחות היסוד (דוגמה)', rec: 'lec-2026-11-17', origin: 'lecture', refs: [{ rec: 'lec-2026-11-17', url: 'https://example.org/recordings/5' }, { rec: 'lec-2026-11-17' }, { slide: 4 }], body_md:
     'זהו **טקסט לדוגמה**. בפסקה אמיתית יוסבר הרעיון במשפטים קצרים, עם מונחים באנגלית כמו balance of power בתוך המשפט העברי.\n\nנקודות לדוגמה:\n\n- נקודה ראשונה, כתובה בשורה אחת.\n- נקודה שנייה, עם מספר כמו 1648 בתוכה.\n- נקודה שלישית, ארוכה מעט יותר כדי לבדוק איך שורה נשברת במסך צר ואיך נראה הריווח בין השורות.\n\n> ציטוט לדוגמה מתוך טקסט החובה, שורה או שתיים.' },
+  { id: 'b-s1a', type: 'section', n: null, title: 'תת-סעיף לדוגמה', rec: null, origin: 'slides', refs: [{ slide: 5 }, { slide: 6 }], body_md:
+    'תת-סעיף מקבל כותרת קטנה יותר ומופיע בתוכן העניינים מתחת לסעיף שלפניו.\n\n| | גישה א | גישה ב |\n| --- | --- | --- |\n| שאלה לדוגמה | תשובה **קצרה** | תשובה ארוכה מעט יותר, כדי לבדוק שבירת שורות בטבלה |\n| עוד שאלה | כן | לא |' },
   { id: 'b-c1', type: 'callout', kind: 'lecturer_view', text: 'דוגמה: כך המרצה ניסח את הרעיון בכיתה, והניסוח הזה הוא הקובע במבחן.' },
   { id: 'b-t1', type: 'table', caption: 'טבלה לדוגמה: השוואה בין שתי גישות', cols: ['קריטריון', 'גישה א', 'גישה ב'], rows: [
     ['יחידת הניתוח', 'המדינה', 'המבנה של המערכת'],
     ['מה מניע את המדינה', 'טבע האדם', 'אנרכיה וחלוקת העוצמה'],
-    ['הוגה מרכזי', 'שם לדוגמה', 'שם לדוגמה'],
+    ['הוגה מרכזי', '**שם לדוגמה**', 'שם לדוגמה, עם מונח כמו `anarchy`'],
   ] },
-  { id: 'b-s2', type: 'section', n: 2, title: 'ההבדל בין שתי הגישות (דוגמה)', rec: 'הרצאה 6', from: 95, to: 640, origin: 'slides', refs: ['מצגת שבוע 6, שקפים 2-7'], body_md:
+  { id: 'b-tx', type: 'text', origin: 'slides', refs: [{ slide: 7 }], body_md: 'פסקה לדוגמה שאינה סעיף ממוספר, למשל הסבר קצר אחרי טבלה.' },
+  { id: 'b-s2', type: 'section', n: 2, title: 'ההבדל בין שתי הגישות (דוגמה)', rec: 'lec-2026-11-24', origin: 'slides', refs: [{ slide: 2 }, { slide: 7 }], body_md:
     'עוד פסקה לדוגמה. היא מראה איך נראה סעיף שמקורו במצגת ולא בהרצאה.\n\n1. צעד ראשון בטיעון.\n2. צעד שני בטיעון.\n3. המסקנה.' },
   { id: 'b-c2', type: 'callout', kind: 'discrepancy', text: 'דוגמה: בסיכום משנה שעברה מופיעה הגדרה אחרת. כאן מופיעה ההגדרה מההרצאה של השנה.' },
   { id: 'b-c3', type: 'callout', kind: 'exam_tip', text: 'דוגמה: בשאלות אמריקאיות שימו לב למילה "תמיד" במסיחים.' },
-  { id: 'b-c4', type: 'callout', kind: 'fact_check', text: 'דוגמה: התאריך נבדק מול מקור חיצוני ונמצא נכון.' },
+  { id: 'b-c4', type: 'callout', kind: 'fact_check', text: 'דוגמה: המספר שנאמר בכיתה עוד לא נבדק מול מקור חיצוני. כדאי לא להסתמך עליו במבחן.' },
   { id: 'b-c5', type: 'callout', kind: 'unrecorded', text: 'דוגמה: החלק הזה של השיעור לא הוקלט, והוא נכתב לפי המצגת בלבד.' },
   { id: 'b-con', type: 'concepts', rows: [
-    { term: 'אנרכיה', aliases: ['anarchy'], def: 'הגדרה לדוגמה: היעדר סמכות מעל המדינות.', by: 'הרצאה 5', t: 812 },
-    { term: 'מאזן כוחות', aliases: ['balance of power'], def: 'הגדרה לדוגמה בשורה אחת.', by: 'מצגת שבוע 5', t: null },
-    { term: 'דילמת הביטחון', aliases: ['security dilemma'], def: 'הגדרה לדוגמה, מעט ארוכה יותר, כדי לבדוק שבירת שורות בכרטיס מושג.', by: 'הרצאה 6', t: 300 },
+    { term: 'אנרכיה', aliases: ['anarchy'], def: 'הגדרה לדוגמה: היעדר סמכות מעל המדינות.', by: 'הרצאה 17.11' },
+    { term: 'מאזן כוחות', aliases: ['balance of power'], def: 'הגדרה לדוגמה בשורה אחת.', by: 'מצגת שבוע 5' },
+    { term: 'דילמת הביטחון', aliases: ['security dilemma'], def: 'הגדרה לדוגמה, מעט ארוכה יותר, כדי לבדוק שבירת שורות בכרטיס מושג.', rec: 'lec-2026-11-24' },
   ] },
   { id: 'b-th', type: 'thinker_card', thinker: 'הוגה לדוגמה', question: 'מה השאלה שההוגה מנסה לענות עליה?', answer: 'התשובה שלו במשפט אחד.', argument: 'הטיעון: הנחה ראשונה, הנחה שנייה, ולכן המסקנה.', objection: 'ההתנגדות המרכזית שהוצגה בכיתה.' },
   { id: 'b-rg', type: 'reading_guide', text: 'הנחיית קריאה לדוגמה: קראו את עמודים 12-19 בטקסט החובה לפני שממשיכים.', questions: ['מה הטענה המרכזית של הכותב?', 'איזו דוגמה הוא מביא כדי לתמוך בה?'] },
@@ -89,8 +90,9 @@ const sampleBlocks: Block[] = [
     { q: 'שאלת בדיקה לדוגמה: מהי יחידת הניתוח בגישה א?', a: 'המדינה.' },
     { q: 'שאלת בדיקה לדוגמה: מה ההבדל המרכזי בין שתי הגישות?', a: 'גישה א מסבירה לפי טבע האדם, גישה ב לפי מבנה המערכת.' },
   ] },
-  { id: 'b-pe1', type: 'past_exam', qid: 'ir-pe-2026a-07', also_in: ['מועד ב 2025, שאלה 11'], kind: 'mcq', stem: 'שאלה לדוגמה בסגנון מבחן: איזה מהמשפטים הבאים מתאר את גישה ב?', options: ['מדינות פועלות לפי טבע האדם', 'מבנה המערכת מכתיב את התנהגות המדינות', 'מוסדות בינלאומיים מבטלים את האנרכיה', 'זהות המדינה קובעת את האינטרס שלה'], answer: 1, official_key: false, confidence: 'high', explanation: 'הסבר לדוגמה: גישה ב מדגישה את המבנה, ולכן התשובה השנייה נכונה.', refs: ['סעיף 2'] },
-  { id: 'b-pe2', type: 'past_exam', qid: 'ir-pe-2025b-03', kind: 'open', stem: 'שאלה פתוחה לדוגמה: הסבירו בקצרה את דילמת הביטחון.', answer: 'תשובה לדוגמה: כאשר מדינה מתחמשת כדי להגן על עצמה, שכנותיה מרגישות מאוימות ומתחמשות גם הן.', official_key: false, confidence: 'disputed', explanation: 'התשובה נכתבה לפי ההרצאה. אין מפתח רשמי.' },
+  { id: 'b-pe1', type: 'past_exam', qid: 'ir-2026A-7', also_in: ['ir-2025B-11'], kind: 'mcq', stem: 'שאלה לדוגמה בסגנון מבחן: איזה מהמשפטים הבאים מתאר את גישה ב?', options: ['מדינות פועלות לפי טבע האדם', 'מבנה המערכת מכתיב את התנהגות המדינות', 'מוסדות בינלאומיים מבטלים את האנרכיה', 'זהות המדינה קובעת את האינטרס שלה'], answer: 1, official_key: false, confidence: 'high', explanation: 'הסבר לדוגמה: גישה ב מדגישה את המבנה, ולכן התשובה השנייה נכונה.', refs: [{ rec: 'lec-2026-11-24' }] },
+  { id: 'b-pe2', type: 'past_exam', qid: 'ir-2025B-3', kind: 'open', stem: 'שאלה פתוחה לדוגמה: הסבירו בקצרה את דילמת הביטחון.', limit: 'עד 30 מילים', model_answer: 'תשובה לדוגמה: כאשר מדינה מתחמשת כדי להגן על עצמה, שכנותיה מרגישות מאוימות ומתחמשות גם הן.', must_include: ['התחמשות לצורכי הגנה', 'התגובה של המדינות השכנות'], official_key: false, confidence: 'disputed', explanation: 'התשובה נכתבה לפי ההרצאה. אין מפתח רשמי.' },
+  { id: 'b-pe3', type: 'past_exam', qid: 'ir-2025A-12', also_in: [], kind: 'mcq', stem: 'שאלה לדוגמה שאין לה תשובה מוכרעת: איזו מהטענות הבאות נכונה ביותר?', options: ['טענה לדוגמה א', 'טענה לדוגמה ב', 'טענה לדוגמה ג', 'טענה לדוגמה ד'], answer: null, official_key: false, confidence: 'open', explanation: 'הסבר לדוגמה: כאן יופיע הניתוח של האפשרויות, בלי לקבוע איזו מהן נכונה.', refs: [] },
   { id: 'b-m1', type: 'mcq', qid: 'ir-04-q1', author: 'claude', stem: 'שאלת תרגול לדוגמה: מה פירוש המונח אנרכיה בקורס?', options: ['כאוס מוחלט', 'היעדר סמכות מעל המדינות', 'שלטון של מעצמה אחת', 'ברית בין מדינות'], answer: 1, explanation: 'הסבר לדוגמה: אנרכיה היא היעדר סמכות עליונה, ולא בהכרח כאוס.', tags: ['מושגים'] },
   { id: 'b-m2', type: 'mcq', qid: 'ir-04-q2', author: 'claude', stem: 'שאלת תרגול לדוגמה: איזו יחידת ניתוח מדגישה גישה א?', options: ['הפרט', 'המדינה', 'המערכת', 'הארגון הבינלאומי'], answer: 1, explanation: 'הסבר לדוגמה: המדינה.', tags: ['גישות'] },
   { id: 'b-w1', type: 'written', qid: 'ir-04-w1', stem: 'שאלה פתוחה לדוגמה: השוו בין שתי הגישות בשלושה קריטריונים.', limit: 'עד 12 שורות', model_answer: 'תשובה לדוגמה: שתי הגישות מניחות אנרכיה. הן נבדלות ביחידת הניתוח, במה שמניע את המדינה ובמסקנה לגבי שיתוף פעולה.', must_include: ['אנרכיה כהנחה משותפת', 'יחידת הניתוח בכל גישה', 'מה מניע את המדינה', 'דוגמה אחת מהכיתה'] },
@@ -102,7 +104,7 @@ const sampleBlocks: Block[] = [
 
 const mathBlocks: Block[] = [
   { id: 'm-sum', type: 'summary', text: 'שיעור לדוגמה במתמטיקה. הנוסחאות כאן נועדו לבדוק תצוגה בלבד.', exam_relevance: 'דוגמה: שאלת גבולות מופיעה בכל מבחן.' },
-  { id: 'm-s1', type: 'section', n: 1, title: 'גבול של מנה (דוגמה)', origin: 'slides', refs: ['תרגול 4-5, עמוד 2'], body_md:
+  { id: 'm-s1', type: 'section', n: 1, title: 'גבול של מנה (דוגמה)', origin: 'slides', refs: [{ slide: 2 }], body_md:
     'כאשר ההצבה נותנת ביטוי לא מוגדר, מפרקים לגורמים ומצמצמים:\n\n$$\\lim_{x \\to 2} \\frac{x^2-4}{x-2} = \\lim_{x \\to 2} (x+2) = 4$$\n\nכל נוסחה מופיעה בשורה משלה, משמאל לימין.\n\n$$f\'(x) = \\lim_{h \\to 0} \\frac{f(x+h)-f(x)}{h}$$' },
   { id: 'm-t1', type: 'table', caption: 'טבלה לדוגמה: ביטויים מוגדרים ולא מוגדרים', cols: ['ביטוי', 'סוג', 'מה עושים'], rows: [['0/0', 'לא מוגדר', 'פירוק לגורמים או כפל בצמוד'], ['∞/∞', 'לא מוגדר', 'חילוק בחזקה הגבוהה'], ['5/∞', 'מוגדר', 'שואף ל-0']] },
   { id: 'm-q1', type: 'mcq', qid: 'math-03-q1', stem: 'שאלה לדוגמה: מה ערך הגבול של (x²-9)/(x-3) כאשר x שואף ל-3?', options: ['0', '3', '6', 'לא קיים'], answer: 2, explanation: 'מפרקים: (x-3)(x+3)/(x-3) = x+3, ומציבים 3.' },
@@ -112,7 +114,7 @@ const now = Date.now();
 const daysAgo = (d: number) => new Date(now - d * 864e5).toISOString();
 
 export const lessons: Lesson[] = [
-  { unit_id: 'ir-04', status: 'checked', published: true, version: 3, updated_at: daysAgo(2), meta: { title: 'ריאליזם וניאו-ריאליזם', subtitle: 'שיעור לדוגמה', est_minutes: 35 }, blocks: sampleBlocks },
+  { unit_id: 'ir-04', status: 'checked', published: true, version: 3, updated_at: daysAgo(2), meta: { title: 'ריאליזם וניאו-ריאליזם', subtitle: 'שיעור לדוגמה', est_minutes: 35, course: 'ir', sources_note: 'דוגמה: כאן מופיעה הערה קצרה על המקורות שהשיעור נשען עליהם.' }, blocks: sampleBlocks },
   { unit_id: 'math-03', status: 'draft', published: true, version: 1, updated_at: daysAgo(6), meta: { title: 'גבולות', subtitle: 'שיעור לדוגמה', est_minutes: 25 }, blocks: mathBlocks },
   ...['ir-01', 'ir-02', 'ir-03', 'micro-01', 'micro-02', 'micro-03', 'stat-01', 'stat-02', 'math-01', 'math-02', 'ethics-01', 'ethics-02', 'phil-01', 'phil-02', 'phil-03'].map<Lesson>((id, i) => ({
     unit_id: id,
@@ -168,8 +170,6 @@ export const materials: Material[] = [
   M(15, 'math', null, 'formula', 'דף סיכום: חוקי חזקות (דוגמה)', 'powers.pdf', 88_000),
   M(16, 'math', null, 'past_exam', 'מבחן לדוגמה', 'mock.pdf', 300_000),
   M(17, 'micro', 'micro-02', 'slides', 'ביקוש והיצע (דוגמה)', 'sd.pptx', 2_200_000),
-  M(18, 'eng', null, 'syllabus', 'סילבוס (דוגמה)', 'syllabus.pdf', 150_000),
-  M(19, 'eng', 'eng-01', 'text', 'קטע קריאה לדוגמה', 'reading.pdf', 510_000),
   M(20, 'phil', 'phil-02', 'text', 'טקסט לדוגמה: פרק א', 'text-a.pdf', 2_050_000),
 ];
 
@@ -178,7 +178,6 @@ export const examEvents: ExamEvent[] = [
   ...courses.map<ExamEvent>((c, i) => ({ id: 20 + i, course_slug: c.slug, kind: 'exam_b', date: c.exam_b!, time_text: '09:00', note: null })),
   { id: 40, course_slug: 'micro', kind: 'reinforcement', date: new Date(now + 3 * 864e5).toISOString().slice(0, 10), time_text: '16:00–18:00', note: 'תגבור לדוגמה, חדר 204' },
   { id: 41, course_slug: 'math', kind: 'reinforcement', date: new Date(now + 5 * 864e5).toISOString().slice(0, 10), time_text: '10:00–12:00', note: 'תגבור לדוגמה בזום' },
-  { id: 42, course_slug: 'eng', kind: 'reinforcement', date: '2027-01-14', time_text: '18:00', note: 'שיעור חזרה לדוגמה' },
   { id: 43, course_slug: 'stat', kind: 'reinforcement', date: '2027-01-24', time_text: '12:00–14:00', note: 'תגבור לדוגמה' },
 ];
 
@@ -191,8 +190,6 @@ export const progress: ProgressRow[] = [
   { unit_id: 'ir-01', status: 'ready', updated_at: daysAgo(10) },
   { unit_id: 'ir-02', status: 'practiced', updated_at: daysAgo(7) },
   { unit_id: 'ir-03', status: 'learned', updated_at: daysAgo(4) },
-  { unit_id: 'eng-01', status: 'ready', updated_at: daysAgo(4) },
-  { unit_id: 'eng-02', status: 'learned', updated_at: daysAgo(3) },
   { unit_id: 'math-01', status: 'ready', updated_at: daysAgo(12) },
   { unit_id: 'math-02', status: 'practiced', updated_at: daysAgo(6) },
   { unit_id: 'micro-01', status: 'learned', updated_at: daysAgo(5) },

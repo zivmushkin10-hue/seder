@@ -42,6 +42,25 @@ l.replace(b+'?p='+encodeURIComponent(rest+l.search)+l.hash);})();
 
 const isMock = process.env.VITE_MOCK === '1';
 
+// Dev server only (`npm run dev:mock`): show lesson files that live OUTSIDE this repository.
+//   VITE_DEV_LESSON_PATH=/abs/path/lesson.json[,/abs/path/other.json] npm run dev:mock
+// The files are read when a page is served and handed to the mock API through a global
+// (see devLessons() in src/api/mock.ts). `apply: 'serve'` keeps this out of every build,
+// so lesson text can never end up in dist/.
+function devLessonFiles(): Plugin {
+  return {
+    name: 'seder-dev-lesson',
+    apply: 'serve',
+    transformIndexHtml() {
+      const paths = (process.env.VITE_DEV_LESSON_PATH || '').split(',').map((p) => p.trim()).filter(Boolean);
+      if (!isMock || !paths.length) return [];
+      const lessons = paths.filter((p) => existsSync(p)).map((p) => JSON.parse(readFileSync(p, 'utf8')));
+      const json = JSON.stringify(lessons).replace(/</g, '\\u003c');
+      return [{ tag: 'script', children: `window.__SEDER_DEV_LESSONS__=${json};`, injectTo: 'head-prepend' }];
+    },
+  };
+}
+
 export default defineConfig({
   base,
   resolve: {
@@ -53,6 +72,7 @@ export default defineConfig({
   },
   plugins: [
     preact(),
+    devLessonFiles(),
     ghPagesFallback(),
     VitePWA({
       registerType: 'prompt',

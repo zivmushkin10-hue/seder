@@ -87,25 +87,50 @@ export function guessCourse(relPath: string): string | null {
   return null;
 }
 
-/** Category from the file name first, then from its folders (nearest first). Order of tests matters. */
+// Whole Hebrew words: "מלא" must not match inside another word, and \b does not work on Hebrew
+// letters. `word` also accepts one-letter prefixes (ה, ב, ל, ו, מ, ש, כ); `exact` does not.
+const exact = (alt: string) => `(?<![א-ת])(?:${alt})(?![א-ת])`;
+const word = (alt: string) => `(?<![א-ת])[הבלומשכ]{0,2}(?:${alt})(?![א-ת])`;
+
+const SYLLABUS = /סילבוס|syllabus/i;
+const FORMULA = new RegExp(`דף סיכום|דפי סיכום|נוסחאות|נוסחאון|formula|${word('חוקי')}`, 'i');
+/** "מרווח" marks a worksheet with space left for writing: an exercise, even when its name says "פתרון". */
+const SPACED = /מרווח/;
+const SOLUTION = new RegExp(`פתרו[ןנ]|פתור|solution|${word('מלא|מלאה|מלאים|מלאות')}`, 'i');
+const PAST_EXAM = new RegExp(`מבח[ןנ]|בחינה|בחינות|exam|${word('מועד')}`, 'i');
+const SLIDES = /מצגת|מצגות|שקפים|שקף|\.(?:pptx?|key|odp)$|slides?/i;
+const EXERCISE = /תרגול|תרגיל|עבוד(?:ות|ת) בית|שיעורי בית|חוברת|exercise|homework/i;
+// thinkers of the philosophy and ethics courses; "יום" (Hume) is also the word "day", so day names are excluded
+const THINKERS = 'דקארט|שפינוזה|לייבניץ|קאנט|אריסטו|אנוך|אנסלם|מיל|יום(?! (?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|עיון|פתוח|אחד|[א-ו])(?![א-ת]))';
+const TEXT = new RegExp(`טקסט|מאמר|קריאה|reading|${exact(THINKERS)}`, 'i');
+
+/** Tested in this order on one path segment (a file name or a folder name). First match wins. */
+const SEGMENT_RULES: [MaterialCategory, RegExp][] = [
+  ['solution', SOLUTION],
+  ['syllabus', SYLLABUS],
+  ['formula', FORMULA],
+  ['past_exam', PAST_EXAM],
+  ['slides', SLIDES],
+  ['exercise', EXERCISE],
+  ['text', TEXT],
+];
+
+/**
+ * Category of an uploaded file, guessed from its path. Pure; see scripts/unit.test.mjs.
+ * 1. The file name says what the file is when it names a syllabus or a formula sheet.
+ * 2. "מרווח" anywhere in the path: a worksheet to fill in (exercise).
+ * 3. "מלא" / "פתרון" anywhere in the path: the solved version (solution), even when the file is called "תרגול".
+ * 4. Otherwise the file name, then its folders from the nearest outwards, against SEGMENT_RULES.
+ */
 export function guessCategory(relPath: string): MaterialCategory {
   const parts = relPath.split('/').filter(Boolean);
   const file = parts[parts.length - 1] || '';
-  const test = (s: string): MaterialCategory | null => {
-    if (/פתרו[ןנ]|פתור|solution/i.test(s)) return 'solution';
-    if (/סילבוס|syllabus/i.test(s)) return 'syllabus';
-    if (/דף סיכום|דפי סיכום|נוסחאות|נוסחאון|formula/i.test(s)) return 'formula';
-    if (/מבח[ןנ]|בחינ|מועד [אב]|exam/i.test(s)) return 'past_exam';
-    if (/מצגת|מצגות|\.pptx?$|slides?/i.test(s)) return 'slides';
-    if (/תרגול|תרגיל|עבודות? בית|עבודה \d|exercise/i.test(s)) return 'exercise';
-    if (/טקסט|מאמר|קריאה|reading/i.test(s)) return 'text';
-    return null;
-  };
-  const fromFile = test(file);
-  if (fromFile) return fromFile;
-  for (let i = parts.length - 2; i >= 0; i--) {
-    const c = test(parts[i]);
-    if (c) return c;
+  if (SYLLABUS.test(file)) return 'syllabus';
+  if (FORMULA.test(file)) return 'formula';
+  if (parts.some((p) => SPACED.test(p))) return 'exercise';
+  if (parts.some((p) => SOLUTION.test(p))) return 'solution';
+  for (let i = parts.length - 1; i >= 0; i--) {
+    for (const [category, re] of SEGMENT_RULES) if (re.test(parts[i])) return category;
   }
   return 'other';
 }

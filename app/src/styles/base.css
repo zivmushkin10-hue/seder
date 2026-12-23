@@ -392,6 +392,10 @@ select.is-missing {
   background: var(--warn-soft);
   color: var(--warn);
 }
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
 .badge-fixed {
   background: var(--ok-soft);
   color: var(--ok);

@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:mock": "VITE_MOCK=1 vite",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test scripts/unit.test.mjs",
     "build": "tsc --noEmit && vite build",
     "build:mock": "tsc --noEmit && VITE_MOCK=1 vite build --outDir dist-mock",
     "preview": "vite preview",

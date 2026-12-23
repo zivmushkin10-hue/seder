@@ -50,14 +50,32 @@ export function parseAttempt(x: unknown): Attempt | null {
 }
 
 /**
+ * What to store when `next` is about to replace `stored`. Another tab may have handed the exam in, or started a new
+ * one: an exam is handed in once, and an older attempt never comes back over it.
+ */
+export function saveOver(stored: Attempt | null, next: Attempt): Attempt {
+  if (!stored) return next;
+  if (stored.startedAt !== next.startedAt) return stored.startedAt > next.startedAt ? stored : next;
+  return stored.submittedAt != null && stored.submittedAt !== next.submittedAt ? stored : next;
+}
+
+/** By id. The first one counts, as in the pool that the questions were drawn from. */
+export function byQid(qs: Question[]): Map<string, Question> {
+  const by = new Map<string, Question>();
+  for (const q of qs) if (!by.has(q.qid)) by.set(q.qid, q);
+  return by;
+}
+
+/**
  * Fits a saved attempt to the questions as they are now. When the lesson was corrected meanwhile, answers
  * stay unless the options of that very question changed. `changed` = questions the student should look at again.
  */
 export function matchAttempt(a: Attempt, qs: Question[], version: number, addNew: boolean): { attempt: Attempt; changed: number } {
-  const by = new Map(qs.map((q) => [q.qid, q]));
+  if (a.submittedAt != null) return { attempt: a, changed: 0 }; // the result stays as it was handed in
+  const by = byQid(qs);
   const qids = a.qids.filter((id) => by.has(id));
   let changed = a.qids.length - qids.length;
-  if (addNew && a.submittedAt == null)
+  if (addNew)
     for (const q of qs)
       if (!qids.includes(q.qid)) {
         qids.push(q.qid);

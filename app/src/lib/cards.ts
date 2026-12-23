@@ -43,8 +43,9 @@ export type Boxes = Record<string, BoxState>;
 /** Days until a card comes back after it was known, by the box it moved to. */
 export const BOX_DAYS = [0, 0, 1, 3, 7, 14];
 export const BOXES = 5;
-/** The calendar day on this device, as a running number. */
-export const dayNumber = (d: Date) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const ilDay = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Jerusalem' });
+/** The calendar day in Israel, as a running number, whatever the time zone of the device is. */
+export const dayNumber = (d: Date) => Date.parse(ilDay.format(d) + 'T00:00:00Z') / 864e5;
 
 export const isDue = (s: BoxState | undefined, today: number) => !s || s.due <= today;
 

@@ -4,7 +4,13 @@ import { T } from './basics';
 
 let katexLoad: Promise<typeof import('katex')> | null = null;
 function loadKatex() {
-  return (katexLoad ||= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(([k]) => k));
+  return (katexLoad ||= Promise.all([import('katex'), import('katex/dist/katex.min.css')]).then(
+    ([k]) => k,
+    (e) => {
+      katexLoad = null; // tried again by the next formula
+      throw e;
+    },
+  ));
 }
 
 /** Sanitised markdown. Display-math placeholders are upgraded with KaTeX (lazy, LTR). */

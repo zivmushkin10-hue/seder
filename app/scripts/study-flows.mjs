@@ -137,10 +137,10 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
   ok('exam: score of the choice questions, said to be unofficial', /1\s*מתוך 6/.test(res) && res.includes('לא ציון רשמי') && res.includes('4 בלי תשובה') && res.includes('אחרי שהזמן נגמר'), res.replace(/\n/g, ' '));
   const p1 = await practiceOf(page);
   ok('exam: only answered choice questions reach the practice results', p1['ir-08.x1q1'] === 'right' && p1['ir-08.x1q3'] === 'wrong' && !('ir-08.x1q2' in p1) && !('ir-08.x1q7' in p1));
-  ok('exam: results wait on the device while offline', (await page.evaluate(() => localStorage.getItem('seder.practiceQueue.v1'))).includes('ir-08.x1q3'));
+  ok('exam: results wait on the device while offline', (await page.evaluate(() => localStorage.getItem('seder.u.me.q.practice'))).includes('ir-08.x1q3'));
   await page.setOfflineMode(false);
   await sleep(800);
-  ok('exam: and are sent when the connection is back', (await page.evaluate(() => localStorage.getItem('seder.practiceQueue.v1'))) === '{}');
+  ok('exam: and are sent when the connection is back', (await page.evaluate(() => localStorage.getItem('seder.u.me.q.practice'))) === null);
   ok('exam: every question can be reviewed', (await page.$$('.rev')).length === 8);
   await page.evaluate(() => document.querySelectorAll('.rev').forEach((d) => (d.open = true)));
   ok('exam: the review shows the right option, the own one and the explanation', await page.evaluate(() => { const t = document.querySelector('.rev-wrong').innerText; return t.includes('התשובה הנכונה') && t.includes('התשובה שלכם') && t.includes('הסבר לדוגמה'); }));

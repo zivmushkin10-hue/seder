@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ERROR_TEXT, EXAM_RULES, UNOFFICIAL_SCORE } from '../copy';
 import {
   addUsed,
+  byQid,
   clockNotice,
   drawQuestions,
   fmtClock,
@@ -20,17 +21,18 @@ import {
   quickMinutes,
   remainingMs,
   resultRows,
+  saveOver,
   scoreOf,
   suggestGrade,
   type Attempt,
   type Outcome,
 } from '../lib/examRun';
 import { useLoad } from '../lib/hooks';
-import { fetchLesson, fetchLessons } from '../lib/lessons';
+import { fetchLesson, fetchLessonSet } from '../lib/lessons';
 import { saveLesson } from '../lib/offline';
 import { mockExams, questionsOfLesson, quickExamPool, type Question } from '../lib/questions';
 import { loc, navigate } from '../lib/router';
-import { courseBySlug, readMine, savePractice, savePracticeAll, toast, unitById, unitsByCourse, writeMine } from '../state';
+import { courseBySlug, readMine, savePractice, savePracticeAll, toast, unitById, unitsByCourse, watchMine, writeMine } from '../state';
 import type { PracticeResult } from '../types';
 import { Chips, Empty, ErrorBox, L, Link, Loading, T } from '../ui/basics';
 import { ExamBadges, ExamKicker } from '../ui/exam';
@@ -49,12 +51,17 @@ const minutesWord = (n: number) => (n === 120 ? 'שעתיים' : n === 60 ? 'ש�
 function useAttempt(name: string) {
   const [attempt, set] = useState<Attempt | null>(() => parseAttempt(readMine(name)));
   const warned = useRef(false);
-  const save = (a: Attempt | null) => {
+  // the exam may be open in two tabs: this one follows what the other one saved
+  useEffect(() => watchMine(name, () => set(parseAttempt(readMine(name)))), [name]);
+  /** Returns what is kept, which is not `next` when the exam was already handed in elsewhere. */
+  const save = (next: Attempt | null): Attempt | null => {
+    const a = next && saveOver(parseAttempt(readMine(name)), next);
     set(a);
     if (!writeMine(name, a) && !warned.current) {
       warned.current = true;
       toast('אין מקום פנוי בדפדפן, ולכן התשובות לא נשמרות. אל תסגרו את העמוד עד ההגשה.', 'error', { sticky: true });
     }
+    return a;
   };
   return [attempt, save] as const;
 }
@@ -92,10 +99,12 @@ export function MockExam({ unitId, n }: { unitId: string; n: number }) {
 export function QuickExam({ slug }: { slug: string }) {
   const course = courseBySlug.value[slug];
   const ids = (unitsByCourse.value[slug] || []).map((u) => u.id);
-  const { data, error, loading, reload } = useLoad(() => fetchLessons(ids), [slug]);
+  const { data, error, loading, reload } = useLoad(() => fetchLessonSet(ids), [slug]);
   const [attempt, save] = useAttempt(`exam.quick.${slug}`);
-  const lessons = useMemo(() => (data || []).filter((l) => l.published), [data]);
+  const lessons = useMemo(() => (data?.lessons || []).filter((l) => l.published), [data]);
   const all = useMemo(() => lessons.flatMap(questionsOfLesson), [lessons]);
+  // without an answer from the server some questions may be missing here; they must not be dropped from the exam
+  const partial = !!data?.saved && !!attempt && attempt.qids.some((id) => !all.some((q) => q.qid === id));
   const pool = useMemo(() => quickExamPool(lessons), [lessons]);
   const [size, setSize] = useState<string>(String(QUICK_SIZES[0]));
   const [clock, setClock] = useState<'on' | 'off'>('on');
@@ -117,7 +126,7 @@ export function QuickExam({ slug }: { slug: string }) {
       path={`/c/${slug}/exam`}
       back={`/c/${slug}?tab=practice`}
       practice={`/c/${slug}/practice?ex=quick`}
-      load={{ loading: loading && !data, error: data ? null : error, reload }}
+      load={{ loading: loading && !data, error: partial ? 'network' : data ? null : error, reload }}
       qs={all}
       version={0}
       attempt={attempt}
@@ -159,7 +168,7 @@ interface FlowProps {
   /** questions that were added to the exam since the attempt started join it */
   addNew?: boolean;
   attempt: Attempt | null;
-  save: (a: Attempt | null) => void;
+  save: (a: Attempt | null) => Attempt | null;
   empty: ComponentChildren;
   onStart: () => void;
   minutes: number | null;
@@ -183,7 +192,7 @@ function ExamFlow(p: FlowProps) {
   }, [ready, qs]);
 
   const list = useMemo(() => {
-    const by = new Map(qs.map((q) => [q.qid, q]));
+    const by = byQid(qs);
     return (attempt?.qids || []).map((id) => by.get(id)).filter((q): q is Question => !!q);
   }, [attempt?.qids, qs]);
   const has = !!attempt && list.length > 0;
@@ -322,8 +331,8 @@ function ExamFlow(p: FlowProps) {
       changed={changed}
       save={save}
       onSubmit={() => {
-        savePracticeAll(resultRows(attempt, list));
-        save({ ...attempt, submittedAt: Date.now() });
+        const done = { ...attempt, submittedAt: Date.now() };
+        if (save(done) === done) savePracticeAll(resultRows(attempt, list));
         window.scrollTo(0, 0);
       }}
     />

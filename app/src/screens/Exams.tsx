@@ -1,9 +1,9 @@
 import { useMemo } from 'preact/hooks';
-import { api } from '../api';
 import { fmtDate, fmtWeekday, inDays } from '../lib/dates';
 import { EVENT_KIND_LABEL, examRows, otherEvents, type ExamRow } from '../lib/exams';
 import { buildIcs, downloadBlob } from '../lib/ics';
 import { useLoad } from '../lib/hooks';
+import { fetchLessons } from '../lib/lessons';
 import { courses, hideCountdown, lessonIndex, units } from '../state';
 import { daysUntil } from '../lib/dates';
 import { Empty, L, Link } from '../ui/basics';
@@ -130,7 +130,7 @@ export function Exams() {
 /** Practising under exam conditions: the mock exams that were published, and a quick exam for every course with lessons. */
 function TryOut() {
   const mockIds = useMemo(() => units.value.filter((u) => u.kind === 'mock' && lessonIndex.value[u.id]?.published).map((u) => u.id), [units.value, lessonIndex.value]);
-  const mocks = useLoad(() => api.listLessons(mockIds).catch(() => []), [mockIds.join()]);
+  const mocks = useLoad(() => fetchLessons(mockIds).catch(() => []), [mockIds.join()]);
   const withLessons = courses.value.filter((c) => units.value.some((u) => u.course_slug === c.slug && u.kind !== 'mock' && lessonIndex.value[u.id]?.published));
   if (!withLessons.length && !mockIds.length) return null;
   const slugOf = (unitId: string) => units.value.find((u) => u.id === unitId)?.course_slug || '';

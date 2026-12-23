@@ -3,8 +3,8 @@ import { api } from '../api';
 import { ERROR_TEXT, SEARCH_GROUP_LABEL, SEARCH_TEXT } from '../copy';
 import { loc, navigate } from '../lib/router';
 import { addRecent, groupHits, MIN_LETTERS, toHits, type GroupId, type Hit } from '../lib/search';
-import { letterCount, norm, queryWords } from '../lib/text';
-import { courseBySlug, courses, lessonIndex, online, readMine, unitById, writeMine } from '../state';
+import { letterCount, norm, queryWords, visible } from '../lib/text';
+import { courseBySlug, courses, lessonIndex, online, readMine, session, unitById, writeMine } from '../state';
 import { ApiError, type SearchRow } from '../types';
 import { Chips, Empty, ErrorBox, Link, Loading } from '../ui/basics';
 import { Icon } from '../ui/icons';
@@ -24,13 +24,14 @@ const readRecent = () => {
 };
 
 export function Search() {
-  const q = (loc.value.query.get('q') || '').trim();
+  const q = visible(loc.value.query.get('q') || '').trim();
   const course = loc.value.query.get('c');
   const key = norm(q);
+  const mine = `${session.value?.userId}|${key}`; // the memory of the page outlives a sign-out
   const enough = letterCount(q) >= MIN_LETTERS;
   const [text, setText] = useState(q);
   const [recent, setRecent] = useState<string[]>(readRecent);
-  const [state, setState] = useState<{ key: string; rows: SearchRow[] | null; error: string | null }>(() => ({ key, rows: answers.get(key) || null, error: null }));
+  const [state, setState] = useState<{ key: string; rows: SearchRow[] | null; error: string | null }>(() => ({ key, rows: answers.get(mine) || null, error: null }));
   const [tick, setTick] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -69,7 +70,7 @@ export function Search() {
   // One request per query. An answer that arrives after the query changed is dropped.
   useEffect(() => {
     if (!enough) return setState({ key, rows: null, error: null });
-    const known = answers.get(key);
+    const known = answers.get(mine);
     if (known) return setState({ key, rows: known, error: null });
     if (!isOn) return setState({ key, rows: null, error: 'offline' });
     let live = true;
@@ -77,7 +78,7 @@ export function Search() {
     api.search(q).then(
       (rows) => {
         if (answers.size > 30) answers.clear();
-        answers.set(key, rows);
+        answers.set(mine, rows);
         if (live) setState({ key, rows, error: null });
       },
       (e) => live && setState({ key, rows: null, error: e instanceof ApiError ? e.code : 'unknown' }),

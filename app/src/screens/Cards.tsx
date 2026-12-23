@@ -35,7 +35,9 @@ export function Cards({ slug }: { slug: string }) {
   const accent = `var(--c-${slug})`;
 
   const answer = (c: Card, known: boolean) => {
-    const next = { ...boxes, [c.id]: answerCard(boxes[c.id], known, today) };
+    // from the storage, so that a round in another tab is not undone
+    const now = { ...boxes, ...parseBoxes(readMine(`cards.${slug}`)) };
+    const next = { ...now, [c.id]: answerCard(now[c.id], known, today) };
     setBoxes(next);
     writeMine(`cards.${slug}`, next);
   };

@@ -3,48 +3,87 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { BACKEND_CONFIGURED, SIGNED_URL_SECONDS, SUPABASE_KEY, SUPABASE_URL } from '../config';
 import { mimeFor, safeName } from '../lib/files';
+import { classify, isExpiredAnswer, patience } from '../lib/net';
 import { ApiError, type ApiErrorCode, type Session } from '../types';
 import type { Api } from './types';
 
+const AUTH_KEY = 'seder.auth';
 let client: SupabaseClient | null = null;
 function sb(): SupabaseClient {
   if (!BACKEND_CONFIGURED) throw new ApiError('not_configured');
   if (!client) {
     client = createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'seder.auth' },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY },
+      global: { fetch: siteFetch },
     });
   }
   return client;
 }
 
-function fail(e: unknown): never {
+/** fetch with a time limit. The error is an AbortError, which supabase-js does not try again on its own. */
+async function timed(input: RequestInfo | URL, init: RequestInit | undefined, ms: number): Promise<Response> {
+  if (!ms || init?.signal) return fetch(input, init);
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    return await fetch(input, { ...init, signal: c.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+/**
+ * The fetch of the whole client. When the server says that the token expired although this device thinks it is
+ * still good (a phone whose clock is wrong), the token is refreshed and the request is sent once more.
+ */
+async function siteFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = input instanceof Request ? input.url : String(input);
+  const ms = patience(url, (init?.method || 'GET').toUpperCase());
+  const res = await timed(input, init, ms);
+  if (url.includes('/auth/v1/') || !(await isExpiredAnswer(res, url))) return res;
+  const { data } = await sb().auth.refreshSession();
+  if (!data.session) return res;
+  const headers = new Headers(init?.headers);
+  headers.set('Authorization', `Bearer ${data.session.access_token}`);
+  return timed(input, { ...init, headers }, ms);
+}
+
+interface StoredSession {
+  user?: { id?: string; email?: string };
+  expires_at?: number;
+}
+/** The session as it is kept on this device, also when it cannot be refreshed right now. */
+function stored(): StoredSession | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null') as StoredSession | null;
+    return s?.user?.id ? s : null;
+  } catch {
+    return null;
+  }
+}
+const isExpired = (s: StoredSession | null) => !!s && (s.expires_at || 0) * 1000 < Date.now();
+
+function fail(e: unknown, status = 0): never {
   if (e instanceof ApiError) throw e;
-  const any = e as { message?: string; status?: number; code?: string; name?: string } | null;
-  const msg = any?.message || '';
-  let code: ApiErrorCode = 'unknown';
-  if (any?.code === '23505') code = 'duplicate';
-  else if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg) || any?.name === 'AuthRetryableFetchError') code = 'network';
-  else if (any?.status === 401 || any?.status === 403 || any?.code === '42501' || /row-level security|permission denied/i.test(msg)) code = 'forbidden';
-  else if (any?.status === 413 || /exceeded the maximum allowed size|too large/i.test(msg)) code = 'too_large';
-  else if (/mime type .* not supported|invalid mime/i.test(msg)) code = 'bad_type';
-  throw new ApiError(code, msg);
+  let { code, refused } = classify(e, status);
+  // signed in, but the token could not be refreshed for now: the request went out without it
+  if (code === 'forbidden' && isExpired(stored())) code = 'network';
+  throw new ApiError(code, (e as { message?: string } | null)?.message || '', refused);
 }
 
 /** Unwraps a PostgREST / storage response. */
-async function q<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
-  let r: { data: T | null; error: unknown };
+async function q<T>(p: PromiseLike<{ data: T | null; error: unknown; status?: number }>): Promise<T> {
+  let r: { data: T | null; error: unknown; status?: number };
   try {
     r = await p;
   } catch (e) {
     fail(e);
   }
-  if (r.error) fail(r.error);
+  if (r.error) fail(r.error, r.status);
   return r.data as T;
 }
 
 async function uid(): Promise<string> {
-  const { data } = await sb().auth.getSession();
-  const id = data.session?.user.id;
+  const id = stored()?.user?.id || (await sb().auth.getSession()).data.session?.user.id;
   if (!id) throw new ApiError('forbidden');
   return id;
 }
@@ -88,6 +127,10 @@ const toSession = (s: { user: { id: string; email?: string } } | null): Session 
 export const realApi: Api = {
   async getSession() {
     if (!BACKEND_CONFIGURED) return null;
+    // What is stored counts, not whether it can be refreshed now: without a connection auth.getSession() answers
+    // "no session" once the hourly token has expired, and only after half a minute of trying.
+    const s = stored();
+    if (s) return { userId: s.user!.id!, email: s.user!.email || '' };
     const { data } = await sb().auth.getSession();
     return toSession(data.session);
   },
@@ -115,11 +158,14 @@ export const realApi: Api = {
     return fn('join', input);
   },
   async signOut() {
-    try {
-      await sb().auth.signOut({ scope: 'local' });
-    } catch {
-      /* local sign-out never needs the network */
+    // an expired session would first be refreshed, which without a connection takes half a minute
+    if (isExpired(stored())) {
+      localStorage.removeItem(AUTH_KEY);
+      return;
     }
+    // the session is removed from the device before the server is told
+    const told = sb().auth.signOut({ scope: 'local' }).then(() => {}, () => {});
+    await Promise.race([told, new Promise((r) => setTimeout(r, 3000))]);
   },
 
   async changeMyPassword(newPassword) {
@@ -197,6 +243,16 @@ export const realApi: Api = {
       // `uploader` defaults to auth.uid(); no .select() after the insert
       await q(sb().from('summaries').insert({ ...input, storage_path: path, mime, size_bytes: file.size }));
     } catch (e) {
+      if (e instanceof ApiError && (!e.refused || e.code === 'duplicate')) {
+        // the answer may have been lost on the way after the row was written; then the file must stay
+        let row: unknown;
+        try {
+          row = await q(sb().from('summaries').select('id').eq('storage_path', path).maybeSingle());
+        } catch {
+          throw e; // unknown: a file without a row does less harm than a row without a file
+        }
+        if (row) return;
+      }
       // do not leave an orphan file behind
       await sb().storage.from('summaries').remove([path]).catch(() => {});
       throw e;

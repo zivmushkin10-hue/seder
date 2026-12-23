@@ -12,14 +12,14 @@ import './styles/map.css';
 
 import { render, type ComponentChildren } from 'preact';
 import { lazy, Suspense } from 'preact/compat';
-import { useEffect } from 'preact/hooks';
-import { registerSW } from 'virtual:pwa-register';
+import { useEffect, useErrorBoundary, useRef } from 'preact/hooks';
 import { api } from './api';
 import { IS_MOCK, SITE_NAME } from './config';
 import { ERROR_TEXT } from './copy';
 import './lib/install';
 import { loc, match } from './lib/router';
-import { applyTheme, boot, bootError, courses, isAdmin, loadAll, session, signOutEverywhere, toast } from './state';
+import { isMissingPart, recover, recoverOnce, startUpdates } from './lib/update';
+import { applyTheme, boot, bootError, courses, isAdmin, loadAll, session, sessionEnded, signOutEverywhere, toast } from './state';
 import { Auth } from './screens/Auth';
 import { Course } from './screens/Course';
 import { Courses } from './screens/Courses';
@@ -145,6 +145,28 @@ function Splash({ children }: { children?: ComponentChildren }) {
   );
 }
 
+/** A screen that breaks, or whose code is gone from the server, must not leave an empty page. */
+function Guard({ children }: { children: ComponentChildren }) {
+  const path = loc.value.path;
+  const brokeAt = useRef('');
+  const [error, reset] = useErrorBoundary((e) => {
+    console.error(e);
+    brokeAt.current = path;
+    if (isMissingPart(e)) recoverOnce();
+  });
+  // leaving the broken screen brings the app back
+  useEffect(() => {
+    if (error && brokeAt.current !== path) reset();
+  }, [path, error]);
+  if (!error) return <>{children}</>;
+  const text = !isMissingPart(error) ? ERROR_TEXT.unknown : navigator.onLine ? ERROR_TEXT.old_version : ERROR_TEXT.network;
+  return (
+    <Page title={SITE_NAME} back="/">
+      <ErrorBox text={text} onRetry={() => void recover()} />
+    </Page>
+  );
+}
+
 async function onSignedIn() {
   session.value = await api.getSession();
   await loadAll();
@@ -197,7 +219,9 @@ function App() {
       </a>
       <Nav />
       <div class="app-col">
-        <Routes />
+        <Guard>
+          <Routes />
+        </Guard>
       </div>
       <Toasts />
     </div>
@@ -218,6 +242,12 @@ if (matchMedia('(pointer: coarse)').matches) {
 render(<App />, document.getElementById('app')!);
 
 (async () => {
+  // before anything else, so that a session that turns out to be over while loading is noticed
+  api.onAuthChange((s) => {
+    if (!session.value) return;
+    if (!s) void sessionEnded();
+    else if (s.userId !== session.value.userId) location.reload(); // another account signed in, in another tab
+  });
   try {
     session.value = await api.getSession();
   } catch {
@@ -225,19 +255,13 @@ render(<App />, document.getElementById('app')!);
   }
   if (session.value) await loadAll();
   else boot.value = 'anon';
-  api.onAuthChange((s) => {
-    if (!s && session.value) void signOutEverywhere();
-  });
 })();
 
-if (!IS_MOCK || import.meta.env.PROD) {
-  const update = registerSW({
-    onNeedRefresh() {
-      toast('גרסה חדשה זמינה', 'info', { sticky: true, action: { label: 'רענון', run: () => void update(true) } });
-    },
-    onOfflineReady() {
+if (!IS_MOCK || import.meta.env.PROD)
+  startUpdates({
+    ready: (apply) => toast('גרסה חדשה זמינה', 'info', { sticky: true, action: { label: 'רענון', run: apply } }),
+    offline: () => {
       // said once, and only to someone who is already inside
       if (boot.value === 'ready') toast('האתר נשמר במכשיר וייפתח גם בלי חיבור.', 'ok');
     },
   });
-}

@@ -8,18 +8,20 @@ export interface Loaded<T> {
   reload: () => void;
   set: (v: T) => void;
 }
-/** Runs an async loader when deps change. Keeps the previous data visible while reloading. */
+/** Runs an async loader when deps change. Keeps the previous data visible while reloading, but not after a failure of other deps. */
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Loaded<T> {
   const [state, setState] = useState<{ data: T | undefined; error: string | null; loading: boolean }>({ data: undefined, error: null, loading: true });
   const [tick, setTick] = useState(0);
   const fnRef = useRef(fn);
   fnRef.current = fn;
+  const dataOf = useRef<unknown[] | null>(null); // the deps that `data` belongs to
   useEffect(() => {
     let live = true;
+    const same = () => !!dataOf.current && dataOf.current.every((d, i) => d === deps[i]);
     setState((s) => ({ ...s, loading: true, error: null }));
     fnRef.current().then(
-      (data) => live && setState({ data, error: null, loading: false }),
-      (e) => live && setState((s) => ({ data: s.data, error: e instanceof ApiError ? e.code : 'unknown', loading: false })),
+      (data) => live && ((dataOf.current = deps), setState({ data, error: null, loading: false })),
+      (e) => live && setState((s) => ({ data: same() ? s.data : undefined, error: e instanceof ApiError ? e.code : 'unknown', loading: false })),
     );
     return () => {
       live = false;

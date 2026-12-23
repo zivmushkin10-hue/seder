@@ -58,12 +58,15 @@ const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
   mp3: 'audio/mpeg',
   m4a: 'audio/mp4',
   mp4: 'video/mp4',
   txt: 'text/plain',
 };
-export const mimeFor = (file: { name: string; type: string }) => file.type || MIME_BY_EXT[extOf(file.name)] || 'application/octet-stream';
+/** The extension comes first: phones report types such as image/jpg or application/x-pdf, which the storage refuses. */
+export const mimeFor = (file: { name: string; type: string }) => MIME_BY_EXT[extOf(file.name)] || file.type || 'application/octet-stream';
 
 // ---- guesses for the admin bulk uploader
 

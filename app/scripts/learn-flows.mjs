@@ -177,6 +177,36 @@ await section('a round of a whole course', async () => {
   await ctx.close();
 });
 
+await section('card rounds', async () => {
+  // three days before the exam, with more terms than fit into one round
+  const terms = () => {
+    const rows = Array.from({ length: 47 }, (_, i) => ({ term: `מושג בדיקה ${i + 1}`, def: 'הגדרה לדוגמה.' }));
+    window.__SEDER_DEV_LESSONS__ = [{ unit_id: 'ethics-02', meta: null, blocks: [{ id: 'con', type: 'concepts', rows }] }];
+  };
+  const { ctx, page, errors } = await fresh({ date: '2027-02-07T10:00:00Z', before: terms });
+  await open(page, '/c/ethics/cards');
+  ok('cards: new ones are not counted as due', /^0\s*לחזרה היום\s*47\s*חדשות/.test(await text(page, '.end-counts')) && (await text(page, '.cards-start .btn-primary')) === 'ללמוד חדשות, 20 כרטיסיות', await text(page, '.cards-start'));
+  await click(page, '.cards-start .btn-primary');
+  ok('cards: a round of twenty', (await text(page, '.practice-count')).includes('נשארו 20'));
+  await page.evaluate(async () => {
+    const wait = () => new Promise((r) => setTimeout(r, 30));
+    for (let i = 0; i < 20; i++) { document.querySelector('.card-foot .btn-primary').click(); await wait(); document.querySelector('.card-yes').click(); await wait(); }
+  });
+  await sleep(200);
+  ok('cards: another round is offered', (await text(page, '.practice-end .btn-primary')) === 'עוד סבב, 20 כרטיסיות', await text(page, '.practice-end'));
+  await click(page, '.practice-end .btn-primary');
+  ok('cards: and it brings the next ones', (await text(page, '.fcard-term')) === 'מושג בדיקה 21', await text(page, '.fcard-term'));
+  const day = (iso) => Date.parse(iso + 'T00:00:00Z') / 864e5;
+  await page.evaluate((due) => { const k = 'seder.u.me.cards.ethics'; const b = JSON.parse(localStorage.getItem(k)); for (const id in b) b[id] = { box: 4, due }; localStorage.setItem(k, JSON.stringify(b)); }, day('2027-02-07'));
+  await open(page, '/c/ethics/cards?go=due');
+  await click(page, '.card-foot .btn-primary');
+  await click(page, '.card-yes');
+  const after = Object.values(await stored(page, 'cards.ethics')).find((s) => s.box === 5);
+  ok('cards: the longest wait still ends the day before the exam', after?.due === day('2027-02-09'), after);
+  ok('no page errors (cards)', !errors.length, errors);
+  await ctx.close();
+});
+
 await browser.close();
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

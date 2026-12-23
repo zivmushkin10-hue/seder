@@ -197,7 +197,7 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
   const { ctx, page, errors } = await fresh({ width: 1280, height: 800 });
   await open(page, '/c/ir?tab=practice');
   await click(page, '.cta', 'כרטיסיות');
-  ok('cards: the same term is there once per lesson', (await text(page, '.end-counts')).startsWith('11'));
+  ok('cards: the same term is there once per lesson', /11\s*חדשות/.test(await text(page, '.end-counts')));
   await page.select('.cards-start select', 'ir-02');
   await sleep(200);
   await click(page, '.cards-start .btn-primary');

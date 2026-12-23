@@ -1,7 +1,8 @@
 // Flashcards of a course: the terms and definitions of its published lessons, in Leitner boxes kept on this device.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ERROR_TEXT } from '../copy';
-import { answerCard, BOX_DAYS, cardsOfLesson, countCards, dayNumber, isDue, nextQueue, parseBoxes, roundOf, type Boxes, type Card } from '../lib/cards';
+import { answerCard, BOX_DAYS, capBoxes, CARD_ROUND, cardsFor, cardsOfLesson, countCards, dayNumber, isDue, lastDayOf, nextQueue, parseBoxes, type Boxes, type Card, type CardMode } from '../lib/cards';
+import { examRows } from '../lib/exams';
 import { useLoad } from '../lib/hooks';
 import { fetchLessons } from '../lib/lessons';
 import { loc, navigate } from '../lib/router';
@@ -25,29 +26,32 @@ export function Cards({ slug }: { slug: string }) {
       .sort((a, b) => (order.get(a.unit_id) ?? 0) - (order.get(b.unit_id) ?? 0))
       .flatMap(cardsOfLesson);
   }, [data]);
-  const [boxes, setBoxes] = useState<Boxes>(() => parseBoxes(readMine(`cards.${slug}`)));
   const query = loc.value.query;
   const unit = cards.some((c) => c.unitId === query.get('unit')) ? query.get('unit') : null;
-  const go = query.get('go'); // 'due' or 'all'
+  const go = query.get('go') as CardMode | null;
   const path = `/c/${slug}/cards`;
   const today = dayNumber(new Date());
+  // no card waits for a day after the next exam of the course
+  const lastDay = lastDayOf([...examRows('exam_a'), ...examRows('exam_b')].filter((r) => r.course.slug === slug).map((r) => r.date), today);
+  const [stored, setBoxes] = useState<Boxes>(() => parseBoxes(readMine(`cards.${slug}`)));
+  const boxes = useMemo(() => capBoxes(stored, lastDay), [stored, lastDay]);
   const inUnit = unit ? cards.filter((c) => c.unitId === unit) : cards;
   const accent = `var(--c-${slug})`;
 
   const answer = (c: Card, known: boolean) => {
     // from the storage, so that a round in another tab is not undone
-    const now = { ...boxes, ...parseBoxes(readMine(`cards.${slug}`)) };
-    const next = { ...now, [c.id]: answerCard(now[c.id], known, today) };
+    const now = { ...stored, ...parseBoxes(readMine(`cards.${slug}`)) };
+    const next = { ...now, [c.id]: answerCard(capBoxes(now, lastDay)[c.id], known, today, lastDay) };
     setBoxes(next);
     writeMine(`cards.${slug}`, next);
   };
 
-  if (cards.length && (go === 'due' || go === 'all'))
-    return <Round key={`${unit}|${go}`} cards={inUnit} boxes={boxes} today={today} all={go === 'all'} accent={accent} back={path + (unit ? `?unit=${unit}` : '')} slug={slug} onAnswer={answer} />;
+  if (cards.length && (go === 'due' || go === 'new' || go === 'all'))
+    return <Round key={`${unit}|${go}`} cards={inUnit} boxes={boxes} today={today} mode={go} accent={accent} back={path + (unit ? `?unit=${unit}` : '')} slug={slug} onAnswer={answer} />;
 
   const units = unitList.map((u) => ({ u, c: countCards(cards.filter((x) => x.unitId === u.id), boxes, today) })).filter((x) => x.c.total);
   const n = countCards(inUnit, boxes, today);
-  const to = (mode: 'due' | 'all') => `${path}?${unit ? `unit=${unit}&` : ''}go=${mode}`;
+  const to = (mode: CardMode) => `${path}?${unit ? `unit=${unit}&` : ''}go=${mode}`;
   return (
     <Page title="כרטיסיות" back={`/c/${slug}?tab=practice`} inner accent={accent}>
       {loading && !data && <Loading label="טוען כרטיסיות…" />}
@@ -79,28 +83,34 @@ export function Cards({ slug }: { slug: string }) {
               <strong>{n.due}</strong> לחזרה היום
             </li>
             <li>
-              <strong>{n.fresh}</strong> עוד לא נראו
+              <strong>{n.fresh}</strong> חדשות
             </li>
             <li class="is-right">
               <strong>{n.strong}</strong> זכורות היטב
             </li>
           </ul>
-          {n.due > 0 ? (
+          {n.due > 0 && (
             <Link to={to('due')} class="btn btn-primary btn-block">
-              להתחיל, {cardsWord(n.due)}
+              חזרה, {cardsWord(Math.min(n.due, CARD_ROUND))}
             </Link>
-          ) : (
+          )}
+          {n.fresh > 0 && (
+            <Link to={to('new')} class={'btn btn-block' + (n.due ? '' : ' btn-primary')}>
+              ללמוד חדשות, {cardsWord(Math.min(n.fresh, CARD_ROUND))}
+            </Link>
+          )}
+          {n.due === 0 && n.fresh < n.total && (
             <p class="note" role="status">
               <Icon name="check" size={18} /> אין כרטיסיות לחזרה היום.
             </p>
           )}
-          {n.due < n.total && (
-            <Link to={to('all')} class="btn btn-block">
-              לעבור על כולן ({n.total})
+          {n.fresh < n.total && (
+            <Link to={to('all')} class="btn btn-quiet">
+              לעבור על כולן
             </Link>
           )}
           <p class="fine">
-            כרטיסייה שידעתם חוזרת אחרי יום, ואחר כך אחרי {BOX_DAYS[3]}, {BOX_DAYS[4]} ו-{BOX_DAYS[5]} ימים. מה שלא ידעתם חוזר באותו סבב. ההתקדמות נשמרת במכשיר הזה בלבד. אותו מושג יכול להופיע בשני שיעורים, כי לפעמים המשמעות שלו משתנה.
+            כרטיסייה שידעתם חוזרת אחרי יום, ואחר כך אחרי {BOX_DAYS[3]}, {BOX_DAYS[4]} ו-{BOX_DAYS[5]} ימים, ותמיד לפני המבחן. מה שלא ידעתם חוזר באותו סבב. ההתקדמות נשמרת במכשיר הזה בלבד. אותו מושג יכול להופיע בשני שיעורים, כי לפעמים המשמעות שלו משתנה.
           </p>
         </div>
       )}
@@ -108,9 +118,11 @@ export function Cards({ slug }: { slug: string }) {
   );
 }
 
-function Round({ cards, boxes, today, all, accent, back, slug, onAnswer }: { cards: Card[]; boxes: Boxes; today: number; all: boolean; accent: string; back: string; slug: string; onAnswer: (c: Card, known: boolean) => void }) {
+function Round({ cards, boxes, today, mode, accent, back, slug, onAnswer }: { cards: Card[]; boxes: Boxes; today: number; mode: CardMode; accent: string; back: string; slug: string; onAnswer: (c: Card, known: boolean) => void }) {
   // the round is fixed when it starts; answering only moves cards inside it
-  const start = useMemo(() => roundOf(cards, boxes, today, all).map((c) => c.id), []);
+  const gone = useRef(new Set<string>()); // the cards of the rounds before this one, in one sitting
+  const draw = () => cardsFor(mode, cards, boxes, today, gone.current);
+  const [start, setStart] = useState(() => draw().slice(0, CARD_ROUND).map((c) => c.id));
   const [queue, setQueue] = useState(start);
   const [open, setOpen] = useState(false);
   const [known, setKnown] = useState(0);
@@ -127,6 +139,16 @@ function Round({ cards, boxes, today, all, accent, back, slug, onAnswer }: { car
     else setAgain(again + 1);
     setQueue(nextQueue(queue, ok));
     setOpen(false);
+    setStep(step + 1);
+    window.scrollTo(0, 0);
+  };
+  const more = card ? [] : (start.forEach((id) => gone.current.add(id)), draw());
+  const another = () => {
+    const ids = more.slice(0, CARD_ROUND).map((c) => c.id);
+    setStart(ids);
+    setQueue(ids);
+    setKnown(0);
+    setAgain(0);
     setStep(step + 1);
     window.scrollTo(0, 0);
   };
@@ -231,8 +253,13 @@ function Round({ cards, boxes, today, all, accent, back, slug, onAnswer }: { car
             </li>
           </ul>
           <p class="muted">{countLine(cards, boxes, today)}</p>
+          {more.length > 0 && (
+            <button class="btn btn-primary btn-block" onClick={another}>
+              עוד סבב, {cardsWord(Math.min(more.length, CARD_ROUND))}
+            </button>
+          )}
           <div class="end-actions">
-            <Link to={back} replace class="btn btn-primary">
+            <Link to={back} replace class={'btn' + (more.length ? '' : ' btn-primary')}>
               לכל הכרטיסיות
             </Link>
             <Link to={`/c/${slug}`} class="btn btn-quiet">

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BACKUP_TABLES, backupName, backupRows, buildBackup } from '../src/lib/backup.ts';
 import { splitBidi } from '../src/lib/bidi.ts';
-import { answerCard, cardsOfLesson, countCards, dayNumber, nextQueue, parseBoxes, roundOf } from '../src/lib/cards.ts';
+import { answerCard, capBoxes, cardsFor, cardsOfLesson, countCards, dayNumber, isDue, lastDayOf, nextQueue, parseBoxes } from '../src/lib/cards.ts';
 import { addUsed, byQid, clockNotice, drawQuestions, fmtClock, isAnswered, matchAttempt, mistakesOf, newAttempt, parseAttempt, remainingMs, resultRows, saveOver, scoreOf, suggestGrade } from '../src/lib/examRun.ts';
 import { classify, isExpiredAnswer, patience } from '../src/lib/net.ts';
 import { createQueue, OLD_AFTER, parsePending, settle } from '../src/lib/queue.ts';
@@ -640,22 +640,36 @@ test('flashcards: one card per term of a lesson, the same term in two lessons st
 
 test('flashcards: Leitner boxes', () => {
   let s = answerCard(undefined, true, 100);
-  assert.deepEqual(s, { box: 2, due: 101 });
+  assert.deepEqual(s, { box: 2, due: 101, seen: 100 });
   assert.deepEqual(answerCard(s, true, 100), s); // known again before its day: nothing changes
   s = answerCard(s, true, 101);
-  assert.deepEqual(s, { box: 3, due: 104 });
+  assert.deepEqual(s, { box: 3, due: 104, seen: 101 });
   s = answerCard(answerCard(s, true, 104), true, 111);
-  assert.deepEqual(s, { box: 5, due: 125 });
-  assert.deepEqual(answerCard(s, true, 125), { box: 5, due: 139 });
+  assert.deepEqual(s, { box: 5, due: 125, seen: 111 });
+  assert.deepEqual(answerCard(s, true, 125), { box: 5, due: 139, seen: 125 });
   assert.deepEqual(answerCard(s, false, 112), { box: 1, due: 112 });
   const cards = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
   const boxes = { a: { box: 3, due: 100 }, b: { box: 4, due: 120 }, c: { box: 1, due: 90 } };
-  assert.deepEqual(countCards(cards, boxes, 100), { total: 4, fresh: 1, due: 3, strong: 1 });
-  assert.deepEqual(roundOf(cards, boxes, 100, false).map((c) => c.id), ['c', 'd', 'a']);
-  assert.equal(roundOf(cards, boxes, 100, true).length, 4);
+  assert.deepEqual(countCards(cards, boxes, 100), { total: 4, fresh: 1, due: 2, strong: 1 });
+  assert.deepEqual(['due', 'new', 'all'].map((m) => cardsFor(m, cards, boxes, 100).map((c) => c.id).join('')), ['ca', 'd', 'cdab']);
+  assert.deepEqual(cardsFor('all', cards, boxes, 100, new Set(['c', 'a'])).map((c) => c.id), ['d', 'b']);
   assert.deepEqual([nextQueue(['a', 'b'], true), nextQueue(['a', 'b'], false), nextQueue(['a'], false)], [['b'], ['b', 'a'], ['a']]);
   assert.deepEqual(parseBoxes({ a: { box: 9, due: 1 }, b: 'x', c: null }), { a: { box: 5, due: 1 } });
   assert.equal(dayNumber(new Date("2026-01-01T22:01:00Z")) - dayNumber(new Date("2026-01-01T21:59:00Z")), 1);
+});
+
+test('flashcards: nothing is put off until after the next exam', () => {
+  const day = (iso) => dayNumber(new Date(iso + 'T12:00:00Z'));
+  const last = lastDayOf(['2027-02-05', '2027-03-07', null], day('2027-02-02'));
+  assert.equal(last, day('2027-02-04'));
+  assert.equal(lastDayOf(['2027-02-05', '2027-03-07'], day('2027-02-05')), day('2027-03-06')); // on the day of the first exam
+  assert.equal(lastDayOf(['2027-02-05'], day('2027-02-06')), null);
+  assert.equal(answerCard({ box: 4, due: 0 }, true, day('2027-02-02'), last).due, last);
+  // the last day itself: known once, and not asked for again that day
+  const s = answerCard({ box: 2, due: 0 }, true, last, last);
+  assert.deepEqual([s.due, isDue(s, last), isDue(s, last + 1)], [last, false, true]);
+  assert.deepEqual(capBoxes({ a: { box: 5, due: last + 9 }, b: { box: 1, due: 3 } }, last), { a: { box: 5, due: last }, b: { box: 1, due: 3 } });
+  assert.equal(capBoxes({ a: { box: 5, due: 9 } }, null).a.due, 9);
 });
 
 test('news: merged newest first, lessons of one day and course collapse, corrections age out', () => {

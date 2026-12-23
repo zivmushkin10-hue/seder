@@ -2,7 +2,14 @@
 // (node --experimental-strip-types loads the TypeScript sources directly).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { BACKUP_TABLES, backupName, backupRows, buildBackup } from '../src/lib/backup.ts';
 import { splitBidi } from '../src/lib/bidi.ts';
+import { answerCard, cardsOfLesson, countCards, dayNumber, nextQueue, parseBoxes, roundOf } from '../src/lib/cards.ts';
+import { addUsed, clockNotice, drawQuestions, fmtClock, isAnswered, matchAttempt, mistakesOf, newAttempt, parseAttempt, remainingMs, resultRows, scoreOf, suggestGrade } from '../src/lib/examRun.ts';
+import { isNewSince, mergeNews, nextVisit } from '../src/lib/news.ts';
+import { mockExams, outsideMocks, questionsOfLesson, quickExamPool } from '../src/lib/questions.ts';
+import { addRecent, cleanSnippet, groupHits, toHits } from '../src/lib/search.ts';
+import { letterCount, markParts, queryWords } from '../src/lib/text.ts';
 import { guessCategory, guessCourse } from '../src/lib/files.ts';
 import { examLabel, findRecording, groupByRec, groupRefs, parseRecId, recLabel, recUrl } from '../src/lib/labels.ts';
 import {
@@ -459,4 +466,227 @@ test('figures: where a polyline passes between two x positions', () => {
   assert.deepEqual(ysWithin(line, 8, 12).sort((a, b) => a - b), [8, 8, 10]);
   assert.deepEqual(ysWithin(line, 30, 40), []);
   assert.deepEqual(ysWithin([[5, 1], [5, 9]], 0, 10), [1, 9]);
+});
+
+test('splitBidi: a Latin phrase in brackets leaves its brackets to the Hebrew sentence', () => {
+  const pieces = (s) => splitBidi(s).map((p) => (p.ltr ? `<${p.text}>` : p.text)).join('');
+  const cases = [
+    ['מלחמת שליחים (proxy war) היא', 'מלחמת שליחים (<proxy war>) היא'],
+    ['דילמת הביטחון (security dilemma).', 'דילמת הביטחון (<security dilemma>).'],
+    ['(balance of power) הוא מאזן כוחות', '(<balance of power>) הוא מאזן כוחות'],
+    ['היעדר סמכות (anarchy) הוא', 'היעדר סמכות (<anarchy>) הוא'],
+    // two phrases, each in its own brackets, and a phrase with brackets inside
+    ['ריבונות (sovereignty) ואנרכיה (anarchy)', 'ריבונות (<sovereignty>) ואנרכיה (<anarchy>)'],
+    ['לפי (Waltz (1979) and others) המבנה', 'לפי (<Waltz (1979) and others>) המבנה'],
+    // brackets that do not wrap the whole phrase stay inside it
+    ['הספר של Waltz (neorealism) משנת 1979', 'הספר של <Waltz (neorealism)> משנת 1979'],
+    ['הפונקציה f(x) עולה', 'הפונקציה <f(x)> עולה'],
+    // numbers, years, formulas and slide numbers are as they were
+    ['בשנים (1945-1991) היה', 'בשנים <(1945-1991)> היה'],
+    ['בסעיף (1) וגם (שקף 12)', 'בסעיף <(1)> וגם (שקף 12)'],
+    ['הגבול של (x²-9)/(x-3) הוא 6', 'הגבול של <(x²-9)/(x-3)> הוא 6'],
+    ['המרחק (x-3) קטן', 'המרחק <(x-3)> קטן'],
+  ];
+  for (const [input, want] of cases) assert.equal(pieces(input), want);
+});
+
+const row = (r) => ({ kind: 'text', course_slug: 'ir', unit_id: 'ir-01', block_id: 'b1', ref_id: null, title: 't', snippet: '', score: 1, ...r });
+
+test('search: excerpts are cleaned of leftovers, cut words and markup', () => {
+  const w = queryWords('אנרכיה');
+  assert.equal(cleanSnippet('["anarchy"] היעדר סמכות', w), '(anarchy) היעדר סמכות');
+  assert.equal(cleanSnippet('["anarchy", "chaos"] היעדר', w), '(anarchy, chaos) היעדר');
+  assert.equal(cleanSnippet('[] היעדר סמכות', w), 'היעדר סמכות');
+  assert.equal(cleanSnippet('chy"] היעדר **סמכות** ו==חשוב==', w), 'היעדר סמכות וחשוב');
+  assert.equal(cleanSnippet('היעדר סמכות ["sec', w), 'היעדר סמכות');
+  assert.equal(cleanSnippet('chy"] דבר', queryWords('chy')), 'chy דבר');
+  assert.equal(cleanSnippet('| שאלה | תשובה |\\n| --- | --- |', w), 'שאלה תשובה');
+  assert.equal(cleanSnippet('ראו [כאן](https://example.org/x)', w), 'ראו כאן');
+  assert.equal(cleanSnippet(null, w), '');
+  // long excerpts: the half words at both ends go, the match stays
+  const long = 'צירה של המערכת הבינלאומית מניחים שיש בה אנרכיה ולכן כל מדינה דואגת לביטחונה בעצמה ובלי תל';
+  const out = cleanSnippet(long, w);
+  assert.ok(out.startsWith('…של המערכת') && out.endsWith('ובלי…'), out);
+  assert.ok(cleanSnippet('["security dilemma"] מצב שבו צעד הגנתי של מדינה אחת נתפס כאיום אצל שכנתה, והיא מתחמשת', w).startsWith('(security dilemma) מצב'));
+  const far = cleanSnippet('מילה '.repeat(60) + 'אנרכיה ' + 'סוף '.repeat(60), w, 100);
+  assert.ok(far.includes('אנרכיה') && far.length <= 104 && far.startsWith('…') && far.endsWith('…'), far);
+});
+
+test('search: groups in order, exact term first, no repeats, nothing without a destination', () => {
+  const rows = [
+    row({ kind: 'question', block_id: 'q1', title: null, snippet: 'מהי אנרכיה' }),
+    row({ kind: 'term', block_id: 'c1', title: 'אנרכיה', snippet: '["anarchy"] א' }),
+    row({ kind: 'term', block_id: 'd1', title: 'אנרכיה', snippet: 'אותו מושג, אותו שיעור' }),
+    row({ kind: 'term', unit_id: 'ir-02', title: 'אנרכיה', snippet: 'בשיעור אחר' }),
+    row({ kind: 'term', title: 'אנרכיה בינלאומית' }),
+    row({ kind: 'unit', block_id: null, title: 'אנרכיה' }),
+    row({ block_id: 's1' }),
+    row({ block_id: 's1', snippet: 'עוד קטע מאותו מקום' }),
+    row({ kind: 'file', unit_id: null, course_slug: 'math', ref_id: 'm1', title: 'קובץ' }),
+    row({ kind: 'file', ref_id: null }),
+    row({ kind: 'text', unit_id: null }),
+    row({ kind: 'other' }),
+  ];
+  const hits = toHits(rows, ' אנרכיה ');
+  assert.deepEqual(groupHits(hits).map((g) => [g.id, g.hits.length]), [['exact', 2], ['term', 1], ['unit', 1], ['text', 1], ['question', 1], ['file', 1]]);
+  assert.deepEqual(groupHits(hits, 'math').map((g) => g.id), ['file']);
+  // an alias counts as the exact term too
+  assert.deepEqual(groupHits(toHits(rows, 'Anarchy')).map((g) => g.id)[0], 'exact');
+});
+
+test('search: marking the match, recent searches', () => {
+  const marks = (t, q) => markParts(t, queryWords(q)).map((m) => (m.hit ? `[${m.text}]` : m.text)).join('');
+  assert.equal(marks('יחב״ל ו-Anarchy', 'יחב"ל anarchy'), '[יחב״ל] ו-[Anarchy]');
+  assert.equal(marks('אבג', 'ד'), 'אבג');
+  assert.equal(marks('ababa', 'aba bab'), '[ababa]');
+  assert.deepEqual(addRecent(['b', 'A'], ' a '), ['a', 'b']);
+  assert.equal(addRecent(['1', '2', '3', '4', '5', '6', '7', '8'], '9').length, 8);
+  assert.deepEqual(addRecent(['b'], '  '), ['b']);
+  assert.equal(letterCount(' א"ב '), 2);
+});
+
+const mcq = (id, extra = {}) => ({ id, type: 'mcq', qid: id, stem: `שאלה ${id}`, options: ['א', 'ב', 'ג'], answer: 1, ...extra });
+const lessonOf = (blocks, extra = {}) => ({ unit_id: 'ir-16', version: 1, published: true, status: 'draft', updated_at: '', meta: null, blocks, ...extra });
+
+test('exam: mock exams are put together from the two fields, with their figures', () => {
+  const l = lessonOf([
+    mcq('b2', { exam: 1, exam_n: 2 }),
+    { id: 'f', type: 'figure', kind: 'bars', caption: 'c', bars: [], exam: 1, exam_n: 2 },
+    { id: 'f0', type: 'figure', kind: 'bars', caption: 'no exam', bars: [] },
+    { id: 'w', type: 'written', qid: 'w', stem: 's', model_answer: 'm', exam: 2, exam_n: 1 },
+    mcq('b1', { exam: 1, exam_n: 1 }),
+    mcq('free'),
+  ]);
+  const ex = mockExams(l);
+  assert.deepEqual(ex.map((e) => [e.n, e.questions.map((q) => q.qid)]), [[1, ['b1', 'b2']], [2, ['w']]]);
+  assert.equal(ex[0].questions[1].figure.id, 'f');
+  assert.equal(ex[0].questions[0].figure, undefined);
+  assert.deepEqual(outsideMocks(questionsOfLesson(l)).map((q) => q.qid), ['free']);
+});
+
+test('exam: a quick exam draws only decided choice questions, each once, and prefers unused ones', () => {
+  const past = (id, extra) => ({ id, type: 'past_exam', qid: id, kind: 'mcq', stem: `עבר ${id}`, options: ['א', 'ב'], answer: 0, official_key: false, confidence: 'high', ...extra });
+  const pool = quickExamPool([
+    lessonOf([mcq('a'), mcq('a2', { stem: 'שאלה  a' }), mcq('mock', { exam: 1, exam_n: 1 }), mcq('noanswer', { answer: 9 }), past('p1'), past('p2', { confidence: 'open' }), past('p3', { answer: null }), past('p4', { kind: 'open' })]),
+    lessonOf([past('p1')]),
+  ]);
+  assert.deepEqual(pool.map((q) => q.qid), ['a', 'p1']);
+  const many = Array.from({ length: 12 }, (_, i) => ({ qid: `q${i}` }));
+  let seed = 7;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const used = ['q0', 'q1', 'q2', 'q3', 'q4'];
+  const got = drawQuestions(many, 9, used, rand).map((q) => q.qid);
+  assert.equal(new Set(got).size, 9);
+  assert.ok(['q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q0', 'q1'].every((id) => got.includes(id)), got.join());
+  assert.equal(drawQuestions(many, 25, [], rand).length, 12);
+  assert.deepEqual(addUsed(['a', 'b', 'c'], ['a', 'd'], 3), ['c', 'a', 'd']);
+});
+
+test('exam: the clock is read from the stored start', () => {
+  const a = { startedAt: 1_000_000, minutes: 120 };
+  assert.equal(remainingMs(a, 1_000_000), 7_200_000);
+  assert.equal(remainingMs(a, 1_000_000 + 90 * 60_000), 1_800_000);
+  assert.equal(remainingMs(a, 1_000_000 + 500 * 60_000), 0);
+  assert.equal(remainingMs(a, 0), 7_200_000); // the device clock was turned back
+  assert.equal(remainingMs({ ...a, minutes: null }, 5), null);
+  assert.deepEqual([7_200_000, 3_599_000, 65_000, 1, 0].map(fmtClock), ['2:00:00', '59:59', '1:05', '0:01', '0:00']);
+  assert.equal(clockNotice(601_000, 600_000), 10);
+  assert.equal(clockNotice(600_000, 599_000), null);
+  assert.equal(clockNotice(7_000_000, 200_000), 5); // the phone was locked: only the latest notice
+  assert.equal(clockNotice(1_000, 0), 0);
+});
+
+test('exam: scoring, mistakes, what is reported, and an attempt that survives a corrected lesson', () => {
+  const l = lessonOf([mcq('a', { exam: 1, exam_n: 1 }), mcq('b', { exam: 1, exam_n: 2 }), mcq('c', { exam: 1, exam_n: 3 }), { id: 'w', type: 'written', qid: 'w', stem: 's', model_answer: 'm', must_include: ['1', '2'], exam: 1, exam_n: 4 }]);
+  const qs = mockExams(l)[0].questions;
+  let a = { ...newAttempt(qs, 120, 1, 5), answers: { a: 1, b: 0, w: '  ' } };
+  assert.deepEqual(qs.map((q) => isAnswered(a, q)), [true, true, false, false]);
+  assert.deepEqual(scoreOf(a, qs), { choices: 3, right: 1, wrong: 1, blank: 1, percent: 33, open: 1, openChecked: 0 });
+  assert.deepEqual(mistakesOf(a, qs).map((q) => q.qid), ['b', 'c']);
+  assert.deepEqual(resultRows(a, qs), [{ qid: 'a', result: 'right' }, { qid: 'b', result: 'wrong' }]);
+  a = { ...a, paper: { w: true }, grades: { w: 'partial' } };
+  assert.equal(isAnswered(a, qs[3]), true);
+  assert.deepEqual(mistakesOf(a, qs).map((q) => q.qid), ['b', 'c', 'w']);
+  assert.deepEqual([suggestGrade([], 2), suggestGrade([true], 2), suggestGrade([true, true], 2), suggestGrade([], 0)], ['wrong', 'partial', 'right', null]);
+
+  assert.equal(matchAttempt(a, qs, 1, true).attempt, a);
+  // version 2: the options of "a" changed, "b" was removed, "d" was added
+  const l2 = lessonOf([mcq('a', { options: ['ב', 'א', 'ג'], exam: 1, exam_n: 1 }), mcq('c', { stem: 'ניסוח אחר', exam: 1, exam_n: 2 }), mcq('d', { exam: 1, exam_n: 3 }), l.blocks[3]]);
+  const m = matchAttempt({ ...a, answers: { ...a.answers, c: 2 }, at: 3 }, mockExams(l2)[0].questions, 2, true);
+  assert.equal(m.changed, 3);
+  assert.deepEqual(m.attempt.qids, ['a', 'c', 'w', 'd']);
+  assert.deepEqual(m.attempt.answers, { b: 0, c: 2, w: '  ' });
+  assert.equal(m.attempt.startedAt, a.startedAt);
+  // stored text that is not an attempt
+  for (const bad of [null, 'x', {}, { ...a, v: 2 }, { ...a, qids: [] }, { ...a, answers: null }]) assert.equal(parseAttempt(bad), null);
+  assert.deepEqual(parseAttempt(JSON.parse(JSON.stringify(a))), a);
+});
+
+test('flashcards: one card per term of a lesson, the same term in two lessons stays', () => {
+  const l = (id) => lessonOf([
+    { id: 'con', type: 'concepts', rows: [{ term: 'אנרכיה', aliases: ['anarchy'], def: 'שורה' }, { term: ' שחקן ', def: 'מי שפועל' }, { term: 'ריק', def: ' ' }, null] },
+    { id: 'def', type: 'definition', term: 'אנרכיה', aliases: ['Anarchy', 'no ruler'], text: 'הגדרה מלאה' },
+  ], { unit_id: id });
+  const cards = [l('ir-01'), l('ir-02')].flatMap(cardsOfLesson);
+  assert.deepEqual(cards.map((c) => c.id), ['ir-01|אנרכיה', 'ir-01|שחקן', 'ir-02|אנרכיה', 'ir-02|שחקן']);
+  assert.deepEqual([cards[0].def, cards[0].blockId, cards[0].aliases], ['הגדרה מלאה', 'def', ['Anarchy', 'no ruler']]);
+});
+
+test('flashcards: Leitner boxes', () => {
+  let s = answerCard(undefined, true, 100);
+  assert.deepEqual(s, { box: 2, due: 101 });
+  assert.deepEqual(answerCard(s, true, 100), s); // known again before its day: nothing changes
+  s = answerCard(s, true, 101);
+  assert.deepEqual(s, { box: 3, due: 104 });
+  s = answerCard(answerCard(s, true, 104), true, 111);
+  assert.deepEqual(s, { box: 5, due: 125 });
+  assert.deepEqual(answerCard(s, true, 125), { box: 5, due: 139 });
+  assert.deepEqual(answerCard(s, false, 112), { box: 1, due: 112 });
+  const cards = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const boxes = { a: { box: 3, due: 100 }, b: { box: 4, due: 120 }, c: { box: 1, due: 90 } };
+  assert.deepEqual(countCards(cards, boxes, 100), { total: 4, fresh: 1, due: 3, strong: 1 });
+  assert.deepEqual(roundOf(cards, boxes, 100, false).map((c) => c.id), ['c', 'd', 'a']);
+  assert.equal(roundOf(cards, boxes, 100, true).length, 4);
+  assert.deepEqual([nextQueue(['a', 'b'], true), nextQueue(['a', 'b'], false), nextQueue(['a'], false)], [['b'], ['b', 'a'], ['a']]);
+  assert.deepEqual(parseBoxes({ a: { box: 9, due: 1 }, b: 'x', c: null }), { a: { box: 5, due: 1 } });
+  assert.equal(dayNumber(new Date(2026, 0, 2, 0, 1)) - dayNumber(new Date(2026, 0, 1, 23, 59)), 1);
+});
+
+test('news: merged newest first, lessons of one day and course collapse, corrections age out', () => {
+  const now = Date.parse('2026-12-23T12:00:00Z');
+  const units = Object.fromEntries([['ir-01', 'ir'], ['ir-02', 'ir'], ['ir-03', 'ir'], ['math-01', 'math']].map(([id, c]) => [id, { id, course_slug: c, title: id }]));
+  const les = (unit_id, published_at, extra = {}) => ({ unit_id, published: true, version: 7, updated_at: '2026-12-23T11:00:00Z', published_at, ...extra });
+  const items = mergeNews({
+    now,
+    units,
+    dayOf: (ts) => ts.slice(0, 10),
+    announcements: [{ id: 1, title: 'A', body: '', created_at: '2026-12-21T10:00:00Z' }],
+    lessons: [les('ir-01', '2026-12-22T08:00:00Z'), les('ir-02', '2026-12-22T09:00:00Z'), les('math-01', '2026-12-22T07:00:00Z'), les('ir-03', '2026-12-20T07:00:00Z'), les('ir-09', '2026-12-22T07:00:00Z'), les('ir-03', null, { published: false })],
+    changelog: [
+      { id: 1, unit_id: 'ir-01', block_id: 'x', note: 'first', created_at: '2026-12-23T08:00:00Z' },
+      { id: 2, unit_id: 'ir-01', block_id: 'y', note: 'last', created_at: '2026-12-23T09:00:00Z' },
+      { id: 3, unit_id: 'ir-02', block_id: null, note: 'old', created_at: '2026-11-01T09:00:00Z' },
+    ],
+  });
+  assert.deepEqual(items.map((i) => [i.kind, i.course, i.count, i.unitId]), [['fix', 'ir', 2, 'ir-01'], ['lessons', 'ir', 2, undefined], ['lesson', 'math', undefined, 'math-01'], ['announcement', undefined, undefined, undefined], ['lesson', 'ir', undefined, 'ir-03']]);
+  assert.deepEqual([items[0].note, items[0].blockId], ['last', 'y']);
+  // visits
+  const v1 = nextVisit(null, 1000);
+  assert.deepEqual(v1, { since: null, last: 1000 });
+  const v2 = nextVisit(v1, 1000 + 60_000);
+  assert.equal(v2.since, null);
+  const v3 = nextVisit(v2, v2.last + 31 * 60_000);
+  assert.equal(v3.since, v2.last);
+  assert.equal(nextVisit(v3, v3.last + 5).since, v2.last); // still the same visit
+  assert.equal(isNewSince('2026-12-23T09:00:00Z', null), false);
+  assert.equal(isNewSince('2026-12-23T09:00:00Z', Date.parse('2026-12-23T08:00:00Z')), true);
+});
+
+test('backup: rows as they are, summaries without anything about the uploader', () => {
+  assert.deepEqual(backupRows('units', [{ id: 1, x: 2 }]), [{ id: 1, x: 2 }]);
+  assert.deepEqual(backupRows('summaries', [{ id: 's', title: 't', uploader_name: 'n', is_mine: true, i_marked: true, uploader: 'u' }]), [{ id: 's', title: 't' }]);
+  const b = JSON.parse(buildBackup({ units: [1, 2] }, new Date(0)));
+  assert.deepEqual([b.counts, b.created_at], [{ units: 2 }, '1970-01-01T00:00:00.000Z']);
+  assert.equal(backupName('2026-12-23'), 'pachmist-backup-2026-12-23.json');
+  assert.ok(!BACKUP_TABLES.some((t) => /member|progress|practice|position|report/.test(t)));
 });

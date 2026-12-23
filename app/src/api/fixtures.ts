@@ -45,7 +45,7 @@ export const units: Unit[] = [
   ...U('micro', [['מבוא: מחסור ועלות אלטרנטיבית', 'overview'], ['ביקוש והיצע'], ['גמישויות'], ['התערבות ממשלתית'], ['תורת הצרכן', 'content', 'planned'], ['תורת היצרן', 'content', 'planned'], ['חזרה כללית', 'review', 'planned'], ['מבחן לדוגמה', 'mock', 'blocked']]),
   ...U('stat', [['סטטיסטיקה תיאורית', 'content'], ['מדדי מרכז ופיזור'], ['הסתברות בסיסית'], ['הסתברות מותנית', 'content', 'planned'], ['משתנה מקרי', 'content', 'planned'], ['מאגר שאלות', 'bank', 'blocked']]),
   ...U('math', [['פונקציה מעריכית ולוגריתמית'], ['פונקציות מפוצלות ובעיות כלכליות'], ['גבולות'], ['רציפות'], ['נגזרת'], ['כלל לופיטל', 'content', 'planned'], ['חקירת פונקציה', 'content', 'planned'], ['נגזרות חלקיות', 'content', 'planned'], ['פתרון שאלות ממבחנים', 'mock', 'planned']]),
-  ...U('ir', [['מה זה יחב"ל ומהי תיאוריה', 'overview'], ['שחקנים ורמות ניתוח'], ['ההיסטוריה של המערכת הבינלאומית'], ['ריאליזם וניאו-ריאליזם'], ['ליברליזם', 'content', 'planned'], ['קונסטרוקטיביזם', 'content', 'planned'], ['מאגר שאלות אמריקאיות', 'bank', 'planned']]),
+  ...U('ir', [['מה זה יחב"ל ומהי תיאוריה', 'overview'], ['שחקנים ורמות ניתוח'], ['ההיסטוריה של המערכת הבינלאומית'], ['ריאליזם וניאו-ריאליזם'], ['ליברליזם', 'content', 'planned'], ['קונסטרוקטיביזם', 'content', 'planned'], ['מאגר שאלות אמריקאיות', 'bank', 'planned'], ['שני מבחנים לדוגמה', 'mock']]),
   ...U('ethics', [['מבוא: מהי אתיקה', 'overview'], ['תועלתנות'], ['דאונטולוגיה'], ['אתיקה של מידות', 'content', 'planned'], ['חזרה לפי הוגים', 'review', 'blocked']]),
   ...U('phil', [['רקע: המהפכה המדעית', 'overview'], ['דקארט'], ['שפינוזה'], ['לייבניץ', 'content', 'planned'], ['האמפיריציסטים', 'content', 'planned'], ['קאנט', 'content', 'blocked']]),
 ];
@@ -68,7 +68,7 @@ const sampleBlocks: Block[] = [
     'זהו **טקסט לדוגמה**. בפסקה אמיתית יוסבר הרעיון במשפטים קצרים, עם מונחים באנגלית כמו balance of power בתוך המשפט העברי.\n\nנקודות לדוגמה:\n\n- נקודה ראשונה, כתובה בשורה אחת.\n- נקודה שנייה, עם מספר כמו 1648 בתוכה.\n- נקודה שלישית, ארוכה מעט יותר כדי לבדוק איך שורה נשברת במסך צר ואיך נראה הריווח בין השורות.\n\nהפסקה הזאת מראה ==הדגשה במרקר== על הביטוי האחד שחייבים לזכור.\n\n> ציטוט לדוגמה מתוך טקסט החובה, שורה או שתיים.\n>\n> — כותב לדוגמה, עמוד 12' },
   { id: 'b-kp', type: 'key_point', text: 'דוגמה לנקודת מפתח: המשפט האחד שצריך לצאת איתו מהסעיף, עם **מונח מודגש** אחד.' },
   { id: 'b-def', type: 'definition', term: 'אנרכיה', aliases: ['anarchy'], by: 'דוגמה: הרצאה 17.11', text: 'הגדרה לדוגמה: מצב שבו אין סמכות מעל המדינות. הניסוח הומצא לבדיקת התצוגה.' },
-  { id: 'b-ex', type: 'example', title: 'שתי שכנות מתחמשות', origin: 'lecture', text: 'טקסט לדוגמה: שתי מדינות שכנות מגדילות את תקציב הביטחון, וכל אחת מסבירה את הצעד כהגנה מפני השנייה.' },
+  { id: 'b-ex', type: 'example', title: 'שתי שכנות מתחמשות', origin: 'lecture', text: 'טקסט לדוגמה על דילמת הביטחון (security dilemma): שתי מדינות שכנות מגדילות את תקציב הביטחון, וכל אחת מסבירה את הצעד כהגנה מפני השנייה.' },
   { id: 'b-s1a', type: 'section', n: null, title: 'תת-סעיף לדוגמה', rec: null, origin: 'slides', refs: [{ slide: 5 }, { slide: 6 }], body_md:
     'תת-סעיף מקבל כותרת קטנה יותר ומופיע בתוכן העניינים מתחת לסעיף שלפניו.\n\n| | גישה א | גישה ב |\n| --- | --- | --- |\n| שאלה לדוגמה | תשובה **קצרה** | תשובה ארוכה מעט יותר, כדי לבדוק שבירת שורות בטבלה |\n| עוד שאלה | כן | לא |' },
   { id: 'b-cmp', type: 'compare', caption: 'השוואה לדוגמה: שתי גישות לפי שלושה קריטריונים', axis: ['יחידת הניתוח', 'מה מניע את המדינה', 'האם שיתוף פעולה אפשרי'], items: [
@@ -167,24 +167,55 @@ const mathBlocks: Block[] = [
   { id: 'm-q1', type: 'mcq', qid: 'math-03-q1', stem: 'שאלה לדוגמה: מה ערך הגבול של (x²-9)/(x-3) כאשר x שואף ל-3?', options: ['0', '3', '6', 'לא קיים'], answer: 2, explanation: 'מפרקים: (x-3)(x+3)/(x-3) = x+3, ומציבים 3.' },
 ];
 
+// ---- a lesson with two mock exams. Invented questions; the fields `exam` / `exam_n` make them an exam.
+const HE = ['הראשונה', 'השנייה', 'השלישית', 'הרביעית'];
+const examMcq = (exam: number, exam_n: number, stem: string, answer: number, options = HE.map((x) => `אפשרות לדוגמה: ${x}`)): Block => ({
+  id: `x${exam}-q${exam_n}`, type: 'mcq', qid: `ir-08.x${exam}q${exam_n}`, stem, options, answer, explanation: `הסבר לדוגמה לשאלה ${exam_n}: זו התשובה הנכונה, והאפשרויות האחרות הומצאו.`, exam, exam_n,
+});
+const mockBlocks: Block[] = [
+  { id: 'x-sum', type: 'summary', text: 'שני מבחנים לדוגמה עם שאלות שהומצאו לבדיקת האתר. אין כאן חומר של הקורס.' },
+  examMcq(1, 1, 'שאלה לדוגמה 1: מה נכון לגבי דילמת הביטחון (security dilemma)?', 1, ['היא מתארת ברית בין שתי מדינות', 'היא מתארת איך צעד הגנתי של מדינה אחת נתפס כאיום אצל שכנתה', 'היא נוגעת רק לסחר', 'היא קיימת רק כשיש סמכות עליונה']),
+  examMcq(1, 2, 'שאלה לדוגמה 2: איזו אפשרות היא השלישית?', 2),
+  { id: 'x1-f3', type: 'figure', kind: 'matrix', caption: 'מטריצה לדוגמה לשאלה 3: בכל תא התוצאה של א ואחריה של ב', row_title: 'מדינה א', col_title: 'מדינה ב', rows: ['משתפת', 'מפרה'], cols: ['משתפת', 'מפרה'], cells: [['3 , 3', '0 , 5'], ['5 , 0', '1 , 1']], exam: 1, exam_n: 3 },
+  examMcq(1, 3, 'שאלה לדוגמה 3: לפי המטריצה, מה התוצאה כששתי המדינות מפרות?', 3, ['3 לכל אחת', '5 למדינה א', '0 למדינה ב', '1 לכל אחת']),
+  examMcq(1, 4, 'שאלה לדוגמה 4: איזו אפשרות היא הראשונה?', 0),
+  examMcq(1, 5, 'שאלה לדוגמה 5, עם ניסוח ארוך: שתי מדינות שכנות חתמו על הסכם סחר, ושנה אחר כך כל אחת מהן הגדילה את תקציב הביטחון שלה בטענה שהשנייה עשתה זאת קודם. איזו אפשרות היא הרביעית?', 3),
+  examMcq(1, 6, 'שאלה לדוגמה 6: איזו אפשרות היא השנייה?', 1),
+  { id: 'x1-w7', type: 'written', qid: 'ir-08.x1q7', stem: 'שאלה פתוחה לדוגמה: הסבירו מהי מלחמת שליחים (proxy war) והביאו דוגמה.', limit: 'עד 8 שורות', model_answer: 'תשובה לדוגמה: שתי מעצמות נלחמות **דרך צד שלישי** ולא זו מול זו.', must_include: ['אין לחימה ישירה בין המעצמות', 'צד שלישי שמקבל סיוע', 'דוגמה אחת'], exam: 1, exam_n: 7 },
+  { id: 'x1-w8', type: 'written', qid: 'ir-08.x1q8', stem: 'שאלה פתוחה לדוגמה: במה נבדלות שתי הגישות?', model_answer: 'תשובה לדוגמה: ביחידת הניתוח.', must_include: ['יחידת הניתוח'], exam: 1, exam_n: 8 },
+  examMcq(2, 1, 'מבחן לדוגמה 2, שאלה 1: איזו אפשרות היא הראשונה?', 0),
+  examMcq(2, 2, 'מבחן לדוגמה 2, שאלה 2: איזו אפשרות היא השנייה?', 1),
+  examMcq(2, 3, 'מבחן לדוגמה 2, שאלה 3: איזו אפשרות היא השלישית?', 2),
+];
+/** Enough choice questions for a quick exam of 25. */
+const bankBlocks: Block[] = Array.from({ length: 26 }, (_, i) => ({
+  id: `ir-03-b${i + 1}`, type: 'mcq', qid: `ir-03-b${i + 1}`, stem: `שאלת מאגר לדוגמה ${i + 1}: איזו אפשרות היא ${HE[i % 4]}?`, options: HE, answer: i % 4, explanation: 'הסבר לדוגמה.',
+}));
+
 const now = Date.now();
 const daysAgo = (d: number) => new Date(now - d * 864e5).toISOString();
 
 export const lessons: Lesson[] = [
-  { unit_id: 'ir-04', status: 'checked', published: true, version: 3, updated_at: daysAgo(2), meta: { title: 'ריאליזם וניאו-ריאליזם', subtitle: 'שיעור לדוגמה', est_minutes: 35, course: 'ir', sources_note: 'דוגמה: כאן מופיעה הערה קצרה על המקורות שהשיעור נשען עליהם.' }, blocks: sampleBlocks },
-  { unit_id: 'math-03', status: 'draft', published: true, version: 1, updated_at: daysAgo(6), meta: { title: 'גבולות', subtitle: 'שיעור לדוגמה', est_minutes: 25 }, blocks: mathBlocks },
+  { unit_id: 'ir-04', status: 'checked', published: true, version: 3, updated_at: daysAgo(2), published_at: daysAgo(2), meta: { title: 'ריאליזם וניאו-ריאליזם', subtitle: 'שיעור לדוגמה', est_minutes: 35, course: 'ir', sources_note: 'דוגמה: כאן מופיעה הערה קצרה על המקורות שהשיעור נשען עליהם.' }, blocks: sampleBlocks },
+  { unit_id: 'math-03', status: 'draft', published: true, version: 1, updated_at: daysAgo(6), published_at: daysAgo(6), meta: { title: 'גבולות', subtitle: 'שיעור לדוגמה', est_minutes: 25 }, blocks: mathBlocks },
+  { unit_id: 'ir-08', status: 'draft', published: true, version: 2, updated_at: daysAgo(0.1), published_at: daysAgo(0.1), meta: { title: 'שני מבחנים לדוגמה', subtitle: 'שאלות לדוגמה', est_minutes: 10, course: 'ir' }, blocks: mockBlocks },
   ...['ir-01', 'ir-02', 'ir-03', 'micro-01', 'micro-02', 'micro-03', 'stat-01', 'stat-02', 'math-01', 'math-02', 'ethics-01', 'ethics-02', 'phil-01', 'phil-02', 'phil-03'].map<Lesson>((id, i) => ({
     unit_id: id,
     status: (['draft', 'checked', 'student_checked', 'lecturer_updated'] as const)[i % 4],
     published: true,
     version: 1 + (i % 3),
     updated_at: daysAgo(3 + i * 2),
+    // three lessons of one course on one day, the others spread out
+    published_at: daysAgo(i < 3 ? 2 : 3 + i * 2),
     meta: { subtitle: 'שיעור לדוגמה', est_minutes: 20 + (i % 4) * 5 },
     blocks: [
       { id: `${id}-sum`, type: 'summary', text: 'שיעור לדוגמה קצר. הטקסט הומצא לצורך בדיקת האתר.' },
       { id: `${id}-s1`, type: 'section', n: 1, title: 'סעיף לדוגמה', origin: 'lecture', body_md: 'פסקה לדוגמה אחת.' },
       { id: `${id}-q1`, type: 'mcq', qid: `${id}-q1`, stem: 'שאלה לדוגמה: איזו תשובה היא השנייה?', options: ['הראשונה', 'השנייה', 'השלישית', 'הרביעית'], answer: 1, explanation: 'הסבר לדוגמה.' },
       { id: `${id}-q2`, type: 'mcq', qid: `${id}-q2`, stem: 'שאלה לדוגמה: איזו תשובה היא הראשונה?', options: ['הראשונה', 'השנייה', 'השלישית'], answer: 0, explanation: 'הסבר לדוגמה.' },
+      // the same term as in ir-04 with another meaning: two cards, two search results
+      ...(id === 'ir-02' ? [{ id: 'ir-02-con', type: 'concepts' as const, rows: [{ term: 'אנרכיה', aliases: ['anarchy'], def: 'הגדרה אחרת לדוגמה: כך המונח שימש ביחידה הזאת.', by: 'הרצאה 3.11' }, { term: 'שחקן', aliases: ['actor'], def: 'הגדרה לדוגמה בשורה אחת.' }] }] : []),
+      ...(id === 'ir-03' ? bankBlocks : []),
     ],
   })),
 ];
@@ -192,6 +223,8 @@ export const lessons: Lesson[] = [
 export const changelog: ChangelogRow[] = [
   { id: 1, unit_id: 'ir-04', block_id: 'b-s2', note: 'דוגמה: תוקן ניסוח בסעיף 2 בעקבות דיווח.', created_at: daysAgo(2) },
   { id: 2, unit_id: 'ir-04', block_id: 'b-t1', note: 'דוגמה: נוספה שורה לטבלת ההשוואה.', created_at: daysAgo(9) },
+  { id: 3, unit_id: 'math-03', block_id: 'm-t1', note: 'דוגמה: תוקנה שורה בטבלה.', created_at: daysAgo(0.3) },
+  { id: 4, unit_id: 'phil-01', block_id: null, note: 'דוגמה: תיקון ישן, מחוץ לחלון של 30 יום.', created_at: daysAgo(45) },
 ];
 
 const M = (id: number, course: string, unit: string | null, category: Material['category'], title: string, file: string | null, size: number, external?: string): Material => ({
@@ -290,7 +323,7 @@ export const adminSummaries = (): SummaryAdminRow[] =>
   summaries.map(({ id, course_slug, unit_id, kind, title, storage_path, mime, size_bytes, hidden, created_at }) => ({ id, course_slug, unit_id, kind, title, storage_path, mime, size_bytes, hidden, created_at }));
 
 export const members: Member[] = [
-  { user_id: 'me', display_name: 'משתמש לדוגמה', role: 'admin', status: 'active', consent_at: daysAgo(30), created_at: daysAgo(30) },
+  { user_id: 'me', display_name: 'משתמש לדוגמה', role: 'admin', status: 'active', consent_at: daysAgo(5), created_at: daysAgo(5) },
   { user_id: 'u2', display_name: 'נועה ל.', role: 'student', status: 'active', consent_at: daysAgo(20), created_at: daysAgo(20) },
   { user_id: 'u3', display_name: 'דניאל כ.', role: 'student', status: 'active', consent_at: daysAgo(19), created_at: daysAgo(19) },
   { user_id: 'u4', display_name: 'יואב ש.', role: 'student', status: 'disabled', consent_at: daysAgo(18), created_at: daysAgo(18) },

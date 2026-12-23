@@ -146,11 +146,14 @@ export const realApi: Api = {
 
   listCourses: () => q(sb().from('courses').select('*').order('sort')),
   listUnits: () => q(sb().from('units').select('*').order('sort')),
-  listLessonIndex: () => q(sb().from('lessons').select('unit_id,status,published,version,updated_at')),
+  listLessonIndex: () => q(sb().from('lessons').select('unit_id,status,published,version,updated_at,published_at')),
   getLesson: (unitId) => q(sb().from('lessons').select('*').eq('unit_id', unitId).maybeSingle()),
   listLessons: (unitIds) => (unitIds.length ? q(sb().from('lessons').select('*').in('unit_id', unitIds)) : Promise.resolve([])),
   listChangelog: (unitId) =>
     q(sb().from('lesson_changelog').select('*').eq('unit_id', unitId).order('created_at', { ascending: false })),
+  listRecentChangelog: (since) =>
+    q(sb().from('lesson_changelog').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(200)),
+  search: async (query) => ((await q(sb().rpc('search_site', { q: query }))) as never[]) || [],
   listMaterials: (courseSlug) => {
     let s = sb().from('materials').select('*');
     if (courseSlug) s = s.eq('course_slug', courseSlug);
@@ -176,8 +179,8 @@ export const realApi: Api = {
     await q(sb().from('reading_position').upsert({ unit_id: unitId, block_id: blockId }, { onConflict: 'user_id,unit_id' }));
   },
   listPracticeResults: () => q(sb().from('practice_results').select('qid,result,updated_at')),
-  async savePracticeResult(qid, result) {
-    await q(sb().from('practice_results').upsert({ qid, result }, { onConflict: 'user_id,qid' }));
+  async savePracticeResults(rows) {
+    if (rows.length) await q(sb().from('practice_results').upsert(rows, { onConflict: 'user_id,qid' }));
   },
 
   // summaries are read only through the rpc: the uploader column is never selectable
@@ -274,6 +277,23 @@ export const realApi: Api = {
     async deleteMaterial(id, storagePath) {
       await q(sb().from('materials').delete().eq('id', id));
       if (storagePath) await sb().storage.from('materials').remove([storagePath]).catch(() => {});
+    },
+    async readTable(table, onRows) {
+      if (table === 'summaries') {
+        const rows = ((await q(sb().rpc('list_summaries', { p_course: null, p_unit: null }))) as unknown[]) || [];
+        onRows?.(rows.length);
+        return rows;
+      }
+      // in pages: the server caps a single answer, and lessons are large
+      const size = table === 'lessons' ? 25 : 500;
+      const key = table === 'courses' ? 'slug' : table === 'lessons' ? 'unit_id' : 'id';
+      const out: unknown[] = [];
+      for (;;) {
+        const page = (await q(sb().from(table).select('*').order(key).range(out.length, out.length + size - 1))) as unknown[];
+        out.push(...page);
+        onRows?.(out.length);
+        if (page.length < size) return out;
+      }
     },
   },
 };

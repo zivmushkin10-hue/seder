@@ -3,9 +3,10 @@
 // Test hooks: any password signs in; class code "FULL" / "BAD" / "SLOW" produce join errors;
 // localStorage['seder.mock.role'] = 'student' hides the admin area.
 // A lesson file can be shown without being part of the build: see devLessons() below.
-import { ApiError, type Lesson, type Material, type Member, type Session, type SummaryListItem, type Unit } from '../types';
+import { ApiError, type Lesson, type Material, type Member, type SearchRow, type Session, type SummaryListItem, type Unit } from '../types';
 import * as fx from './fixtures';
 import type { Api } from './types';
+import { norm, queryWords } from '../lib/text';
 
 const KEY = 'seder.mock.session';
 const wait = (ms = 180) => new Promise((r) => setTimeout(r, ms));
@@ -78,6 +79,39 @@ function allUnits(): Unit[] {
     }
   }
   return units;
+}
+
+/** A rough stand-in for rpc search_site, with the same kind of rough excerpts: lower-cased, cut anywhere, `["alias"]` left in. */
+function searchRows(query: string): SearchRow[] {
+  const words = queryWords(query);
+  if (query.trim().length < 2 || !words.length) return [];
+  const rows: SearchRow[] = [];
+  const has = (s: string) => words.every((w) => norm(s).includes(w));
+  const cut = (s: string) => {
+    const low = s.toLowerCase();
+    const at = Math.max(0, norm(low).indexOf(words[0]));
+    return low.slice(Math.max(0, at - 71), at + 90);
+  };
+  const add = (r: Partial<SearchRow>) => rows.push({ kind: 'text', course_slug: null, unit_id: null, block_id: null, ref_id: null, title: null, snippet: null, score: 0, ...r });
+  for (const u of allUnits()) if (has(u.title)) add({ kind: 'unit', course_slug: u.course_slug, unit_id: u.id, title: u.title, score: 8 });
+  for (const l of allLessons()) {
+    const course_slug = allUnits().find((u) => u.id === l.unit_id)?.course_slug || null;
+    const at = { course_slug, unit_id: l.unit_id };
+    for (const b of l.blocks) {
+      const where = { ...at, block_id: b.id };
+      const term = (t: string, def: string, aliases?: string[] | null) => {
+        const text = `${JSON.stringify(aliases || [])} ${def}`;
+        if (has(`${t} ${text}`)) add({ ...where, kind: 'term', title: t, snippet: cut(text), score: norm(t) === norm(query) ? 20 : 10 });
+      };
+      if (b.type === 'definition') term(b.term, b.text, b.aliases);
+      else if (b.type === 'concepts') b.rows.forEach((r) => term(r.term, r.def, r.aliases));
+      else if (b.type === 'section' && has(`${b.title} ${b.body_md}`)) add({ ...where, title: b.title, snippet: cut(b.body_md), score: 5 });
+      else if ((b.type === 'key_point' || b.type === 'callout') && has(b.text)) add({ ...where, title: null, snippet: cut(b.text), score: 4 });
+      else if ((b.type === 'mcq' || b.type === 'past_exam' || b.type === 'written') && has(b.stem)) add({ ...where, kind: 'question', title: null, snippet: cut(b.stem + ' ' + ('options' in b ? JSON.stringify(b.options) : '')), score: 3 });
+    }
+  }
+  for (const m of db.materials) if (has(m.title)) add({ kind: 'file', course_slug: m.course_slug, unit_id: m.unit_id, ref_id: m.id, title: m.title, score: 2 });
+  return rows.sort((a, b) => b.score - a.score).slice(0, 60);
 }
 
 function samplePdf(title: string): Blob {
@@ -154,7 +188,7 @@ export const mockApi: Api = {
   },
   async listLessonIndex() {
     await net();
-    return allLessons().map(({ unit_id, status, published, version, updated_at }) => ({ unit_id, status, published, version, updated_at }));
+    return allLessons().map(({ unit_id, status, published, version, updated_at, published_at }) => ({ unit_id, status, published, version, updated_at, published_at }));
   },
   async getLesson(unitId) {
     await net();
@@ -167,6 +201,17 @@ export const mockApi: Api = {
   async listChangelog(unitId) {
     await net();
     return clone(fx.changelog.filter((c) => c.unit_id === unitId));
+  },
+  async listRecentChangelog(since) {
+    await net();
+    return clone(fx.changelog.filter((c) => c.created_at >= since)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+  // test hooks: a query with "תקלה" fails, one with "איטי" takes three seconds, and a query of two or
+  // three letters answers later than a longer one (so a late answer can be seen to be ignored)
+  async search(query) {
+    await wait(/איטי/.test(query) ? 3000 : query.trim().length < 4 ? 900 : 220);
+    if (!navigator.onLine || /תקלה/.test(query)) throw new ApiError('network');
+    return searchRows(query);
   },
   async listMaterials(courseSlug) {
     await net();
@@ -215,10 +260,10 @@ export const mockApi: Api = {
     await net();
     return clone(db.practice);
   },
-  async savePracticeResult(qid, result) {
+  async savePracticeResults(rows) {
     await net();
-    db.practice = db.practice.filter((p) => p.qid !== qid);
-    db.practice.push({ qid, result, updated_at: new Date().toISOString() });
+    db.practice = db.practice.filter((p) => !rows.some((r) => r.qid === p.qid));
+    db.practice.push(...rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })));
   },
 
   async listSummaries(courseSlug, unitId) {
@@ -351,6 +396,14 @@ export const mockApi: Api = {
     async deleteMaterial(id) {
       await net();
       db.materials = db.materials.filter((m) => m.id !== id);
+    },
+    // test hook: localStorage['seder.mock.backup'] = 'fail' breaks the third table
+    async readTable(table, onRows) {
+      await wait(350);
+      if (!navigator.onLine || (table === 'lessons' && localStorage.getItem('seder.mock.backup') === 'fail')) throw new ApiError('network');
+      const rows = { courses: fx.courses, units: allUnits(), lessons: allLessons(), materials: db.materials, recordings: fx.recordings, exam_events: fx.examEvents, announcements: db.announcements, lesson_changelog: fx.changelog, summaries: db.summaries }[table] as unknown[];
+      onRows?.(rows.length);
+      return clone(rows);
     },
   },
 };

@@ -1,8 +1,10 @@
 // Global app state (signals) and the actions that keep it in sync with the backend.
 import { computed, signal } from '@preact/signals';
 import { api } from './api';
+import { FIX_DAYS } from './lib/news';
 import { clearLessons } from './lib/offline';
-import { ApiError, type Announcement, type Course, type ExamEvent, type LessonIndexRow, type Member, type PracticeResult, type ProgressStatus, type ReadingPosition, type Session, type Unit } from './types';
+import { forgetLocal, readLocal, writeLocal } from './lib/store';
+import { ApiError, type Announcement, type ChangelogRow, type Course, type ExamEvent, type LessonIndexRow, type Member, type PracticeResult, type ProgressStatus, type ReadingPosition, type Session, type Unit } from './types';
 
 export type Boot = 'starting' | 'anon' | 'loading' | 'ready' | 'disabled' | 'error';
 export const boot = signal<Boot>('starting');
@@ -17,11 +19,16 @@ export const units = signal<Unit[]>([]);
 export const lessonIndex = signal<Record<string, LessonIndexRow>>({});
 export const examEvents = signal<ExamEvent[]>([]);
 export const announcements = signal<Announcement[]>([]);
+/** corrections of the last weeks, for "מה חדש" */
+export const recentFixes = signal<ChangelogRow[]>([]);
 export const progress = signal<Record<string, ProgressStatus>>({});
 export const positions = signal<Record<string, ReadingPosition>>({});
 export const practice = signal<Record<string, PracticeResult>>({});
 /** unit ids whose status is saved locally and still waiting to reach the server */
 export const pendingProgress = signal<Record<string, ProgressStatus>>({});
+
+/** practice results that did not reach the server yet */
+const pendingPractice = signal<Record<string, PracticeResult>>({});
 
 export const isAdmin = computed(() => member.value?.role === 'admin');
 export const courseBySlug = computed(() => Object.fromEntries(courses.value.map((c) => [c.slug, c])) as Record<string, Course>);
@@ -77,6 +84,7 @@ export function applyTheme() {
 // ---- bootstrap
 const CACHE = 'seder.cache.v1';
 const QUEUE = 'seder.progressQueue.v1';
+const PRACTICE_QUEUE = 'seder.practiceQueue.v1';
 const RETURN_TO = 'seder.returnTo';
 
 export const rememberReturnTo = (full: string) => sessionStorage.setItem(RETURN_TO, full);
@@ -94,6 +102,7 @@ interface CacheShape {
   lessonIndex: LessonIndexRow[];
   examEvents: ExamEvent[];
   announcements: Announcement[];
+  recentFixes?: ChangelogRow[];
   progress: Record<string, ProgressStatus>;
   positions: Record<string, ReadingPosition>;
   practice: Record<string, PracticeResult>;
@@ -105,9 +114,10 @@ function applyData(d: CacheShape) {
   lessonIndex.value = Object.fromEntries(d.lessonIndex.map((l) => [l.unit_id, l]));
   examEvents.value = d.examEvents;
   announcements.value = d.announcements;
+  recentFixes.value = d.recentFixes || [];
   progress.value = { ...d.progress, ...pendingProgress.value };
   positions.value = d.positions;
-  practice.value = d.practice;
+  practice.value = { ...d.practice, ...pendingPractice.value };
 }
 function writeCache() {
   if (!session.value || !member.value) return;
@@ -119,6 +129,7 @@ function writeCache() {
     lessonIndex: Object.values(lessonIndex.value),
     examEvents: examEvents.value,
     announcements: announcements.value,
+    recentFixes: recentFixes.value,
     progress: progress.value,
     positions: positions.value,
     practice: practice.value,
@@ -137,6 +148,11 @@ export async function loadAll(): Promise<void> {
     pendingProgress.value = JSON.parse(localStorage.getItem(QUEUE) || '{}');
   } catch {
     pendingProgress.value = {};
+  }
+  try {
+    pendingPractice.value = JSON.parse(localStorage.getItem(PRACTICE_QUEUE) || '{}');
+  } catch {
+    pendingPractice.value = {};
   }
   // show the last known data immediately (also the offline start path)
   let hadCache = false;
@@ -158,12 +174,13 @@ export async function loadAll(): Promise<void> {
       boot.value = 'disabled';
       return;
     }
-    const [c, u, li, ev, an, pr, pos, prac] = await Promise.all([
+    const [c, u, li, ev, an, fixes, pr, pos, prac] = await Promise.all([
       api.listCourses(),
       api.listUnits(),
       api.listLessonIndex(),
       api.listExamEvents(),
       api.listAnnouncements(),
+      api.listRecentChangelog(new Date(Date.now() - FIX_DAYS * 864e5).toISOString()).catch(() => recentFixes.peek()),
       api.listProgress(),
       api.listReadingPositions(),
       api.listPracticeResults(),
@@ -176,6 +193,7 @@ export async function loadAll(): Promise<void> {
       lessonIndex: li,
       examEvents: ev,
       announcements: an,
+      recentFixes: fixes,
       progress: Object.fromEntries(pr.map((p) => [p.unit_id, p.status])),
       positions: Object.fromEntries(pos.map((p) => [p.unit_id, p])),
       practice: Object.fromEntries(prac.map((p) => [p.qid, p.result])),
@@ -184,6 +202,7 @@ export async function loadAll(): Promise<void> {
     boot.value = 'ready';
     writeCache();
     void flushProgress();
+    void flushPractice();
   } catch (e) {
     if (hadCache) return; // keep working from the cache; the offline bar explains
     bootError.value = e instanceof ApiError ? e.code : 'unknown';
@@ -202,9 +221,12 @@ export async function signOutEverywhere() {
   }
 }
 async function signOutNow() {
+  const uid = session.value?.userId;
   await api.signOut();
+  if (uid) forgetLocal(uid, ['exam.', 'search.']);
   localStorage.removeItem(CACHE);
   localStorage.removeItem(QUEUE);
+  localStorage.removeItem(PRACTICE_QUEUE);
   await clearLessons();
   session.value = null;
   member.value = null;
@@ -212,6 +234,8 @@ async function signOutNow() {
   positions.value = {};
   practice.value = {};
   pendingProgress.value = {};
+  pendingPractice.value = {};
+  recentFixes.value = [];
   boot.value = 'anon';
 }
 
@@ -252,19 +276,72 @@ export function savePosition(unitId: string, blockId: string) {
   writeCache();
   api.setReadingPosition(unitId, blockId).catch(() => {});
 }
-export function savePractice(qid: string, result: PracticeResult) {
-  practice.value = { ...practice.value, [qid]: result };
+export const savePractice = (qid: string, result: PracticeResult) => savePracticeAll([{ qid, result }]);
+/** Saves on this device at once, and on the server now or when the connection is back. */
+export function savePracticeAll(rows: { qid: string; result: PracticeResult }[]) {
+  if (!rows.length) return;
+  const add = Object.fromEntries(rows.map((r) => [r.qid, r.result]));
+  practice.value = { ...practice.value, ...add };
+  setPendingPractice({ ...pendingPractice.value, ...add });
   writeCache();
-  api.savePracticeResult(qid, result).catch(() => {});
+  void flushPractice();
 }
+function setPendingPractice(v: Record<string, PracticeResult>) {
+  pendingPractice.value = v;
+  try {
+    localStorage.setItem(PRACTICE_QUEUE, JSON.stringify(v));
+  } catch {
+    /* storage full: still tried again while the page is open */
+  }
+}
+let flushingPractice = false;
+async function flushPractice() {
+  const rows = Object.entries(pendingPractice.value).map(([qid, result]) => ({ qid, result }));
+  if (flushingPractice || !session.value || !rows.length) return;
+  flushingPractice = true;
+  const done: typeof rows = [];
+  const waits = (e: unknown) => e instanceof ApiError && (e.code === 'network' || e.code === 'forbidden');
+  try {
+    await api.savePracticeResults(rows);
+    done.push(...rows);
+  } catch (e) {
+    // one row that the server refuses must not hold back the others
+    if (!waits(e))
+      for (const r of rows)
+        try {
+          await api.savePracticeResults([r]);
+          done.push(r);
+        } catch (e2) {
+          if (waits(e2)) break;
+          done.push(r);
+        }
+  } finally {
+    flushingPractice = false;
+  }
+  if (!done.length || !session.value) return;
+  const left = { ...pendingPractice.value };
+  for (const r of done) if (left[r.qid] === r.result) delete left[r.qid];
+  setPendingPractice(left);
+  if (Object.keys(left).length) void flushPractice(); // answered meanwhile
+}
+
+// ---- small things kept only on this device, per account (lib/store)
+const me = () => session.peek()?.userId || 'none';
+export const readMine = (name: string) => readLocal(me(), name);
+export const writeMine = (name: string, value: unknown) => writeLocal(me(), name, value);
 
 window.addEventListener('online', () => {
   online.value = true;
   void flushProgress();
+  void flushPractice();
   if (fromCache.value) void loadAll();
 });
 window.addEventListener('offline', () => (online.value = false));
-setInterval(() => Object.keys(pendingProgress.value).length && online.value && void flushProgress(), 30_000);
+setInterval(() => {
+  if (!online.value) return;
+  if (Object.keys(pendingProgress.value).length) void flushProgress();
+  if (Object.keys(pendingPractice.value).length) void flushPractice();
+}, 30_000);
 
 export function errText(e: unknown, map: Record<string, string>): string {
   const code = e instanceof ApiError ? e.code : 'unknown';

@@ -1,0 +1,92 @@
+// Flashcards from the terms of a course, and the Leitner boxes that decide when a card comes back.
+// Pure, no runtime imports except text.ts.
+import type { Lesson } from '../types';
+import { norm } from './text.ts';
+
+export interface Card {
+  id: string;
+  unitId: string;
+  blockId: string;
+  term: string;
+  aliases: string[];
+  /** Markdown */
+  def: string;
+  by: string | null;
+}
+
+/** One card per term of a lesson. A term that has both a definition box and a glossary row keeps the box: it is the exact wording. */
+export function cardsOfLesson(l: Lesson): Card[] {
+  const out = new Map<string, Card>();
+  const add = (blockId: string, term: unknown, def: unknown, aliases: unknown, by: unknown) => {
+    if (typeof term !== 'string' || typeof def !== 'string' || !term.trim() || !def.trim()) return;
+    const key = norm(term);
+    const names = (Array.isArray(aliases) ? aliases : []).filter((a): a is string => typeof a === 'string' && !!a.trim());
+    const old = out.get(key);
+    if (old) {
+      for (const a of names) if (!old.aliases.some((x) => norm(x) === norm(a))) old.aliases.push(a);
+      return;
+    }
+    out.set(key, { id: `${l.unit_id}|${key}`, unitId: l.unit_id, blockId, term: term.trim(), aliases: [...names], def, by: typeof by === 'string' && by.trim() ? by.trim() : null });
+  };
+  for (const b of l.blocks || []) if (b.type === 'definition') add(b.id, b.term, b.text, b.aliases, b.by);
+  for (const b of l.blocks || []) if (b.type === 'concepts') for (const r of b.rows || []) if (r) add(b.id, r.term, r.def, r.aliases, r.by);
+  return [...out.values()];
+}
+
+export interface BoxState {
+  /** 1 to BOXES */
+  box: number;
+  /** day number (see dayNumber) from which the card is due */
+  due: number;
+}
+export type Boxes = Record<string, BoxState>;
+/** Days until a card comes back after it was known, by the box it moved to. */
+export const BOX_DAYS = [0, 0, 1, 3, 7, 14];
+export const BOXES = 5;
+/** The calendar day on this device, as a running number. */
+export const dayNumber = (d: Date) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+
+export const isDue = (s: BoxState | undefined, today: number) => !s || s.due <= today;
+
+/** "ידעתי" moves a due card one box up; "עוד פעם" sends it back to the first. Knowing a card before its day changes nothing. */
+export function answerCard(s: BoxState | undefined, known: boolean, today: number): BoxState {
+  if (!known) return { box: 1, due: today };
+  if (s && !isDue(s, today)) return s;
+  const box = Math.min(BOXES, (s?.box ?? 1) + 1);
+  return { box, due: today + BOX_DAYS[box] };
+}
+
+export interface CardCounts {
+  total: number;
+  /** never answered */
+  fresh: number;
+  /** due today, new ones included */
+  due: number;
+  /** in the two upper boxes */
+  strong: number;
+}
+export function countCards(cards: Card[], boxes: Boxes, today: number): CardCounts {
+  return {
+    total: cards.length,
+    fresh: cards.filter((c) => !boxes[c.id]).length,
+    due: cards.filter((c) => isDue(boxes[c.id], today)).length,
+    strong: cards.filter((c) => (boxes[c.id]?.box ?? 0) >= BOXES - 1).length,
+  };
+}
+/** The cards of a round: those due today, weakest box first and in the order of the lessons inside a box; or all of them. */
+export function roundOf(cards: Card[], boxes: Boxes, today: number, all: boolean): Card[] {
+  const list = all ? cards : cards.filter((c) => isDue(boxes[c.id], today));
+  return list
+    .map((c, i) => ({ c, i, box: boxes[c.id]?.box ?? 1 }))
+    .sort((a, b) => a.box - b.box || a.i - b.i)
+    .map((x) => x.c);
+}
+/** A card that was not known goes to the end of the round. */
+export const nextQueue = (queue: string[], known: boolean) => (known ? queue.slice(1) : [...queue.slice(1), queue[0]]);
+/** Whatever was in storage -> boxes; broken entries are dropped. */
+export function parseBoxes(x: unknown): Boxes {
+  const out: Boxes = {};
+  if (x && typeof x === 'object')
+    for (const [id, s] of Object.entries(x as Record<string, BoxState>)) if (s && typeof s.box === 'number' && typeof s.due === 'number') out[id] = { box: Math.min(BOXES, Math.max(1, Math.round(s.box))), due: s.due };
+  return out;
+}

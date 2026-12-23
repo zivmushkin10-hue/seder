@@ -18,6 +18,7 @@ import type {
   ReadingPosition,
   Recording,
   ReportStatus,
+  SearchRow,
   Session,
   SummaryAdminRow,
   SummaryInput,
@@ -25,6 +26,7 @@ import type {
   SummaryReportRow,
   Unit,
 } from '../types';
+import type { BackupTable } from '../lib/backup';
 
 export type Bucket = 'materials' | 'summaries';
 
@@ -57,6 +59,10 @@ export interface Api {
   /** Lessons with blocks for a set of units (question bank). */
   listLessons(unitIds: string[]): Promise<Lesson[]>;
   listChangelog(unitId: string): Promise<ChangelogRow[]>;
+  /** Corrections of all lessons since a moment, newest first. */
+  listRecentChangelog(since: string): Promise<ChangelogRow[]>;
+  /** rpc search_site: up to 60 rows, best first. Needs at least two letters. */
+  search(query: string): Promise<SearchRow[]>;
   listMaterials(courseSlug?: string): Promise<Material[]>;
   getMaterial(id: string): Promise<Material | null>;
   /** Recordings of one course on the college's site (table `recordings`), oldest first. */
@@ -71,7 +77,7 @@ export interface Api {
   listReadingPositions(): Promise<ReadingPosition[]>;
   setReadingPosition(unitId: string, blockId: string): Promise<void>;
   listPracticeResults(): Promise<PracticeRow[]>;
-  savePracticeResult(qid: string, result: PracticeResult): Promise<void>;
+  savePracticeResults(rows: { qid: string; result: PracticeResult }[]): Promise<void>;
 
   // ---- summaries
   listSummaries(courseSlug: string | null, unitId: string | null): Promise<SummaryListItem[]>;
@@ -106,5 +112,7 @@ export interface Api {
     insertMaterial(row: MaterialInsert): Promise<Material>;
     updateMaterial(id: string, patch: Partial<MaterialInsert>): Promise<void>;
     deleteMaterial(id: string, storagePath: string | null): Promise<void>;
+    /** Every row of a content table, for the backup file. `onRows` gets the running count. */
+    readTable(table: BackupTable, onRows?: (count: number) => void): Promise<unknown[]>;
   };
 }

@@ -60,6 +60,8 @@ export interface LessonIndexRow {
   published: boolean;
   version: number;
   updated_at: string;
+  /** when members could first read it; null for a draft */
+  published_at?: string | null;
 }
 
 export interface Lesson extends LessonIndexRow {
@@ -159,6 +161,13 @@ export interface ThinkerCardBlock extends B<'thinker_card'> {
   objection: string;
 }
 export type Confidence = 'high' | 'disputed' | 'open';
+/** A question of a mock exam, and a figure that belongs to it, carry the same two fields. */
+export interface InExam {
+  /** which mock exam of the lesson (1 or 2) */
+  exam?: number | null;
+  /** its place in that exam */
+  exam_n?: number | null;
+}
 export interface PastExamBlock extends B<'past_exam'> {
   /** e.g. "ir-2025A-9"; shown to students through lib/labels.ts */
   qid: string;
@@ -178,7 +187,7 @@ export interface PastExamBlock extends B<'past_exam'> {
   must_include?: string[] | null;
   limit?: string | number | null;
 }
-export interface McqBlock extends B<'mcq'> {
+export interface McqBlock extends B<'mcq'>, InExam {
   qid: string;
   author?: string | null;
   stem: string;
@@ -187,7 +196,7 @@ export interface McqBlock extends B<'mcq'> {
   explanation?: string | null;
   tags?: string[] | null;
 }
-export interface WrittenBlock extends B<'written'> {
+export interface WrittenBlock extends B<'written'>, InExam {
   qid: string;
   stem: string;
   limit?: string | number | null;
@@ -299,7 +308,7 @@ export interface CurveFigure {
 }
 export type Figure = LevelsFigure | FlowFigure | MatrixFigure | SpectrumFigure | TimelineFigure | BarsFigure | CurveFigure;
 export type FigureKind = Figure['kind'];
-export type FigureBlock = B<'figure'> & Figure;
+export type FigureBlock = B<'figure'> & Figure & InExam;
 
 export type Block =
   | KeyPointBlock
@@ -323,6 +332,20 @@ export type Block =
   | ReadingGuideBlock
   | QuickCheckBlock
   | NotCoveredBlock;
+
+/** Row of rpc search_site. `snippet` is a raw excerpt: clean it with lib/search before showing it. */
+export type SearchKind = 'unit' | 'term' | 'text' | 'question' | 'file';
+export interface SearchRow {
+  kind: SearchKind;
+  course_slug: string | null;
+  unit_id: string | null;
+  block_id: string | null;
+  /** kind 'file': the id of the material */
+  ref_id: string | null;
+  title: string | null;
+  snippet: string | null;
+  score: number;
+}
 
 /** A recording of a course meeting on the college's site, or the folder that holds all of them. */
 export type RecordingKind = 'lecture' | 'tutorial' | 'folder';

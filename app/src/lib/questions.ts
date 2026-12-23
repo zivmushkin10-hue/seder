@@ -1,5 +1,5 @@
 // Builds the practice question bank from lesson blocks.
-import type { Block, Confidence, Lesson, PastExamBlock } from '../types';
+import type { Block, Confidence, FigureBlock, Lesson, PastExamBlock } from '../types';
 
 export type QKind = 'choice' | 'self';
 export interface Question {
@@ -23,6 +23,11 @@ export interface Question {
   alsoIn?: string[];
   /** a choice question whose answer nobody knows: the pick is not graded and no result is saved */
   ungraded?: boolean;
+  /** a question of a mock exam: which exam of the lesson, and its place in it */
+  exam?: number;
+  examN?: number;
+  /** the figure that belongs to the question */
+  figure?: FigureBlock;
 }
 
 /** `answer` may be a 0-based index, the option text, or a letter (א/ב/ג/ד, a/b/c/d). */
@@ -73,7 +78,40 @@ export function questionsOfBlock(b: Block, unitId: string, version: number): Que
       return [];
   }
 }
+const examKey = (b: Block): string | null => {
+  const { exam, exam_n } = b as { exam?: unknown; exam_n?: unknown };
+  return typeof exam === 'number' && typeof exam_n === 'number' ? `${exam}#${exam_n}` : null;
+};
 export function questionsOfLesson(l: Lesson): Question[] {
-  return (l.blocks || []).flatMap((b) => questionsOfBlock(b, l.unit_id, l.version));
+  const figures = new Map<string, FigureBlock>();
+  for (const b of l.blocks || []) if (b.type === 'figure' && examKey(b)) figures.set(examKey(b)!, b);
+  return (l.blocks || []).flatMap((b) => {
+    const qs = questionsOfBlock(b, l.unit_id, l.version);
+    const k = b.type === 'mcq' || b.type === 'written' ? examKey(b) : null;
+    if (!k || (b.type !== 'mcq' && b.type !== 'written')) return qs;
+    return qs.map((q) => ({ ...q, exam: b.exam!, examN: b.exam_n!, figure: figures.get(k) }));
+  });
+}
+/** The mock exams of a lesson, each with its questions in order. */
+export function mockExams(l: Lesson): { n: number; questions: Question[] }[] {
+  const by = new Map<number, Question[]>();
+  for (const q of questionsOfLesson(l)) if (q.exam != null) by.set(q.exam, [...(by.get(q.exam) || []), q]);
+  return [...by.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([n, qs]) => ({ n, questions: qs.filter((q, i) => qs.findIndex((x) => x.qid === q.qid) === i).sort((a, b) => a.examN! - b.examN!) }));
+}
+/** Questions of a mock exam stay out of the mixed practice of a course, so the exam is not seen before it is taken. */
+export const outsideMocks = (qs: Question[]) => qs.filter((q) => q.exam == null);
+/** What a quick exam draws from: choice questions with a decided answer, each once, none from a mock exam. */
+export function quickExamPool(lessons: Lesson[]): Question[] {
+  const seen = new Set<string>();
+  return outsideMocks(lessons.flatMap(questionsOfLesson)).filter((q) => {
+    if (q.kind !== 'choice' || q.ungraded || (q.correct ?? -1) < 0) return false;
+    // the options are part of it: "איזו טענה נכונה?" can open many questions
+    const stem = 's:' + [q.stem, ...q.options!].join('|').replace(/\s+/g, ' ').trim();
+    if (seen.has(q.qid) || seen.has(stem)) return false;
+    seen.add(q.qid).add(stem);
+    return true;
+  });
 }
 export const SOURCE_LABEL: Record<Question['source'], string> = { mcq: 'שאלת תרגול', past_exam: 'ממבחן עבר', written: 'שאלה פתוחה', quick_check: 'בדיקה מהירה' };

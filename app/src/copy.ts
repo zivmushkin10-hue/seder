@@ -77,7 +77,7 @@ export const CATEGORY_LABEL: Record<MaterialCategory, string> = {
   past_exam: 'מבחני עבר',
   syllabus: 'סילבוס',
   summary_claude: 'סיכומי האתר',
-  other: 'אחר',
+  other: 'חומר נוסף',
 };
 
 export const SUMMARY_KIND_ORDER: SummaryKind[] = ['lecture', 'exam', 'solved', 'formula', 'other'];

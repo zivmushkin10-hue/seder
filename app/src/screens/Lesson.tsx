@@ -71,6 +71,46 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   const [tocOpen, setTocOpen] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
   const [resumeDismissed, setResumeDismissed] = useState(false);
+  const [reading, setReading] = useState(false);
+
+  // Reading in full screen: the app's own bars go away, and where the browser allows it (not on iPhone) so do the browser's.
+  const enterReading = () => {
+    setReading(true);
+    const el = document.documentElement as HTMLElement & { requestFullscreen?: () => Promise<void> };
+    try {
+      el.requestFullscreen?.().catch(() => {});
+    } catch {
+      /* reading mode without the browser's full screen */
+    }
+  };
+  const exitReading = () => {
+    setReading(false);
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  };
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('is-reading', reading);
+    if (!reading) return;
+    const onFs = () => {
+      if (!document.fullscreenElement) setReading(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement && !root.classList.contains('sheet-open')) setReading(false);
+    };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('keydown', onKey);
+      root.classList.remove('is-reading');
+    };
+  }, [reading]);
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    },
+    [],
+  );
   const startPos = useRef(positions.peek()[unitId]?.block_id || null);
   const lesson = data?.lesson || null;
   const blocks = lesson?.blocks || [];
@@ -174,9 +214,14 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
       footer={unit && lesson ? <StatusPicker unitId={unitId} compact /> : undefined}
       actions={
         lesson && (
-          <button class="iconbtn" onClick={() => openReport(null, 'השיעור כולו')} aria-label="דיווח על טעות בשיעור">
-            <Icon name="flag" />
-          </button>
+          <>
+            <button class="iconbtn" onClick={enterReading} aria-label="קריאה במסך מלא" title="קריאה במסך מלא">
+              <Icon name="expand" />
+            </button>
+            <button class="iconbtn" onClick={() => openReport(null, 'השיעור כולו')} aria-label="דיווח על טעות בשיעור">
+              <Icon name="flag" />
+            </button>
+          </>
         )
       }
     >
@@ -193,6 +238,11 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
         </Empty>
       )}
 
+      {lesson && reading && (
+        <button class="read-exit" onClick={exitReading} aria-label="יציאה ממסך מלא" title="יציאה ממסך מלא">
+          <Icon name="shrink" />
+        </button>
+      )}
       {lesson && (
         <article class="lesson">
           <header class="lesson-head">
@@ -254,6 +304,9 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                 </span>
               </li>
             </ul>
+            <button class="btn btn-small read-toggle" onClick={reading ? exitReading : enterReading} aria-pressed={reading}>
+              <Icon name={reading ? 'shrink' : 'expand'} size={18} /> {reading ? 'יציאה ממסך מלא' : 'קריאה במסך מלא'}
+            </button>
             <div class="lesson-status">
               <div class="ladder-track" aria-hidden="true">
                 {LESSON_STATUS_ORDER.map((_, i) => (

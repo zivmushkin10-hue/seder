@@ -1691,3 +1691,73 @@
     display: block;
   }
 }
+
+/* ---------- reading in full screen: the lesson alone, without the app's bars */
+.read-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: var(--s-3);
+}
+.read-exit {
+  position: fixed;
+  inset-block-end: calc(16px + var(--safe-b));
+  inset-inline-end: calc(16px + var(--safe-e));
+  z-index: 26;
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 50%;
+  border: 1.5px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.14);
+  opacity: 0.92;
+}
+.read-exit:hover {
+  opacity: 1;
+  color: var(--accent);
+}
+.sheet-open .read-exit {
+  display: none;
+}
+.is-reading .top,
+.is-reading .rail,
+.is-reading .tabbar,
+.is-reading .foot {
+  display: none;
+}
+.is-reading .app {
+  display: block;
+}
+.is-reading .screen,
+.is-reading .screen.has-foot {
+  padding-block-end: var(--safe-b);
+}
+.is-reading .page {
+  padding-block-start: calc(var(--s-4) + var(--safe-t));
+}
+.is-reading .toc-bar {
+  inset-block-start: 0;
+  padding-block-start: var(--safe-t);
+}
+.is-reading .lesson {
+  margin-inline: auto;
+}
+@media (min-width: 1240px) {
+  .is-reading .toc-side {
+    inset-block-start: var(--s-5);
+    max-block-size: calc(100vh - var(--s-7));
+  }
+}
+@media print {
+  .read-toggle,
+  .read-exit {
+    display: none !important;
+  }
+}
+html:fullscreen {
+  background: var(--paper);
+  overflow-y: auto;
+}

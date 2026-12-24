@@ -94,7 +94,8 @@
   --nav-h: 0px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --safe-t: env(safe-area-inset-top, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
+  /* the home indicator needs less than the full inset; the rest only made the bars heavy */
+  --safe-b: max(env(safe-area-inset-bottom, 0px) - 10px, 0px);
   --safe-s: env(safe-area-inset-right, 0px);
   --safe-e: env(safe-area-inset-left, 0px);
 }

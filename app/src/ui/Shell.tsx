@@ -93,7 +93,12 @@ export function Page({ title, back, actions, children, wide, inner, footer, docT
     if (!accent) return;
     const c = getComputedStyle(document.documentElement).getPropertyValue(accent.replace(/^var\(--c-(.*)\)$/, '--b-$1')).trim();
     if (c) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c);
-    return applyTheme;
+    // the installed app draws under the phone's white clock and battery: that strip takes the line's colour
+    if (c) document.documentElement.style.setProperty('--strip', c);
+    return () => {
+      document.documentElement.style.removeProperty('--strip');
+      applyTheme();
+    };
   }, [accent]);
   return (
     <div class={'screen' + (footer ? ' has-foot' : '') + (accent ? ' is-line' : '') + (back != null ? ' is-sub' : '') + (home ? ' is-home' : '')} style={accent ? { '--accent': accent, '--block': accent.replace('--c-', '--b-') } : undefined}>

@@ -88,8 +88,8 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: '#14213d',
+        theme_color: '#14213d',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -100,7 +100,7 @@ export default defineConfig({
         // App shell only. Lesson content is cached separately in IndexedDB after sign-in.
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
         // the lazy pdf-lib chunk (~420 kB, only used while uploading photos) stays out of the precache
-        globIgnores: ['**/KaTeX_*', '**/404.html', '**/pdflib-*.js'],
+        globIgnores: ['**/splash/*', '**/KaTeX_*', '**/404.html', '**/pdflib-*.js'],
         navigateFallback: base + 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

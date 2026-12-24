@@ -2309,3 +2309,38 @@ div.adm-form {
 .go-first {
   margin-block: 0 var(--s-4);
 }
+
+/* ---------- installed on the home screen */
+/* iPhone: the page runs under the clock and battery, whose text is always white, so the strip is never light.
+   In a browser tab the inset is 0 and nothing is drawn. */
+body::before {
+  content: '';
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--safe-t);
+  background: var(--strip, var(--bar));
+  z-index: 90;
+  pointer-events: none;
+}
+@media (display-mode: standalone) {
+  /* iOS measures the window without the strip above; this gives the page its full height back */
+  html {
+    min-block-size: calc(100% + var(--safe-t));
+  }
+  /* an app does not select the text of its own buttons on a long press */
+  .top,
+  .tabbar,
+  .foot,
+  button,
+  nav a {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+@media print {
+  body::before {
+    display: none;
+  }
+}

@@ -976,3 +976,9 @@ test('review: what a lesson leaves for the days before the exam', () => {
   assert.equal(digestOf([{ id: 'a', type: 'summary', text: 'תקציר' }]), null);
   assert.equal(digestOf(null), null);
 });
+
+test('a mock exam without question numbers stays on its page and out of every practice', () => {
+  const l = lessonOf([{ id: 'w1', type: 'written', qid: 'w1', stem: 's', model_answer: 'm', exam: 1 }, mcq('free')]);
+  assert.deepEqual(questionsOfLesson(l).map((q) => q.qid), ['free']);
+  assert.equal(mockExams(l).length, 0);
+});

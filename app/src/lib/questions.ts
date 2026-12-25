@@ -89,6 +89,8 @@ export function questionsOfLesson(l: Lesson): Question[] {
   const figures = new Map<string, FigureBlock>();
   for (const b of l.blocks || []) if (b.type === 'figure' && examKey(b)) figures.set(examKey(b)!, b);
   return (l.blocks || []).flatMap((b) => {
+    // a mock exam that is read on its page (`exam` without `exam_n`): its questions need their choice and their passage around them
+    if (b.type === 'written' && b.exam != null && b.exam_n == null) return [];
     const qs = questionsOfBlock(b, l.unit_id, l.version);
     const k = b.type === 'mcq' || b.type === 'written' ? examKey(b) : null;
     if (!k || (b.type !== 'mcq' && b.type !== 'written')) return qs;

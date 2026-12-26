@@ -85,7 +85,7 @@ export type Origin =
   | 'last_year_summary'
   | 'textbook'
   | 'general_knowledge'
-  | 'claude';
+  | 'site';
 
 /** A pointer to a recording of the course, or to a slide of the unit's deck.
  *  Students are sent to a recording (its date, and a link when there is one), not to a minute in it:
@@ -373,7 +373,6 @@ export type MaterialCategory =
   | 'text'
   | 'past_exam'
   | 'syllabus'
-  | 'summary_claude'
   | 'other';
 
 export interface Material {

@@ -52,7 +52,7 @@ export const DISPUTED_LABEL = 'שנוי במחלוקת';
 export const HIGH_CONFIDENCE_LABEL = 'ביטחון גבוה בתשובה';
 export const OPEN_KEY_LABEL = 'שאלה פתוחה: אין מפתח רשמי, התשובה לא הוכרעה';
 
-export const CATEGORY_ORDER: MaterialCategory[] = ['syllabus', 'slides', 'text', 'exercise', 'solution', 'formula', 'summary_claude', 'past_exam', 'other'];
+export const CATEGORY_ORDER: MaterialCategory[] = ['syllabus', 'slides', 'text', 'exercise', 'solution', 'formula', 'past_exam', 'other'];
 export const CATEGORY_LABEL: Record<MaterialCategory, string> = {
   slides: 'מצגות',
   exercise: 'דפי תרגול',
@@ -61,7 +61,6 @@ export const CATEGORY_LABEL: Record<MaterialCategory, string> = {
   text: 'טקסטים',
   past_exam: 'מבחני עבר',
   syllabus: 'סילבוס',
-  summary_claude: 'סיכומי האתר',
   other: 'חומר נוסף',
 };
 
@@ -125,7 +124,7 @@ export const ERROR_TEXT: Record<ApiErrorCode, string> = {
 // ---- placeholder long texts (see note at the top of the file)
 export const FIRST_RUN_NOTICE: string[] = [
   'האתר פרטי וסגור לחברי המחזור. לא משתפים את קוד המחזור או את החומרים מחוץ למחזור.',
-  'השיעורים נכתבו בעזרת Claude לפי חומרי הקורס. הם לא רשמיים ועלולות להיות בהם טעויות. מה שהמרצה אמר הוא הקובע, ואם מצאתם טעות, דווחו עליה מתוך השיעור.',
+  'השיעורים נכתבו לפי חומרי הקורס. הם לא רשמיים ועלולות להיות בהם טעויות. מה שהמרצה אמר הוא הקובע, ואם מצאתם טעות, דווחו עליה מתוך השיעור.',
   'המעקב האישי שלכם גלוי רק לכם. גם מנהל האתר לא רואה אותו.',
   'נשמרים רק כתובת המייל, השם שבחרתם והדברים שאתם מסמנים או מעלים. לא נשלחים מיילים.',
 ];

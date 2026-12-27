@@ -10,7 +10,6 @@ export type NewsItem =
   | { kind: 'fix'; key: string; at: string; course: string; unitId: string; blockId: string | null; note: string; count: number };
 
 export const FIX_DAYS = 30;
-export const HOME_NEWS = 6;
 
 export interface NewsInput {
   announcements: Announcement[];

@@ -811,12 +811,6 @@ textarea,
   .go-main strong {
     font-size: var(--t-xl);
   }
-  .home-cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 var(--s-7);
-    align-items: start;
-  }
 }
 
 /* ---------- a line: head, stops */

@@ -224,19 +224,20 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
 {
   const { ctx, page, errors } = await fresh();
   await open(page, '/');
-  const n = await page.evaluate(() => ({ rows: document.querySelectorAll('.newslist > li').length, text: document.querySelector('.newslist').innerText, marks: document.querySelectorAll('.badge-new').length }));
-  ok('news: at most six rows, lessons of one day in one row, nothing "updated"', n.rows === 6 && n.text.includes('4 שיעורים חדשים ביחב"ל') && !n.text.includes('עודכן'), n.text.replace(/\n+/g, ' | '));
-  ok('news: nothing is marked on a first visit', n.marks === 0);
-  await page.evaluate(() => localStorage.setItem('seder.u.me.news.visit', JSON.stringify({ since: null, last: Date.now() - 1.5 * 864e5 })));
-  await page.reload({ waitUntil: 'networkidle0' });
-  ok('news: what came after the last visit is marked, also after a reload', (await page.$$('.badge-new')).length === 3 && (await page.reload({ waitUntil: 'networkidle0' }), (await page.$$('.badge-new')).length === 3));
-  await click(page, 'a[href="/news"]');
-  ok('news: the whole list', (await page.$$('.newslist > li')).length > 6 && !(await text(page, '.newslist')).includes('מחוץ לחלון'));
+  ok('news: not on the home page', !(await page.$('.newslist')) && !(await page.$('a[href="/news"]')));
   await open(page, '/');
   await click(page, '.welcome a');
   ok('help: opened from the card', page.url().endsWith('/help') && (await text(page, '.help')).includes('אינם רשמיים'));
   await open(page, '/');
   ok('help: the card is shown once', !(await page.$('.welcome')));
+  await open(page, '/help');
+  await click(page, 'a[href="/news"]');
+  const n = await page.evaluate(() => ({ rows: document.querySelectorAll('.newslist > li').length, text: document.querySelector('.newslist').innerText, marks: document.querySelectorAll('.badge-new').length }));
+  ok('news: opened from help, the whole list, lessons of one day in one row, nothing "updated"', n.rows > 6 && n.text.includes('4 שיעורים חדשים ביחב"ל') && !n.text.includes('עודכן') && !n.text.includes('מחוץ לחלון'), n.text.replace(/\n+/g, ' | '));
+  ok('news: nothing is marked on a first visit', n.marks === 0);
+  await page.evaluate(() => localStorage.setItem('seder.u.me.news.visit', JSON.stringify({ since: null, last: Date.now() - 1.5 * 864e5 })));
+  await page.reload({ waitUntil: 'networkidle0' });
+  ok('news: what came after the last visit is marked, also after a reload', (await page.$$('.badge-new')).length === 3 && (await page.reload({ waitUntil: 'networkidle0' }), (await page.$$('.badge-new')).length === 3));
   await open(page, '/me');
   ok('help: linked from the profile', await page.$('.profile-help[href="/help"]'));
   await open(page, '/admin/backup');

@@ -127,7 +127,6 @@ scenes.push(
   { name: 'cards-back', path: '/c/ir/cards?go=due', run: async (p) => click(p, '.card-foot .btn') },
   { name: 'cards-end', path: '/c/ir/cards?unit=ir-02&go=all', run: async (p) => { for (let i = 0; i < 2; i++) { await click(p, '.card-foot .btn'); await click(p, '.card-yes'); } } },
   { name: 'news', path: '/news', store: { 'news.visit': { since: null, last: Date.now() - 1.5 * 864e5 } } },
-  { name: 'home-news', path: '/', store: { 'news.visit': { since: null, last: Date.now() - 1.5 * 864e5 } }, run: async (p) => { await p.evaluate(() => document.querySelector('#new-h').scrollIntoView()); } },
   { name: 'help', path: '/help' },
   { name: 'admin-backup', path: '/admin/backup', run: async (p) => { await click(p, '.adm-form .btn-primary'); await sleep(4500); } },
   { name: 'admin-backup-error', path: '/admin/backup', run: async (p) => { await p.evaluate(() => localStorage.setItem('seder.mock.backup', 'fail')); await click(p, '.adm-form .btn-primary'); await sleep(2500); } },

@@ -6,11 +6,9 @@ import { courseBySlug, courseCounts, courses, examEvents, statusOf, unitsByCours
 import { daysUntil } from '../lib/dates';
 import { firstLesson, hereNow } from '../lib/here';
 import { lineName } from '../lib/labels';
-import { HOME_NEWS } from '../lib/news';
 import { L, Link } from '../ui/basics';
 import { canReview, ReviewLink } from '../ui/ExamLinks';
 import { Icon } from '../ui/icons';
-import { allNews, NewsList, useLastVisit } from '../ui/news';
 import { LineMap } from '../ui/LineMap';
 import { Ring } from '../ui/Ring';
 import { Page, SearchButton } from '../ui/Shell';
@@ -24,8 +22,6 @@ export function Home() {
   // the first exam of the coming two weeks whose course has something to go over
   const near = courses.value.map((c) => nextExamOf(c.slug)).filter((r) => examIsNear(r) && canReview(r!.course.slug)).sort((a, b) => a!.days - b!.days)[0];
   const week = examEvents.value.map((e) => ({ e, d: daysUntil(e.date) })).filter((x) => x.d >= 0 && x.d <= 7).sort((a, b) => a.d - b.d);
-  const since = useLastVisit();
-  const news = allNews();
   const [helpCard, setHelpCard] = useState(showHelpCard);
 
   return (
@@ -100,7 +96,6 @@ export function Home() {
         </aside>
       )}
 
-      <div class="home-cols">
       <section class="block" aria-labelledby="week-h">
         <h2 class="h-sec" id="week-h">
           השבוע
@@ -132,21 +127,6 @@ export function Home() {
           <p class="muted">אין תגבורים או מבחנים בשבעת הימים הקרובים.</p>
         )}
       </section>
-
-      <section class="block" aria-labelledby="new-h">
-        <div class="h-row">
-          <h2 class="h-sec" id="new-h">
-            מה חדש
-          </h2>
-          {news.length > 0 && (
-            <Link to="/news" class="more" aria-label="מה חדש, הכול">
-              הכול
-            </Link>
-          )}
-        </div>
-        {news.length ? <NewsList items={news.slice(0, HOME_NEWS)} since={since} /> : <p class="muted">עוד אין עדכונים.</p>}
-      </section>
-      </div>
       {!helpCard && (
         <p class="home-help">
           <Link to="/help" class="more">

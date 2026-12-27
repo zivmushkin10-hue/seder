@@ -391,7 +391,7 @@ export interface Material {
 }
 export type MaterialInsert = Omit<Material, 'id' | 'created_at'>;
 
-export type ExamEventKind = 'exam_a' | 'exam_b' | 'reinforcement' | 'other';
+export type ExamEventKind = 'exam_a' | 'exam_b' | 'reinforcement' | 'assignment' | 'quiz' | 'other';
 export interface ExamEvent {
   id: string | number;
   course_slug: string | null;

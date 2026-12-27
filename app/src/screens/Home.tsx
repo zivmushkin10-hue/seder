@@ -124,7 +124,7 @@ export function Home() {
             ))}
           </ul>
         ) : (
-          <p class="muted">אין תגבורים או מבחנים בשבעת הימים הקרובים.</p>
+          <p class="muted">אין הגשות, תגבורים או מבחנים בשבעת הימים הקרובים.</p>
         )}
       </section>
       {!helpCard && (

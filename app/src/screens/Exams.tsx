@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { offerOf, useBank } from '../lib/bank';
 import { fmtDate, fmtWeekday, inDays } from '../lib/dates';
-import { EVENT_KIND_LABEL, examIsNear, examRows, nextExamOf, otherEvents, type ExamRow } from '../lib/exams';
+import { dueEvents, EVENT_KIND_LABEL, examIsNear, examRows, nextExamOf, otherEvents, type ExamRow } from '../lib/exams';
 import { REVIEW_TEXT } from '../copy';
 import { buildIcs, downloadBlob } from '../lib/ics';
 import { useLoad } from '../lib/hooks';
@@ -83,7 +83,8 @@ export function Exams() {
   };
 
   return (
-    <Page title="מבחנים">
+    <Page title="מבחנים והגשות">
+      <Due />
       {!a.length && !b.length && <Empty icon="calendar" title="לוח המבחנים עוד לא הוזן" />}
       {a.length > 0 && (
         <section aria-labelledby="ex-a">
@@ -131,6 +132,49 @@ export function Exams() {
       )}
       <p class="fine page-foot">התאריכים לפי לוח המבחנים של המחזור. שינויים של המכללה מתעדכנים כאן ידנית, ולכן בדקו תמיד גם מול ההודעות הרשמיות.</p>
     </Page>
+  );
+}
+
+/** What has to be handed in, and the quizzes, before the exams themselves. */
+function Due() {
+  const list = dueEvents();
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby="ex-due">
+      <h2 class="h-sec" id="ex-due">
+        הגשות ובחנים
+      </h2>
+      <ul class="ruled">
+        {list.map((e) => {
+          const course = courses.value.find((c) => c.slug === e.course_slug);
+          const d = daysUntil(e.date);
+          return (
+            <li class="ev" style={e.course_slug ? { '--accent': `var(--c-${e.course_slug})` } : undefined} key={e.id}>
+              <span class="ev-day">
+                <strong>{d === 0 ? 'היום' : d === 1 ? 'מחר' : fmtWeekday(e.date)}</strong>
+                <L>{fmtDate(e.date)}</L>
+              </span>
+              <span class="ev-main">
+                <span class="ev-title">
+                  <span class="dot" aria-hidden="true" />
+                  {EVENT_KIND_LABEL[e.kind]}
+                  {course ? `: ${course.title}` : ''}
+                </span>
+                <span class="ev-sub">{[e.time_text, e.note].filter(Boolean).join(' · ')}</span>
+                <button
+                  class="linkbtn exam-cal"
+                  onClick={() => addToCalendar(`${EVENT_KIND_LABEL[e.kind]}: ${course?.title || ''}`, `event-${e.id}`, e.date, e.time_text, e.note)}
+                  aria-label={`הוספה ליומן: ${EVENT_KIND_LABEL[e.kind]} ${course?.title || ''}`}
+                >
+                  <Icon name="calendar" size={18} /> ליומן
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="fine">המועדים לפי אתר הקורס. לפני הגשה בדקו גם שם.</p>
+    </section>
   );
 }
 

@@ -317,6 +317,8 @@ export const examEvents: ExamEvent[] = [
   ...courses.map<ExamEvent>((c, i) => ({ id: i + 1, course_slug: c.slug, kind: 'exam_a', date: c.exam_a!, time_text: i % 2 ? '13:00' : '09:00', note: null })),
   ...courses.map<ExamEvent>((c, i) => ({ id: 20 + i, course_slug: c.slug, kind: 'exam_b', date: c.exam_b!, time_text: '09:00', note: null })),
   { id: 40, course_slug: 'micro', kind: 'reinforcement', date: new Date(now + 3 * 864e5).toISOString().slice(0, 10), time_text: '16:00–18:00', note: 'תגבור לדוגמה, חדר 204' },
+  { id: 44, course_slug: 'stat', kind: 'assignment', date: new Date(now + 1 * 864e5).toISOString().slice(0, 10), time_text: 'עד 23:59', note: 'מטלה לדוגמה. שאלות 6, 10, 12' },
+  { id: 45, course_slug: 'micro', kind: 'quiz', date: new Date(now + 9 * 864e5).toISOString().slice(0, 10), time_text: '09:30', note: 'בוחן לדוגמה' },
   { id: 41, course_slug: 'math', kind: 'reinforcement', date: new Date(now + 5 * 864e5).toISOString().slice(0, 10), time_text: '10:00–12:00', note: 'תגבור לדוגמה בזום' },
   { id: 43, course_slug: 'stat', kind: 'reinforcement', date: '2027-01-24', time_text: '12:00–14:00', note: 'תגבור לדוגמה' },
 ];

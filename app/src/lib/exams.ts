@@ -28,4 +28,7 @@ export const nextExamOf = (slug: string): ExamRow | null => [...examRows('exam_a
 export const REVIEW_DAYS = 14;
 export const examIsNear = (r: ExamRow | null) => !!r && r.days >= 0 && r.days <= REVIEW_DAYS;
 export const otherEvents = (): ExamEvent[] => examEvents.value.filter((e) => e.kind === 'reinforcement' || e.kind === 'other').sort((a, b) => a.date.localeCompare(b.date));
-export const EVENT_KIND_LABEL: Record<ExamEvent['kind'], string> = { exam_a: 'מועד א', exam_b: 'מועד ב', reinforcement: 'תגבור', other: 'אירוע' };
+/** Homework to hand in and quizzes that are still ahead, the nearest first. */
+export const dueEvents = (): ExamEvent[] =>
+  examEvents.value.filter((e) => (e.kind === 'assignment' || e.kind === 'quiz') && daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+export const EVENT_KIND_LABEL: Record<ExamEvent['kind'], string> = { exam_a: 'מועד א', exam_b: 'מועד ב', reinforcement: 'תגבור', assignment: 'הגשה', quiz: 'בוחן', other: 'אירוע' };

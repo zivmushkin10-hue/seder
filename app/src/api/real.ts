@@ -192,7 +192,7 @@ export const realApi: Api = {
 
   listCourses: () => q(sb().from('courses').select('*').order('sort')),
   listUnits: () => q(sb().from('units').select('*').order('sort')),
-  listLessonIndex: () => q(sb().from('lessons').select('unit_id,status,published,version,updated_at,published_at')),
+  listLessonIndex: () => q(sb().from('lessons').select('unit_id,status,published,version,updated_at,published_at,est_minutes:meta->est_minutes')),
   getLesson: (unitId) => q(sb().from('lessons').select('*').eq('unit_id', unitId).maybeSingle()),
   listLessons: (unitIds) => (unitIds.length ? q(sb().from('lessons').select('*').in('unit_id', unitIds)) : Promise.resolve([])),
   listChangelog: (unitId) =>

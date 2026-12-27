@@ -62,6 +62,8 @@ export interface LessonIndexRow {
   updated_at: string;
   /** when members could first read it; null for a draft */
   published_at?: string | null;
+  /** reading time, from the lesson's meta */
+  est_minutes?: number | null;
 }
 
 export interface Lesson extends LessonIndexRow {

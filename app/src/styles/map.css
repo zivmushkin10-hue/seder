@@ -1483,3 +1483,89 @@ bdi[dir='ltr'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- what to study today */
+.plan-lead {
+  margin-block: 0 var(--s-4);
+}
+.plan-lead.note {
+  display: block;
+  font-size: var(--t-md);
+}
+.plan-label {
+  margin-block: var(--s-4) var(--s-2);
+  font-weight: 500;
+}
+.plan-today,
+.plan-today + section {
+  margin-block-start: var(--s-6);
+}
+.plan-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-block: 12px;
+}
+.plan-item .roundel {
+  inline-size: 40px;
+  block-size: 40px;
+  font-size: 18px;
+}
+.plan-item.is-done .roundel {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.plan-main {
+  flex: 1;
+  min-inline-size: 0;
+}
+.plan-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+.plan-sub {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+.plan-ok {
+  color: var(--ok);
+  font-weight: 500;
+}
+.plan-item .btn {
+  flex: none;
+}
+.plan-end {
+  padding-block: var(--s-3);
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+.plan-due {
+  display: block;
+}
+.plan-due ul {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-line {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding-block: 2px;
+}
+.plan-set {
+  margin-block-start: var(--s-6);
+  border-block: 1px solid var(--rule);
+}
+.plan-set > summary {
+  min-block-size: var(--tap);
+  display: list-item;
+  padding-block: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.plan-set[open] {
+  padding-block-end: var(--s-4);
+}

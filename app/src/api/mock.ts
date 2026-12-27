@@ -189,7 +189,7 @@ export const mockApi: Api = {
   },
   async listLessonIndex() {
     await net();
-    return allLessons().map(({ unit_id, status, published, version, updated_at, published_at }) => ({ unit_id, status, published, version, updated_at, published_at }));
+    return allLessons().map(({ unit_id, status, published, version, updated_at, published_at, meta }) => ({ unit_id, status, published, version, updated_at, published_at, est_minutes: meta?.est_minutes }));
   },
   async getLesson(unitId) {
     await net();

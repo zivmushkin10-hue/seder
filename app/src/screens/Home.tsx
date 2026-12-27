@@ -13,6 +13,7 @@ import { LineMap } from '../ui/LineMap';
 import { Ring } from '../ui/Ring';
 import { Page, SearchButton } from '../ui/Shell';
 import { helpSeen, showHelpCard } from './Help';
+import { nextToday } from './Today';
 
 export function Home() {
   const here = hereNow(courses.value.map((c) => c.slug));
@@ -22,6 +23,7 @@ export function Home() {
   // the first exam of the coming two weeks whose course has something to go over
   const near = courses.value.map((c) => nextExamOf(c.slug)).filter((r) => examIsNear(r) && canReview(r!.course.slug)).sort((a, b) => a!.days - b!.days)[0];
   const week = examEvents.value.map((e) => ({ e, d: daysUntil(e.date) })).filter((x) => x.d >= 0 && x.d <= 7).sort((a, b) => a.d - b.d);
+  const plan = nextToday();
   const [helpCard, setHelpCard] = useState(showHelpCard);
 
   return (
@@ -52,6 +54,17 @@ export function Home() {
         </Link>
       )}
       <LineMap />
+
+      {examRows('exam_a').some((r) => r.days >= 0) && (
+        <Link to="/today" class="rowlink rowlink-solo">
+          <Icon name="calendar" />
+          <span class="rowlink-main">
+            <span class="rowlink-title">מה ללמוד היום</span>
+            <span class="rowlink-sub">{plan ? (plan.done ? 'סיימתם את מה שתוכנן להיום' : `הבא בתור: ${plan.title}`) : 'תוכנית יומית לפי המבחנים והזמן שלכם'}</span>
+          </span>
+          <Icon name="forward" />
+        </Link>
+      )}
 
       {near && (
         <div style={{ '--accent': `var(--c-${near.course.slug})`, '--block': `var(--b-${near.course.slug})` }}>

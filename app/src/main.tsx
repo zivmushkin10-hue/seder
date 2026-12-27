@@ -26,6 +26,7 @@ import { Courses } from './screens/Courses';
 import { Exams } from './screens/Exams';
 import { Help } from './screens/Help';
 import { Home } from './screens/Home';
+import { Today } from './screens/Today';
 import { News } from './screens/News';
 import { Profile } from './screens/Profile';
 import { Progress } from './screens/Progress';
@@ -115,6 +116,7 @@ function Routes() {
   if (p === '/summaries') return <Summaries />;
   if (p === '/summaries/new') return <SummaryUpload />;
   if (p === '/exams') return <Exams />;
+  if (p === '/today') return <Today />;
   if (p === '/search') return <Search />;
   if (p === '/news') return <News />;
   if (p === '/help') return <Help />;

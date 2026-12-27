@@ -2,6 +2,7 @@
 // (node --experimental-strip-types loads the TypeScript sources directly).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { addDays, afterItems, buildPlan, minutesNeeded, parseSettings, weekdayOf } from '../src/lib/plan.ts';
 import { BACKUP_TABLES, backupName, backupRows, buildBackup } from '../src/lib/backup.ts';
 import { splitBidi } from '../src/lib/bidi.ts';
 import { answerCard, capBoxes, cardsFor, cardsOfLesson, countCards, dayNumber, isDue, lastDayOf, nextQueue, parseBoxes } from '../src/lib/cards.ts';
@@ -981,4 +982,58 @@ test('a mock exam without question numbers stays on its page and out of every pr
   const l = lessonOf([{ id: 'w1', type: 'written', qid: 'w1', stem: 's', model_answer: 'm', exam: 1 }, mcq('free')]);
   assert.deepEqual(questionsOfLesson(l).map((q) => q.qid), ['free']);
   assert.equal(mockExams(l).length, 0);
+});
+
+// ---- what to study today
+const PC = (slug, examIn, ...left) => ({ slug, examIn, tasks: left.map((m, i) => ({ id: `${slug}-${i + 1}`, left: m })) });
+const studied = (days) => days.flatMap((d) => d.items.filter((i) => i.k === 'study').map((i) => ({ ...i, n: d.n })));
+
+test('plan: nothing is lost, units stay in order, new material ends before the day of review', () => {
+  const cs = [PC('a', 10, 30, 45, 30), PC('b', 14, 60, 60, 25), PC('c', 16, 40, 120)];
+  const { days, late } = buildPlan(cs, () => 60);
+  assert.deepEqual(late, []);
+  for (const c of cs) {
+    const mine = studied(days).filter((i) => i.slug === c.slug);
+    for (const t of c.tasks) assert.equal(mine.filter((i) => i.id === t.id).reduce((n, i) => n + i.m, 0), t.left);
+    assert.deepEqual([...new Set(mine.map((i) => i.id))], c.tasks.map((t) => t.id));
+    assert.ok(mine.every((i) => i.n < c.examIn - 1));
+    assert.deepEqual(days.find((d) => d.n === c.examIn).items, [{ k: 'exam', slug: c.slug }]);
+    assert.equal(days.find((d) => d.n === c.examIn - 1).items[0].k, 'review');
+  }
+  // the last piece may run over by less than ten minutes
+  assert.ok(days.every((d) => d.items.reduce((n, i) => n + (i.m || 0), 0) < 70));
+});
+
+test('plan: a day opens with the nearest exam, and another course gets a part of it', () => {
+  const { days } = buildPlan([PC('far', 30, 40, 40, 40), PC('near', 20, 30, 30, 30)], () => 90);
+  assert.equal(days[0].items[0].slug, 'near');
+  assert.ok(days[0].items.some((i) => i.slug === 'far'));
+});
+
+test('plan: days off stay empty, and too little time is reported with the time that is needed', () => {
+  const cs = [PC('a', 6, 100, 100)];
+  const off = (n) => n % 2 === 1;
+  assert.ok(buildPlan(cs, (n) => (off(n) ? 0 : 60)).days.filter((d) => off(d.n) && d.n < 5).every((d) => !d.items.length));
+  assert.deepEqual(buildPlan(cs, () => 20).late, ['a']);
+  const need = minutesNeeded(cs, (_, m) => m);
+  assert.equal(need, 40);
+  assert.deepEqual(buildPlan(cs, () => need).late, []);
+  assert.equal(minutesNeeded([PC('a', 1, 30)], (_, m) => m), null);
+});
+
+test('plan: a finished item leaves the plan, a part shortens it', () => {
+  const cs = [PC('a', 9, 30, 90)];
+  const [day] = buildPlan(cs, () => 60).days;
+  const rest = afterItems(cs, day.items);
+  assert.deepEqual(rest[0].tasks, [{ id: 'a-2', left: 60, begun: true }]);
+  assert.equal(day.items[1].part, true);
+  assert.equal(day.items[1].fin, false);
+});
+
+test('plan: settings of an unknown shape are not used', () => {
+  assert.equal(parseSettings(null), null);
+  assert.equal(parseSettings({ min: 'x' }), null);
+  assert.deepEqual(parseSettings({ min: 45, off: [6, 9], skip: ['ir'] }), { min: 45, off: [6], skip: ['ir'], unit: 60 });
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(weekdayOf('2026-12-27'), 0);
 });

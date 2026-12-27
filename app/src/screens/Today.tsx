@@ -155,12 +155,12 @@ export function Today() {
   const times = (
     <>
       <p class="plan-label" id="plan-min">
-        כמה זמן יש לכם ביום?
+        כמה דקות יש לכם ביום?
       </p>
       <div class="seg" role="group" aria-labelledby="plan-min">
         {TIMES.map((m) => (
           <button type="button" class={settings?.min === m ? 'is-on' : ''} aria-pressed={settings?.min === m} onClick={() => change({ ...(settings || DEFAULTS), min: m })}>
-            {m} דק'
+            <L>{m}</L>
           </button>
         ))}
       </div>

@@ -13,6 +13,7 @@ import type {
   PracticeRow,
   ProgressRow,
   ReadingPosition,
+  Contact,
   Recording,
   SummaryAdminRow,
   SummaryListItem,
@@ -289,6 +290,14 @@ export const materials: Material[] = [
   M(16, 'math', null, 'past_exam', 'מבחן לדוגמה', 'mock.pdf', 300_000),
   M(17, 'micro', 'micro-02', 'slides', 'ביקוש והיצע (דוגמה)', 'sd.pptx', 2_200_000),
   M(20, 'phil', 'phil-02', 'text', 'טקסט לדוגמה: פרק א', 'text-a.pdf', 2_050_000),
+];
+
+// invented people and numbers
+export const contacts: Contact[] = [
+  { id: 1, course_slug: 'ir', name: 'פרופ\' ישראלה ישראלי', role: 'מרצה', email: 'lecturer.with.a.long.name@sample.test', phone: '050-0000000', note: 'שעת קבלה: יום שלישי, 18:00 עד 19:00' },
+  { id: 2, course_slug: 'micro', name: 'פלוני אלמוני', role: 'מתרגל', email: 'tutor@sample.test', phone: null, note: 'שעות קבלה בתיאום מראש' },
+  { id: 3, course_slug: null, name: 'מוקד לדוגמה', role: 'אישורים ופניות כלליות', email: null, phone: '1234*', note: 'ימים א\' עד ה\', 8:00 עד 12:30' },
+  { id: 4, course_slug: null, name: 'ספרייה לדוגמה', role: null, email: 'library@sample.test', phone: '03-0000000', note: null },
 ];
 
 // recordings on the college's site (sample links). 'lec-2026-12-01' has no row on purpose.

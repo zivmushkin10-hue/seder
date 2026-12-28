@@ -367,6 +367,17 @@ export interface Recording {
   note: string | null;
 }
 
+/** A person or an office of the college (table `contacts`). No course: an office. */
+export interface Contact {
+  id: number;
+  course_slug: string | null;
+  name: string;
+  role: string | null;
+  email: string | null;
+  phone: string | null;
+  note: string | null;
+}
+
 export type MaterialCategory =
   | 'slides'
   | 'exercise'

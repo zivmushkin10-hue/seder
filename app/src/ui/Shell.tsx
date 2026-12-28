@@ -12,6 +12,7 @@ const TABS: { to: string; label: string; match: (p: string) => boolean }[] = [
   { to: '/progress', label: 'מעקב', match: (p) => p.startsWith('/progress') },
   { to: '/summaries', label: 'סיכומים', match: (p) => p.startsWith('/summaries') },
   { to: '/exams', label: 'מבחנים', match: (p) => p.startsWith('/exams') },
+  { to: '/contacts', label: 'פרטים', match: (p) => p === '/contacts' },
 ];
 
 export function Nav() {

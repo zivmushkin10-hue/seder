@@ -21,6 +21,7 @@ import { loc, match } from './lib/router';
 import { isMissingPart, recover, recoverOnce, startUpdates } from './lib/update';
 import { applyTheme, boot, bootError, courses, isAdmin, loadAll, session, sessionEnded, signOutEverywhere, toast } from './state';
 import { Auth } from './screens/Auth';
+import { Contacts } from './screens/Contacts';
 import { Course } from './screens/Course';
 import { Courses } from './screens/Courses';
 import { Exams } from './screens/Exams';
@@ -116,6 +117,7 @@ function Routes() {
   if (p === '/summaries') return <Summaries />;
   if (p === '/summaries/new') return <SummaryUpload />;
   if (p === '/exams') return <Exams />;
+  if (p === '/contacts') return <Contacts />;
   if (p === '/today') return <Today />;
   if (p === '/search') return <Search />;
   if (p === '/news') return <News />;

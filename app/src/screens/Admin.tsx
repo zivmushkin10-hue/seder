@@ -880,6 +880,7 @@ const BACKUP_LABEL: Record<BackupTable, string> = {
   lessons: 'שיעורים, כולל טיוטות',
   materials: 'רשימת החומרים',
   recordings: 'קישורים להקלטות',
+  contacts: 'פרטי קשר',
   exam_events: 'מועדי מבחנים ותגבורים',
   announcements: 'הודעות',
   lesson_changelog: 'תיקונים בשיעורים',

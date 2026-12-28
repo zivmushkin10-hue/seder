@@ -208,6 +208,7 @@ export const realApi: Api = {
   getMaterial: (id) => q(sb().from('materials').select('*').eq('id', id).maybeSingle()),
   listRecordings: (courseSlug) =>
     q(sb().from('recordings').select('id,course_slug,kind,rec_date,title,url,minutes,note').eq('course_slug', courseSlug).order('rec_date', { ascending: true, nullsFirst: false })),
+  listContacts: () => q(sb().from('contacts').select('id,course_slug,name,role,email,phone,note').order('sort').order('id')),
   listExamEvents: () => q(sb().from('exam_events').select('*').order('date')),
   listAnnouncements: () => q(sb().from('announcements').select('*').order('created_at', { ascending: false }).limit(20)),
   async signedUrl(bucket, path) {

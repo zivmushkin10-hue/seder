@@ -226,6 +226,10 @@ export const mockApi: Api = {
     await net();
     return clone(fx.recordings.filter((r) => r.course_slug === courseSlug)).sort((a, b) => String(a.rec_date || '9').localeCompare(String(b.rec_date || '9')));
   },
+  async listContacts() {
+    await net();
+    return clone(fx.contacts);
+  },
   async listExamEvents() {
     await net();
     return clone(fx.examEvents);
@@ -402,7 +406,7 @@ export const mockApi: Api = {
     async readTable(table, onRows) {
       await wait(350);
       if (!navigator.onLine || (table === 'lessons' && localStorage.getItem('seder.mock.backup') === 'fail')) throw new ApiError('network');
-      const rows = { courses: fx.courses, units: allUnits(), lessons: allLessons(), materials: db.materials, recordings: fx.recordings, exam_events: fx.examEvents, announcements: db.announcements, lesson_changelog: fx.changelog, summaries: db.summaries }[table] as unknown[];
+      const rows = { courses: fx.courses, units: allUnits(), lessons: allLessons(), materials: db.materials, recordings: fx.recordings, contacts: fx.contacts, exam_events: fx.examEvents, announcements: db.announcements, lesson_changelog: fx.changelog, summaries: db.summaries }[table] as unknown[];
       onRows?.(rows.length);
       return clone(rows);
     },

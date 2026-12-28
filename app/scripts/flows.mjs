@@ -374,6 +374,10 @@ for (const vp of [{ width: 360, height: 760, isMobile: true, hasTouch: true }, {
   ok('practice: a short mixed round, new questions first', await page.evaluate(() => document.querySelector('.cta[href$="/c/ir/practice"]')?.innerText.includes('סבב של 15 שאלות')));
   await page.goto(BASE + '/progress', { waitUntil: 'networkidle0' });
   await sleep(300);
+  ok('status: the courses are closed until one is opened', await page.evaluate(() => !document.querySelector('.prog-row') && document.querySelectorAll('.prog-head[aria-expanded=false]').length === 6));
+  await page.click('.prog-head');
+  await sleep(200);
+  ok('status: one course opens under its own box', await page.evaluate(() => document.querySelectorAll('.prog-panel').length === 1 && !!document.querySelector('.prog-course.is-open .prog-row')));
   await page.evaluate(() => document.querySelector('.prog-btn').focus());
   await page.keyboard.press('ArrowLeft');
   ok('status: arrow keys move between the options', await page.evaluate(() => document.activeElement === document.querySelectorAll('.prog-btn')[1]));

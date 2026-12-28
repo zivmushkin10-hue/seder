@@ -276,6 +276,8 @@ await section('first visit, joining, progress', async () => {
   const { ctx, page, errors } = await fresh();
   await open(page, '/progress');
   await sleep(2500);
+  await page.evaluate(() => [...document.querySelectorAll('.prog-head')].find((b) => b.textContent.includes('יחסים')).click());
+  await sleep(300);
   ok('progress: how practice went, beside the unit', (await text(page, '.prog-tally')) === 'תרגול: 1 מתוך 2 נכונות' && (await page.$eval('.prog-tally', (x) => x.getAttribute('href'))) === '/c/ir/u/ir-01/practice', await text(page, '.prog-tally'));
   await open(page, '/search?q=' + encodeURIComponent('אנרכיה סילבוס'));
   await sleep(1800);

@@ -115,7 +115,8 @@
 }
 
 .tabbar {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
   background: var(--bar);
   border-block-start: 0;
   padding-inline: calc(8px + var(--safe-s)) calc(8px + var(--safe-e));
@@ -123,11 +124,12 @@
 .tab,
 .tab.is-on {
   color: var(--on-bar);
-  font-size: min(var(--t-md), 5vw);
+  font-size: min(var(--t-md), 4.3vw);
+  padding-inline: 6px;
 }
 .tab.is-on::before {
   inset-block: auto 0;
-  inset-inline: 14px;
+  inset-inline: 6px;
   block-size: 6px;
   border-radius: 0;
   background: currentColor;
@@ -378,25 +380,10 @@ textarea,
 }
 
 /* accent bars beside a heading become the line itself: a stop before the heading */
-.prog-head,
 .exam-start-head,
 .exam-date {
   border-inline-start: 0;
   padding-inline-start: 0;
-}
-.prog-head {
-  position: relative;
-  padding-inline-start: 40px;
-}
-.prog-head::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 8px;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 .exam-d {
   color: var(--accent);
@@ -1568,4 +1555,133 @@ bdi[dir='ltr'] {
 }
 .plan-set[open] {
   padding-block-end: var(--s-4);
+}
+
+/* ---------- the student's own record: a box per course, its units open under it */
+.prog-course {
+  margin-block-start: var(--s-3);
+  border: 2.5px solid var(--rule);
+}
+.prog-course.is-open {
+  border-color: var(--accent);
+}
+.prog-h {
+  margin: 0;
+  font-size: inherit;
+}
+.prog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  inline-size: 100%;
+  min-block-size: 76px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  color: var(--ink);
+  text-align: start;
+}
+.prog-head:hover {
+  background: var(--sunken);
+}
+.prog-head:focus-visible {
+  outline-offset: -3px;
+}
+.prog-dot {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.prog-main {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  gap: 2px;
+}
+.prog-course-name {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.prog-counts {
+  font-weight: 400;
+}
+.prog-bar {
+  block-size: 6px;
+  margin-block-start: 6px;
+  background: var(--sunken);
+}
+.prog-bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--accent);
+}
+.prog-head > .icon {
+  flex: none;
+  transition: transform 0.2s var(--ease);
+}
+.is-open .prog-head > .icon {
+  transform: rotate(180deg);
+}
+.prog-panel {
+  padding: 0 14px var(--s-3);
+}
+.prog-panel > .more {
+  margin-block-start: var(--s-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prog-head > .icon {
+    transition: none;
+  }
+}
+
+/* ---------- contact details */
+.contact-course {
+  margin-block-start: var(--s-4);
+}
+.contact-course > h3 {
+  margin: 0;
+  padding-block-end: 6px;
+  border-block-end: 4px solid var(--accent);
+  font-size: var(--t-lg);
+}
+.contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  justify-content: space-between;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--rule-soft, var(--rule));
+}
+.contact-who {
+  flex: 1 1 15rem;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.contact-role,
+.contact-note {
+  color: var(--ink-2);
+}
+.contact-note {
+  font-size: var(--t-sm);
+}
+.contact-ways {
+  flex: 0 1 17rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.contact-ways a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  overflow-wrap: anywhere;
 }

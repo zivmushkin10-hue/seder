@@ -1,5 +1,5 @@
 // The admin's backup file: everything about the content that the admin can read, and nothing about members.
-export const BACKUP_TABLES = ['courses', 'units', 'lessons', 'materials', 'recordings', 'exam_events', 'announcements', 'lesson_changelog', 'summaries'] as const;
+export const BACKUP_TABLES = ['courses', 'units', 'lessons', 'materials', 'recordings', 'contacts', 'exam_events', 'announcements', 'lesson_changelog', 'summaries'] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
 /** Summaries carry who uploaded them; only these columns are kept. */

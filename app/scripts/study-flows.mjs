@@ -245,7 +245,7 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
   await click(page, '.adm-form .btn-primary');
   const json = JSON.parse(await file);
   await sleep(400);
-  ok('backup: every content table, no members and no names of uploaders', Object.keys(json.tables).length === 9 && json.counts.lessons > 10 && !/uploader|user_id|@example|display_name|is_mine/.test(JSON.stringify(json)), JSON.stringify(json.counts));
+  ok('backup: every content table, no members and no names of uploaders', Object.keys(json.tables).length === 10 && json.counts.lessons > 10 && !/uploader|user_id|@example|display_name|is_mine/.test(JSON.stringify(json)), JSON.stringify(json.counts));
   ok('backup: the file name has the date', /pachmist-backup-\d{4}-\d\d-\d\d\.json/.test(await text(page, '.adm-form')));
   await page.evaluate(() => localStorage.setItem('seder.mock.backup', 'fail'));
   await click(page, '.adm-form .btn-primary');

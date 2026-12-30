@@ -30,7 +30,7 @@ async function fresh(signedIn, vp = { width: 390, height: 844, isMobile: true, h
   ok('wrong password shows Hebrew error', await page.evaluate(() => document.querySelector('.form-error')?.textContent.includes('לא נכונים')));
   await page.evaluate(() => { const i = document.querySelector('input[name=password]'); i.value = ''; });
   await page.click('input[name=password]', { clickCount: 3 });
-  await page.keyboard.type('a-good-password'); // 12 letters or digits in a row would be taken for the class code
+  await page.keyboard.type('danacohen123'); // looks like a class code (12 letters and digits) and must still work
   await clickText(page, 'button[type=submit]');
   await sleep(2500);
   const y = await page.evaluate(() => ({ lesson: !!document.querySelector('.lesson'), top: document.getElementById('b-t1')?.getBoundingClientRect().top }));

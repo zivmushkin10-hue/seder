@@ -354,7 +354,7 @@ export function SummaryUpload() {
 
   return (
     <Page title="העלאת סיכום" back="/summaries" inner>
-      <form class="form" onSubmit={submit}>
+      <form class="form" onSubmit={submit} noValidate>
         <section class="notice" aria-labelledby="rules-h">
           <h2 id="rules-h">לפני שמעלים</h2>
           <ul>
@@ -367,7 +367,11 @@ export function SummaryUpload() {
         <div class="field">
           <span id="file-l">הקובץ</span>
           <label class="drop">
-            <input type="file" accept={ACCEPT} multiple onChange={(e) => pick((e.target as HTMLInputElement).files)} aria-labelledby="file-l" />
+            <input type="file" accept={ACCEPT} multiple onChange={(e) => {
+              const el = e.target as HTMLInputElement;
+              pick(el.files);
+              el.value = ''; // so that the same file can be chosen again after it was removed
+            }} aria-labelledby="file-l" />
             <Icon name="upload" size={24} />
             <span>{files.length ? 'החלפת הקובץ' : 'בחירת קובץ או צילום דפים'}</span>
             <small>קובץ PDF, קובץ וורד או תמונות</small>

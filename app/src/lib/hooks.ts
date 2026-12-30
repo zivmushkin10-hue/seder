@@ -28,6 +28,13 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): Loaded<T> {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
+  // when the connection returns, whatever could not be loaded is loaded without a press
+  useEffect(() => {
+    if (state.error !== 'network') return;
+    const again = () => setTick((t) => t + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [state.error]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
   const set = useCallback((v: T) => setState({ data: v, error: null, loading: false }), []);
   return { ...state, reload, set };

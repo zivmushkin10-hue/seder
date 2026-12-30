@@ -6,7 +6,7 @@ import { examIsNear, examRows, nextExamOf, type ExamRow } from '../lib/exams';
 import { formatBytes, safeUrl, typeLabel } from '../lib/files';
 import { useLoad } from '../lib/hooks';
 import { fetchLessons } from '../lib/lessons';
-import { hereOn } from '../lib/here';
+import { hereOn, justFinished } from '../lib/here';
 import { httpUrl, questionsWord, shortTitle } from '../lib/labels';
 import { outsideMocks, questionsOfLesson } from '../lib/questions';
 import { ROUND } from '../lib/round';
@@ -151,6 +151,8 @@ function LessonsTab({ slug, materialsOnly, exam }: { slug: string; materialsOnly
       stops[here.index].scrollIntoView({ block: 'center' });
       el.animate?.([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 900, delay: 450, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' });
     }
+    else if (justFinished.current) stops[here.index].scrollIntoView({ block: 'center' });
+    justFinished.current = false;
     const ro = new ResizeObserver(place);
     ro.observe(line.current!);
     return () => ro.disconnect();

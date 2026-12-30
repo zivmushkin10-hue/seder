@@ -74,7 +74,7 @@ function Label({ r, wide }: { r: ExamRow; wide?: boolean }) {
   );
 }
 
-const ROW = 80; // height of a row
+const ROW = innerHeight < 780 ? 70 : 80; // height of a row
 const TOP = 46; // where the lines leave the "today" sign
 
 function TallMap({ rows, draw, here }: MapProps) {

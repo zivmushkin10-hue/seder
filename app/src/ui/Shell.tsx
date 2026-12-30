@@ -8,7 +8,7 @@ import { Link } from './basics';
 import { Icon } from './icons';
 
 const TABS: { to: string; label: string; match: (p: string) => boolean }[] = [
-  { to: '/', label: 'מפה', match: (p) => p === '/' || p.startsWith('/courses') || p.startsWith('/c/') || p.startsWith('/exam/') },
+  { to: '/', label: 'מפה', match: (p) => p === '/' || p === '/join' || p.startsWith('/courses') || p.startsWith('/c/') || p.startsWith('/exam/') },
   { to: '/progress', label: 'מעקב', match: (p) => p.startsWith('/progress') },
   { to: '/summaries', label: 'סיכומים', match: (p) => p.startsWith('/summaries') },
   { to: '/exams', label: 'מבחנים', match: (p) => p.startsWith('/exams') },

@@ -52,3 +52,6 @@ export function nextLesson(slug: string, unitId: string): Unit | null {
   const i = list.findIndex((u) => u.id === unitId);
   return (i >= 0 && list.slice(i + 1).find((u) => lessonIndex.value[u.id])) || null;
 }
+
+/** Set by the button at the end of a lesson: the line then opens on the next stop, even on the first visit. */
+export const justFinished = { current: false };

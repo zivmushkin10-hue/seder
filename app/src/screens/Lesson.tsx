@@ -4,7 +4,7 @@ import { api } from '../api';
 import { BOX_LABEL, CALLOUT_LABEL, CHECK_LABEL, ERROR_TEXT, NEED_LABEL, RECORDINGS_HELP, STATUS_LABEL, TAIL_LABEL } from '../copy';
 import { fmtDate } from '../lib/dates';
 import { figureHasData } from '../lib/figures';
-import { nextLesson } from '../lib/here';
+import { justFinished, nextLesson } from '../lib/here';
 import { useLoad } from '../lib/hooks';
 import { groupByRec, lineName, questionsWord, recLabel, recUrl } from '../lib/labels';
 import { isSub, lessonTail, shortChecks, type CheckBlock } from '../lib/lessonPlan';
@@ -487,7 +487,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
             {unit && (
               <section class="end-part" aria-labelledby="end-status-h" ref={endRef}>
                 <h4 class="end-label" id="end-status-h">
-                  איפה אני עם היחידה הזאת
+                  איפה אני עם השיעור הזה
                 </h4>
                 <StatusPicker unitId={unitId} />
               </section>
@@ -497,7 +497,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                 <Link to={practicePath} class="cta">
                   <Icon name="practice" />
                   <span>
-                    <strong>לתרגל את היחידה</strong>
+                    <strong>לתרגל את השיעור</strong>
                     <small>{questionsWord(qCount)}, אחת בכל מסך</small>
                   </span>
                   <Icon name="forward" />
@@ -509,6 +509,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
                   if (statusOf(unitId) === 'not_started') setStatus(unitId, 'learned');
                   // the position decides where the train is, so it is saved even after a short visit
                   if (blocks.length) savePosition(unitId, blocks[blocks.length - 1].id);
+                  justFinished.current = true;
                   navigate(back);
                 }}
               >

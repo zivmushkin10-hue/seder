@@ -7,6 +7,9 @@ import { errText, online } from '../state';
 import { ApiError } from '../types';
 import { Icon } from '../ui/icons';
 
+const LIKE_CODE = /^[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}$/;
+const looksLikeEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s);
+
 /** Join + sign-in in one screen. Rendered in place of any route while signed out, so the
  *  URL (deep link and #anchor) is untouched and simply renders after sign-in. */
 export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
@@ -38,14 +41,15 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
     setError('');
     setBadCode('');
     const email = f.email.trim().toLowerCase();
+    if (mode === 'join' && !f.code.trim()) return setBadCode('כתבו את קוד המחזור.');
     if (mode === 'join') {
       if (f.name.trim().length < 2) return setError('כתבו שם להצגה, לפחות שני תווים.');
+      if (!looksLikeEmail(email)) return setError('כתובת המייל לא תקינה.');
       if (f.password.length < 8) return setError(ERROR_TEXT.weak_password);
       if (!f.consent) return setError('כדי להצטרף צריך לסמן שקראתם והסכמתם.');
     }
-    if (mode !== 'join' && /^[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}[-\s]?[A-Za-z0-9]{4}$/.test(f.password.trim())) {
-      return setError('זה נראה כמו הקוד הכיתתי. הקוד משמש רק בהצטרפות, פעם אחת. בכניסה מקלידים את הסיסמה שבחרתם כשהצטרפתם.');
-    }
+    if (mode === 'in' && !looksLikeEmail(email)) return setError('כתובת המייל לא תקינה.');
+    if (mode === 'in' && !f.password) return setError('כתבו את הסיסמה שבחרתם בהצטרפות.');
     setBusy(true);
     try {
       if (mode === 'join' && joined.current !== email) {
@@ -58,6 +62,8 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
     } catch (err) {
       const code = err instanceof ApiError ? err.code : '';
       if (code === 'bad_code' || code === 'full') setBadCode(ERROR_TEXT[code]);
+      // said only after the server refused: a real password can look exactly like a class code
+      else if (mode === 'in' && code === 'bad_login' && LIKE_CODE.test(f.password.trim())) setError('המייל או הסיסמה לא נכונים. אם הקלדתם את קוד המחזור: הוא משמש רק בהצטרפות. בכניסה מקלידים את הסיסמה שבחרתם.');
       else setError(errText(err, ERROR_TEXT));
       setBusy(false);
     }
@@ -86,6 +92,15 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           </button>
         </div>
 
+        {mode === 'in' && (
+          <p class="muted">
+            פעם ראשונה כאן?{' '}
+            <button type="button" class="linkbtn" onClick={() => setMode('join')}>
+              הצטרפו עם קוד המחזור
+            </button>
+          </p>
+        )}
+
         {!BACKEND_CONFIGURED && <p class="note note-warn">{ERROR_TEXT.not_configured}</p>}
         {!online.value && (
           <p class="note note-warn">
@@ -93,7 +108,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           </p>
         )}
 
-        <form onSubmit={submit} noValidate={false} class="form">
+        <form onSubmit={submit} noValidate class="form">
           {mode === 'join' && (
             <>
               <label class="field">

@@ -142,7 +142,7 @@ export function Review({ slug }: { slug: string }) {
                           </Link>
                           {practice && (
                             <Link to={`/c/${slug}/u/${u.id}/practice`} class="more">
-                              לתרגל את היחידה
+                              לתרגל את השיעור
                             </Link>
                           )}
                         </p>

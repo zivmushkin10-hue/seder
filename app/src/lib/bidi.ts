@@ -66,7 +66,9 @@ function peelBrackets(run: string): 0 | 1 {
 }
 
 export function splitBidi(text: string): Piece[] {
-  if (!text || !HEBREW.test(text)) return [{ text, ltr: false }];
+  if (!text) return [{ text, ltr: false }];
+  // a cell that holds only a range ("17–24") would be drawn as "24–17"
+  if (!HEBREW.test(text)) return [{ text, ltr: /\d\s*[–−-]\s*\d/.test(text) && !/[A-Za-z]/.test(text) }];
   const out: Piece[] = [];
   let last = 0;
   for (const m of text.matchAll(RUN)) {

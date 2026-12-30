@@ -10,7 +10,7 @@ function toDate(v: string): Date {
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T12:00:00Z') : new Date(v);
 }
 /** dd.mm.yy */
-export const fmtDate = (v: string) => dFmt.format(toDate(v)).replace(/[^\d.]/g, '');
+export const fmtDate = (v: string) => dFmt.format(toDate(v)).replace(/[^\d.]/g, '').replace(/(^|\.)0(?=\d\.)/g, '$1'); // 5.2.27, as people write it
 /** יום שני */
 export const fmtWeekday = (v: string) => wFmt.format(toDate(v));
 /** Today's calendar date in Israel, yyyy-mm-dd. */

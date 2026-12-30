@@ -55,22 +55,6 @@ export function Home() {
       )}
       <LineMap />
 
-      {examRows('exam_a').some((r) => r.days >= 0) && (
-        <Link to="/today" class="rowlink rowlink-solo">
-          <Icon name="calendar" />
-          <span class="rowlink-main">
-            <span class="rowlink-title">מה ללמוד היום</span>
-            <span class="rowlink-sub">{plan ? (plan.done ? 'סיימתם את מה שתוכנן להיום' : `הבא בתור: ${plan.title}`) : 'תוכנית יומית לפי המבחנים והזמן שלכם'}</span>
-          </span>
-          <Icon name="forward" />
-        </Link>
-      )}
-
-      {near && (
-        <div style={{ '--accent': `var(--c-${near.course.slug})`, '--block': `var(--b-${near.course.slug})` }}>
-          <ReviewLink slug={near.course.slug} near name={lineName(near.course)} />
-        </div>
-      )}
       {here && hereCourse && (
         <Link
           to={`/c/${hereCourse.slug}/u/${here.unit.id}${here.block ? '#' + here.block : ''}`}
@@ -87,6 +71,22 @@ export function Home() {
         </Link>
       )}
 
+      {examRows('exam_a').some((r) => r.days >= 0) && (
+        <Link to="/today" class="rowlink rowlink-solo">
+          <Icon name="calendar" />
+          <span class="rowlink-main">
+            <span class="rowlink-title">מה ללמוד היום</span>
+            <span class="rowlink-sub">{plan ? (plan.done ? 'סיימתם את מה שתוכנן להיום' : `הבא בתור: ${plan.title}`) : 'תוכנית יומית לפי המבחנים והזמן שלכם'}</span>
+          </span>
+          <Icon name="forward" />
+        </Link>
+      )}
+
+      {near && (
+        <div style={{ '--accent': `var(--c-${near.course.slug})`, '--block': `var(--b-${near.course.slug})` }}>
+          <ReviewLink slug={near.course.slug} near name={lineName(near.course)} />
+        </div>
+      )}
       {helpCard && (
         <aside class="welcome" aria-label="למי שהצטרף עכשיו">
           <Icon name="help" />

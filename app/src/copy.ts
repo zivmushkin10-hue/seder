@@ -25,7 +25,7 @@ export const CALLOUT_LABEL: Record<CalloutKind, string> = {
 
 /** Labels of the boxes and panels of a lesson. Every box prints its label next to its icon. */
 export const BOX_LABEL = {
-  summary: 'בשתי שורות',
+  summary: 'בקצרה',
   exam_relevance: 'למה זה חשוב למבחן',
   key_point: 'נקודת מפתח',
   definition: 'הגדרה',
@@ -106,7 +106,7 @@ export const ERROR_TEXT: Record<ApiErrorCode, string> = {
   exists: 'כבר יש חשבון עם כתובת המייל הזאת. עברו ל"כניסה".',
   weak_password: 'הסיסמה קצרה מדי. צריך לפחות 8 תווים.',
   throttled: 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.',
-  bad_login: 'המייל או הסיסמה לא נכונים. הסיסמה היא זו שבחרתם בהצטרפות, לא הקוד הכיתתי.',
+  bad_login: 'המייל או הסיסמה לא נכונים. הסיסמה היא זו שבחרתם בהצטרפות, לא קוד המחזור.',
   disabled: 'החשבון הזה הושבת. פנו למנהל האתר.',
   network: 'אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.',
   forbidden: 'אין הרשאה לפעולה הזאת.',

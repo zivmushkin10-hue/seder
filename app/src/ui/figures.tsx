@@ -148,7 +148,7 @@ function Levels({ fig, w }: { fig: LevelsFigure; w: number }) {
     <Svg w={L.width} h={L.height} label={fig.caption}>
       {L.bands.map((b, i) => (
         <g>
-          <rect class="fg-band" x={b.rect.x + 0.5} y={b.rect.y + 0.5} width={b.rect.w - 1} height={b.rect.h - 1} rx="6" style={{ '--t': `${Math.max(4, 13 - i * 4)}%` }} />
+          <rect class="fg-band" x={b.rect.x + 0.5} y={b.rect.y + 0.5} width={b.rect.w - 1} height={b.rect.h - 1} rx="0" style={{ '--t': `${Math.max(4, 13 - i * 4)}%` }} />
           <Badge {...b.badge} n={b.n} />
           {b.text.map((t) => (
             <Txt b={t} />
@@ -168,7 +168,7 @@ function Flow({ fig, w }: { fig: FlowFigure; w: number }) {
       ))}
       {L.boxes.map((b) => (
         <g>
-          <rect class="fg-box" x={b.rect.x + 0.5} y={b.rect.y + 0.5} width={b.rect.w - 1} height={b.rect.h - 1} rx="6" />
+          <rect class="fg-box" x={b.rect.x + 0.5} y={b.rect.y + 0.5} width={b.rect.w - 1} height={b.rect.h - 1} rx="0" />
           <Badge {...b.badge} n={b.n} />
           {b.text.map((t) => (
             <Txt b={t} />

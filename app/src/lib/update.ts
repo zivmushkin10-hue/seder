@@ -28,7 +28,7 @@ for (const e of ['pointerdown', 'keydown'] as const) window.addEventListener(e, 
 function busyScreen(): boolean {
   if (document.documentElement.classList.contains('sheet-open')) return true;
   if (/\/(?:exam|practice|cards|admin)(?:\/|$)|\/summaries\/new/.test(location.pathname)) return true;
-  const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type=checkbox]):not([type=radio]):not([type=search])');
+  const fields = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea:not([data-saved]), input:not([type=checkbox]):not([type=radio]):not([type=search])');
   return [...fields].some((f) => f.value !== '' && !f.hidden);
 }
 

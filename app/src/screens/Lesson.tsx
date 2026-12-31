@@ -93,7 +93,7 @@ export function Lesson({ slug, unitId }: { slug: string; unitId: string }) {
   );
   const startPos = useRef(positions.peek()[unitId]?.block_id || null);
   const lesson = data?.lesson || null;
-  const blocks = lesson?.blocks || [];
+  const blocks = useMemo(() => (lesson?.blocks || []).filter((b) => b?.type !== 'not_covered'), [lesson]);
   const back = `/c/${slug}`;
   const [panel, setPanel] = useState<'files' | 'terms' | 'status' | null>(null);
   const [term, setTerm] = useState<LessonTerm | null>(null);
@@ -686,8 +686,6 @@ function blockLabel(b: Block): string {
       return 'הנחיית קריאה';
     case 'quick_check':
       return 'בדיקה מהירה';
-    case 'not_covered':
-      return 'מה לא נכלל';
     default:
       return 'חלק בשיעור';
   }
@@ -994,19 +992,6 @@ function renderBlock(b: Block, lesson: LessonData): ComponentChildren {
             ))}
           </ul>
         </>
-      );
-    case 'not_covered':
-      return (
-        <div class="notcov">
-          <h3 class="blk-h">מה לא נכלל בשיעור</h3>
-          <ul>
-            {b.items.map((it) => (
-              <li>
-                <span class="tag">{it.kind}</span> <T>{it.text}</T>
-              </li>
-            ))}
-          </ul>
-        </div>
       );
     default:
       return null; // unknown block types are skipped instead of breaking the page

@@ -19,7 +19,8 @@ if (!FILE) {
 }
 const file = JSON.parse(readFileSync(FILE, 'utf8'));
 const lesson = Array.isArray(file) ? { unit_id: 'ir-99', meta: null, blocks: file } : file;
-const blocks = lesson.blocks || [];
+// the data can hold a list of what the lesson leaves out; the site does not show it
+const blocks = (lesson.blocks || []).filter((b) => b.type !== 'not_covered');
 const course = lesson.meta?.course || String(lesson.unit_id).split('-')[0];
 const path = `/c/${course}/u/${lesson.unit_id}`;
 mkdirSync(OUT, { recursive: true });
@@ -42,7 +43,6 @@ const targets = [
   ['exam-open', first((b) => b.type === 'past_exam' && b.kind === 'open'), null, true],
   ['mcq', first((b) => b.type === 'mcq'), null, true],
   ['written', first((b) => b.type === 'written'), null, true],
-  ['not-covered', first((b) => b.type === 'not_covered')],
   ['summary', first((b) => b.type === 'summary')],
   ...['key_point', 'definition', 'example', 'remember', 'compare'].map((t) => [t.replace('_', '-'), first((b) => b.type === t)]),
   ...['levels', 'flow', 'matrix', 'spectrum', 'timeline', 'bars', 'curve'].map((k) => ['figure-' + k, first((b) => b.type === 'figure' && b.kind === k)]),
@@ -222,7 +222,6 @@ const SHOWN = {
   written: ['stem', 'limit', 'model_answer', 'must_include', 'sec'],
   reading_guide: ['text', 'questions'],
   quick_check: ['items'],
-  not_covered: ['items'],
   key_point: ['text', 'title'],
   definition: ['term', 'text', 'by', 'aliases'],
   example: ['title', 'text', 'origin'],

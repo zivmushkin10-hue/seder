@@ -105,6 +105,41 @@ await section('short checks in a lesson', async () => {
   await ctx.close();
 });
 
+await section('writing an answer', async () => {
+  const { ctx, page, errors } = await fresh();
+  await open(page, '/c/phil/u/phil-02');
+  const own = `${id('phil-02.w1')} .write-box textarea`;
+  ok('write: every open question has a place to write', await page.evaluate(() => [...document.querySelectorAll('.q-written')].every((q) => q.querySelector('.write-box textarea'))));
+  await page.type(own, 'שורה ראשונה\n\nשורה שנייה');
+  await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), own);
+  await click(page, `${id('phil-02.w1')} .ask-check`);
+  const both = await page.evaluate((s) => { const t = document.querySelector(s); const f = t.closest('.q-ask').querySelector('.feedback'); return { v: t.value, all: t.scrollHeight <= t.clientHeight + 1, above: t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top, wide: document.documentElement.scrollWidth <= innerWidth }; }, own);
+  ok('write: the answer stays above the model answer, all of it in sight', both.v.includes('שורה שנייה') && both.all && both.above && both.wide, both);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await open(page, '/c/phil/u/phil-02');
+  ok('write: the text is there on the next visit', (await page.$eval(own, (t) => t.value)).startsWith('שורה ראשונה'));
+  await open(page, '/c/phil/u/phil-02/practice');
+  for (let i = 0; i < 12 && !(await page.evaluate(() => document.querySelector('.qcard .write-box textarea')?.value)); i++) {
+    if (!(await has(page, '.qcard .ask-check'))) break;
+    await click(page, '.qcard .ask-check');
+    await click(page, '.practice-foot .btn');
+  }
+  ok('write: practice opens the same text', (await page.evaluate(() => document.querySelector('.qcard .write-box textarea')?.value || '')).includes('שורה שנייה'));
+  await open(page, '/c/phil/u/phil-02');
+  await page.evaluate((s) => { const t = document.querySelector(s); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); }, own);
+  await click(page, `${id('phil-02.w1')} .ask-check`);
+  ok('write: nothing written, nothing shown or kept', !(await has(page, own)) && (await stored(page, 'answer.phil-02.w1')) === null);
+  ok('no page errors (writing)', !errors.length, errors);
+  await ctx.close();
+});
+
+await section('what a lesson leaves out', async () => {
+  const { ctx, page } = await fresh();
+  await open(page, '/c/ir/u/ir-04');
+  ok('lesson: no list of what is not in it', !(await has(page, '[id="b-nc"]')) && !(await page.evaluate(() => document.body.innerText.includes('לא נכלל'))));
+  await ctx.close();
+});
+
 /** Answers the question on the screen: a choice by its place, an open one by a verdict. */
 const answer = async (page, nth = 1) => {
   if (await has(page, '.qcard .choice')) await click(page, `.qcard .choice:nth-child(${nth})`);

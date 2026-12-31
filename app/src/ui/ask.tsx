@@ -1,10 +1,10 @@
 // A question that is answered on the spot: the same one in a lesson, in its short checks and in Practice.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { GRADE_LABEL } from '../copy';
 import { secTarget } from '../lib/lessonPlan';
 import type { Question } from '../lib/questions';
-import { lessonIndex, practice, unitById } from '../state';
+import { lessonIndex, practice, saveWritten, unitById, writtenFor } from '../state';
 import type { PracticeResult } from '../types';
 import { Link, T } from './basics';
 import { OpenKeyNote } from './exam';
@@ -60,6 +60,9 @@ export function Ask({ q, name, onResult, onShown, start, graded, peek, revealLab
     setShown(true);
     onShown?.({ pick: p });
   };
+  // the short checks of a summary have an answer of a few words; there is nothing to write
+  const canWrite = q.kind === 'self' && q.source !== 'quick_check';
+  const [wrote, setWrote] = useState(() => canWrite && !!start && !!writtenFor(q.qid).trim());
   const Stem = heading ? 'h2' : 'p';
   const stem = (
     <Stem class="q-stem" id={`${name}-stem`}>
@@ -134,10 +137,18 @@ export function Ask({ q, name, onResult, onShown, start, graded, peek, revealLab
         </p>
       )}
       <QFigure figure={q.figure} />
+      {canWrite && (!shown || wrote) && <WriteBox qid={q.qid} shown={shown} />}
       {!shown ? (
         <div class="ask-go">
-          <p class="muted">ענו בראש או על דף, ואז השוו לתשובה.</p>
-          <button type="button" class="btn btn-primary btn-block ask-check" onClick={() => show(null)}>
+          {!canWrite && <p class="muted">ענו בראש או על דף, ואז השוו לתשובה.</p>}
+          <button
+            type="button"
+            class="btn btn-primary btn-block ask-check"
+            onClick={() => {
+              setWrote(canWrite && !!writtenFor(q.qid).trim());
+              show(null);
+            }}
+          >
             {revealLabel || 'הצגת התשובה'}
           </button>
         </div>
@@ -158,6 +169,31 @@ export function Ask({ q, name, onResult, onShown, start, graded, peek, revealLab
         </div>
       )}
     </>
+  );
+}
+
+/** A place to write the answer. It stays above the model answer, so the two can be compared. */
+function WriteBox({ qid, shown }: { qid: string; shown: boolean }) {
+  const text = writtenFor(qid);
+  const [failed, setFailed] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // as tall as the text, so that all of it is seen next to the model answer
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.blockSize = 'auto';
+    if (text) el.style.blockSize = el.scrollHeight + 4 + 'px';
+  }, [text]);
+  return (
+    <label class="field write-box">
+      <span>התשובה שלי</span>
+      <textarea ref={box} data-saved rows={shown ? 2 : 5} maxLength={6000} value={text} onInput={(e) => setFailed(!saveWritten(qid, (e.target as HTMLTextAreaElement).value))} />
+      {failed ? (
+        <small role="alert">לא הצלחנו לשמור במכשיר הזה. התשובה תישאר כאן עד שתסגרו את האתר.</small>
+      ) : (
+        !shown && <small>אפשר לכתוב כאן ואז להשוות לתשובה לדוגמה. נשמר במכשיר הזה בלבד.</small>
+      )}
+    </label>
   );
 }
 

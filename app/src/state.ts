@@ -377,6 +377,22 @@ export async function sessionEnded() {
 const me = () => session.peek()?.userId || 'none';
 export const readMine = (name: string) => readLocal(me(), name);
 export const writeMine = (name: string, value: unknown) => writeLocal(me(), name, value);
+
+// ---- what the student wrote for an open question: on this device only, one entry for each question.
+// A question can stand on the page twice, so both places follow the same text.
+const written = signal<Record<string, string>>({});
+export function writtenFor(qid: string): string {
+  const key = me() + ' ' + qid;
+  const now = written.value[key];
+  if (now != null) return now;
+  const kept = readMine('answer.' + qid);
+  return typeof kept === 'string' ? kept : '';
+}
+/** false: it stays on the screen, but was not saved */
+export function saveWritten(qid: string, text: string): boolean {
+  written.value = { ...written.value, [me() + ' ' + qid]: text };
+  return writeMine('answer.' + qid, text.trim() ? text : null);
+}
 /** Calls back when another tab changed it. */
 export function watchMine(name: string, cb: () => void): () => void {
   const on = (e: StorageEvent) => e.key === keyOf(me(), name) && cb();

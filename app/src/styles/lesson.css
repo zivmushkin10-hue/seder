@@ -1273,17 +1273,6 @@
   display: grid;
   gap: 4px;
 }
-.notcov {
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--r-sm);
-  padding: var(--s-4);
-  color: var(--ink-2);
-}
-.notcov ul {
-  display: grid;
-  gap: var(--s-2);
-}
-
 /* ---------- the end of the lesson: what was covered, where am I, what next */
 .lesson-end {
   display: grid;
@@ -1654,6 +1643,11 @@ html:fullscreen {
   min-block-size: 48px;
   padding: 9px 12px;
   border-width: 1.5px;
+}
+.write-box textarea {
+  min-block-size: 132px;
+  overflow: hidden;
+  line-height: 1.6;
 }
 .ask-go {
   display: grid;
